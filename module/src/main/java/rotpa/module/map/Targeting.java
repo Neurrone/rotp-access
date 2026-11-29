@@ -106,8 +106,13 @@ final class Targeting {
         }
     }
 
-    /** The instruction: the map's label while targeting. */
+    /** The instruction: the map's label while targeting (no closing full stop: it is joined to the glance). */
     String instruction() {
+        String s = instructionText().trim();
+        return s.endsWith(".") ? s.substring(0, s.length() - 1) : s;
+    }
+
+    private String instructionText() {
         switch (kind) {
             case FLEET:
                 ShipFleet fl = sendingFleet();
@@ -257,8 +262,9 @@ final class Targeting {
                 } else {
                     parts.add(GameText.t("MAIN_TRANSPORT_ETA", pl.sv.knownName(sys.id),
                             String.valueOf(turns(sys))));
-                    if (kind == Kind.TRANSPORT) {
-                        int room = pl.maxTransportsAllowed(sys);
+                    // The card's warning, shown only while the amount chosen is more than the target holds.
+                    int room = pl.maxTransportsAllowed(sys);
+                    if (kind == Kind.TRANSPORT && from.transportSprite().amt() > room) {
                         parts.add(room == 0 ? GameText.t("MAIN_TRANSPORT_NO_ROOM")
                                 : GameText.t("MAIN_TRANSPORT_SIZE_WARNING", String.valueOf(room)));
                     }

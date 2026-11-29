@@ -146,7 +146,7 @@ public final class PromptScreens {
             if (!key.equals(announced)) {
                 announced = key;
                 occasion = new Object();
-                Narrate.say(Events.NOTICE, String.join(". ", lines(o)));
+                Narrate.say(Events.NOTICE, sentences(lines(o)));
             }
             return occasion;
         }
@@ -213,6 +213,12 @@ public final class PromptScreens {
             });
         }
 
+        /** "Click to continue": the ClickToContinueSprite takes a click anywhere on the map. */
+        static Hotspot anywhere() {
+            MainUI m = main();
+            return m == null ? null : GameControls.spot(m.map());
+        }
+
         static void flagButtons(OverlayScreen<?> scr, GraphBuilder b, Object overlay, final int sysId) {
             Empire pl = GameMap.player();
             Hotspot spot = sprite(overlay, "flagButton");
@@ -237,6 +243,21 @@ public final class PromptScreens {
     }
 
     // ---- shared text ----
+
+    /** Lines read as one passage: joined by full stops, without doubling a line's own. */
+    static String sentences(List<String> lines) {
+        List<String> out = new ArrayList<String>();
+        for (String l : lines) {
+            String t = l == null ? "" : l.trim();
+            while (t.endsWith(".")) {
+                t = t.substring(0, t.length() - 1);
+            }
+            if (!t.isEmpty()) {
+                out.add(t);
+            }
+        }
+        return String.join(". ", out);
+    }
 
     /** The planet block of the colonize, bombard and scouting pages, top to bottom. */
     static List<String> planetInfo(StarSystem sys, String name, boolean descriptive) {
@@ -408,7 +429,7 @@ public final class PromptScreens {
         void choices(GraphBuilder b, MapOverlayBombardPrompt o) {
             if (Reflect.is(o, "bombarded")) {
                 answer(b, "continue", () -> GameControls.clean(GameText.t("CLICK_CONTINUE")),
-                        sprite(o, "clickSprite"), () -> main().advanceMap());
+                        anywhere(), () -> main().advanceMap());
                 return;
             }
             boolean target = GameSession.instance().options().targetBombardAllowedForPlayer();
@@ -462,7 +483,7 @@ public final class PromptScreens {
 
         @Override
         void choices(GraphBuilder b, MapOverlayBombardedNotice o) {
-            answer(b, "continue", () -> GameControls.clean(GameText.t("CLICK_CONTINUE")), sprite(o, "clickSprite"),
+            answer(b, "continue", () -> GameControls.clean(GameText.t("CLICK_CONTINUE")), anywhere(),
                     () -> main().advanceMap());
         }
     }
@@ -587,7 +608,7 @@ public final class PromptScreens {
 
         @Override
         void choices(GraphBuilder b, MapOverlayShipsConstructed o) {
-            answer(b, "continue", () -> GameControls.clean(GameText.t("CLICK_CONTINUE")), sprite(o, "clickSprite"),
+            answer(b, "continue", () -> GameControls.clean(GameText.t("CLICK_CONTINUE")), anywhere(),
                     () -> main().advanceMap());
         }
     }

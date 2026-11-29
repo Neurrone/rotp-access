@@ -361,13 +361,13 @@ final class Orders {
         Supplier<Component> buttons = () -> SidePanes.find("TransportButtonPane");
         b.beginStop("info");
         b.pushContext(GameText.t(abandon ? "MAIN_TRANSPORT_ABANDON_TITLE" : "MAIN_TRANSPORT_TITLE"));
-        line(b, "from", () -> Glance.systemName(from), null);
+        line(b, "from", () -> Glance.systemName(from), SidePanes.spot(() -> SidePanes.nth("SystemGraphicPane", 0), "starCircle", "planetCircle"));
         line(b, "prompt", () -> transportPrompt(spr), SidePanes.whole(detail));
         line(b, "dest", () -> {
             StarSystem dest = spr.starSystem();
             return dest == null ? GameText.t("MAIN_TRANSPORT_NO_SELECTION")
-                    : Loc.get("ui", "order.destination", "system", Glance.systemName(dest));
-        }, SidePanes.whole(() -> SidePanes.find("ToSystemDetailPane")));
+                    : Loc.get("ui", "order.destination", "system", Glance.system(dest));
+        }, SidePanes.whole(() -> SidePanes.find("ToSystemDetailPane")).with(SidePanes.paneArea(() -> SidePanes.nth("SystemGraphicPane", 1))));
         final StarSystem dest = spr.starSystem();
         if (pl.canSendTransportsTo(dest) && dest != from) {
             if (abandon) {
@@ -521,13 +521,13 @@ final class Orders {
         final Object panel = Reflect.get(main.displayPanel(), "shipRelocationPane");
         b.beginStop("info");
         b.pushContext(GameText.t("MAIN_RALLY_TITLE"));
-        line(b, "from", () -> Glance.systemName(from), null);
+        line(b, "from", () -> Glance.systemName(from), SidePanes.spot(() -> SidePanes.nth("SystemGraphicPane", 0), "starCircle", "planetCircle"));
         line(b, "prompt", () -> GameText.t("MAIN_RALLY_PROMPT"), null);
         line(b, "current", () -> {
             StarSystem r = pl.sv.rallySystem(from.id);
             return r == null ? GameText.t("MAIN_RALLY_NO_SELECTION")
                     : Loc.get("ui", "order.rally_current", "system", Glance.systemName(r));
-        }, SidePanes.whole(() -> SidePanes.find("ToSystemDetailPane")));
+        }, SidePanes.whole(() -> SidePanes.find("ToSystemDetailPane")).with(SidePanes.paneArea(() -> SidePanes.nth("SystemGraphicPane", 1))));
         NodeVtable fwd = GameControls.check(() -> GameText.t("MAIN_RALLY_FORWARD"), spr::forwardRallies);
         fwd.onActivate = () -> {
             spr.toggleForwardRallies();

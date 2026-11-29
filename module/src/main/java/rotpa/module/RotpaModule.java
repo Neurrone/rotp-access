@@ -212,6 +212,8 @@ public class RotpaModule implements ModModule {
                 case "gui":
                     return DevDriver.gameState() + "access screen: "
                             + (screens.current() == null ? "none" : screens.current().key()) + "\n" + nav.devDump();
+                case "mapcoverage":
+                    return rotpa.module.map.MapCoverage.report();
                 case "coverage":
                     return Coverage.report(nav);
                 case "buffers":

@@ -54,6 +54,25 @@ final class SidePanes {
         return null;
     }
 
+    /** The n-th showing pane of the class, in component order (0 = first). */
+    static Component nth(String simpleName, int n) {
+        int[] left = {n};
+        return find(simpleName, c -> left[0]-- == 0);
+    }
+
+    /** A whole pane's area in the display panel's coordinates (for Hotspot.with). */
+    static Supplier<Shape> paneArea(Supplier<Component> pane) {
+        return () -> {
+            MainUI main = GameMap.mainUI();
+            Component c = pane.get();
+            if (main == null || c == null || !c.isShowing()) {
+                return null;
+            }
+            return javax.swing.SwingUtilities.convertRectangle(c, new Rectangle(0, 0, c.getWidth(), c.getHeight()),
+                    main.displayPanel());
+        };
+    }
+
     // The class or one of its superclasses has this simple name.
     private static boolean isA(Class<?> cls, String simpleName) {
         for (Class<?> c = cls; c != null && c != Object.class; c = c.getSuperclass()) {
