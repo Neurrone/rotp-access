@@ -27,6 +27,9 @@ public final class EmpireScreens {
         SystemsScreen systems = new SystemsScreen(nav, map);
         MAP_SCREENS.add(systems);
         screens.register(systems);
+        FleetsScreen fleets = new FleetsScreen(nav, map);
+        MAP_SCREENS.add(fleets);
+        screens.register(fleets);
         screens.register(new PlanetsScreen());
         screens.register(new TransferReserveScreen());
     }
