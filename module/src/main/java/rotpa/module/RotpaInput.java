@@ -28,7 +28,8 @@ import rotpa.module.screens.HelpScreen;
  *
  * <p>The mod steps aside entirely while it is switched off (Ctrl+Shift+M,
  * which always answers), while the hot-seat cover hides the game, and in a
- * real text field (only F1 answers there), and outside the game's main window.
+ * real text field (only F1 answers there), and in a separate window no screen
+ * reads (a modal dialog is the mod's while its screen is on top).
  * Bare Shift, Ctrl and Alt are never consumed: the game keeps its own modifier
  * state from them. A Ctrl press and release with nothing between stops speech.</p>
  */
@@ -234,11 +235,17 @@ final class RotpaInput {
     }
 
     // Separate windows (the game's list and string dialogs, the governor,
-    // option boxes) are read by their own screens once those exist; until
-    // then their keys are theirs. No focused window at all (a dev-driver
-    // injection while the game is in the background) counts as the game's.
-    private static boolean inGameWindow() {
+    // option boxes) are read by their own screens: a window is the mod's
+    // while the top screen claims it (screens.WindowScreen); any other one
+    // keeps its keys. No focused window at all (a dev-driver injection while
+    // the game is in the background) counts as the game's.
+    private boolean inGameWindow() {
         Window focused = KeyboardFocusManager.getCurrentKeyboardFocusManager().getFocusedWindow();
-        return focused == null || focused == rotp.Rotp.getFrame();
+        if (focused == null || focused == rotp.Rotp.getFrame()) {
+            return true;
+        }
+        rotpa.core.nav.AccessScreen top = screens.current();
+        return top instanceof rotpa.module.screens.WindowScreen
+                && ((rotpa.module.screens.WindowScreen) top).claims(focused);
     }
 }

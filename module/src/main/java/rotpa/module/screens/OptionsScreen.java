@@ -1,0 +1,309 @@
+package rotpa.module.screens;
+
+import java.awt.Component;
+import java.awt.Rectangle;
+import java.awt.event.InputEvent;
+import java.awt.event.MouseEvent;
+import java.awt.event.MouseWheelEvent;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+import javax.swing.JOptionPane;
+import javax.swing.JTextField;
+import javax.swing.SwingUtilities;
+
+import rotp.ui.BasePanel;
+import rotp.ui.BaseText;
+import rotp.ui.RotPUI;
+import rotp.ui.game.AdvancedOptionsUI;
+import rotp.ui.game.BaseCompactOptionsUI;
+import rotp.ui.game.BaseModPanel;
+import rotp.ui.game.MainOptionsUI;
+import rotp.ui.util.IParam;
+import rotp.ui.util.ParamSpacer;
+import rotpa.contracts.ModLog;
+import rotpa.core.graph.AnnouncementKinds;
+import rotpa.core.graph.CompositeKey;
+import rotpa.core.graph.ControlId;
+import rotpa.core.graph.ControlTypes;
+import rotpa.core.graph.GraphBuilder;
+import rotpa.core.graph.NodeAnnouncement;
+import rotpa.core.graph.NodeVtable;
+import rotpa.core.loc.Loc;
+import rotpa.core.nav.AccessScreen;
+import rotpa.core.nav.GraphNavigator;
+import rotpa.module.Speech;
+import rotpa.module.game.GameText;
+import rotpa.module.game.Invoke;
+import rotpa.module.game.ModPanels;
+import rotpa.module.game.ParamNodes;
+import rotpa.module.game.Reflect;
+
+/**
+ * Whichever options page the game shows: the compact pages
+ * ({@link BaseCompactOptionsUI}, every sub-page of AllSubUI, the setup's
+ * static and rules pages, "tune galaxy", the in-game options) and the classic
+ * ones ({@link MainOptionsUI}, {@link AdvancedOptionsUI}). All of them are a
+ * glass pane over the current card, and all are built from the game's own
+ * parameter list: {@code activeList()} in paint order, column by column, with
+ * the column breaks in {@code lastRowList}. One control per parameter
+ * ({@link ParamNodes}), titles opening a section; then the page's buttons
+ * (Default, Last, User, Guide, Exit, each with its modifier variants); then
+ * the search on compact pages.
+ *
+ * <p>A sub-page replaces the page in the same glass pane: the page (its
+ * GUI_ID on its panel) is the screen's occasion, so a new page is announced
+ * by its title, and returning lands where the player left it.</p>
+ *
+ * <p>Escape is the game's (it exits the page, saving, as the Exit button).</p>
+ */
+public final class OptionsScreen extends AccessScreen {
+    private final GraphNavigator nav;
+    // Where focus stood on each page, by GUI_ID, so a page left for a sub-page is returned to in place.
+    private final Map<String, ControlId> lastFocus = new HashMap<String, ControlId>();
+
+    public OptionsScreen(GraphNavigator nav) {
+        this.nav = nav;
+    }
+
+    @Override
+    public String key() {
+        return "options";
+    }
+
+    @Override
+    public int layer() {
+        return 20; // over the setup screens and the map
+    }
+
+    static BaseModPanel page() {
+        RotPUI ui = RotPUI.instance();
+        BasePanel glass = ui == null ? null : ui.glassPane();
+        if (glass instanceof BaseCompactOptionsUI || glass instanceof MainOptionsUI
+                || glass instanceof AdvancedOptionsUI) {
+            return (BaseModPanel) glass;
+        }
+        return null;
+    }
+
+    private static boolean compact(BaseModPanel p) {
+        return p instanceof BaseCompactOptionsUI;
+    }
+
+    private static String guiId(BaseModPanel p) {
+        String id = Reflect.get(p, "GUI_ID");
+        return id == null ? "" : id;
+    }
+
+    @Override
+    public boolean isActive() {
+        BaseModPanel p = page();
+        return p != null && p.isShowing() && p.activeList() != null;
+    }
+
+    @Override
+    public Object occasion() {
+        BaseModPanel p = page();
+        // Interned: the same page on the same pooled panel is the same occasion.
+        return p == null ? null : (System.identityHashCode(p) + "/" + guiId(p)).intern();
+    }
+
+    @Override
+    public String screenName() {
+        BaseModPanel p = page();
+        String title = p == null ? null : Reflect.get(p, "guiTitleID");
+        return title == null ? null : GameText.t(title);
+    }
+
+    @Override
+    public void build(GraphBuilder b) {
+        BaseModPanel p = page();
+        if (p == null) {
+            return;
+        }
+        String gui = guiId(p);
+        ControlId remembered = lastFocus.get(gui);
+        if (remembered != null) {
+            b.setStart(remembered);
+        }
+        settings(b, p, gui);
+        b.beginStop("buttons");
+        ModPanels.buttons(b, p, nav::speakState);
+        if (p instanceof BaseCompactOptionsUI) {
+            search(b, (BaseCompactOptionsUI) p);
+        }
+    }
+
+    // ---- the settings, column by column ----
+
+    private void settings(GraphBuilder b, BaseModPanel p, String gui) {
+        List<IParam<?>> params = p.activeList();
+        List<Integer> breaks = Reflect.get(p, "lastRowList");
+        boolean compact = compact(p);
+        List<BaseText> texts = Reflect.get(p, compact ? "btListRight" : "btList");
+        List<BaseText> labels = compact ? Reflect.<List<BaseText>>get(p, "btListLeft") : null;
+        if (params == null || texts == null) {
+            return;
+        }
+        b.beginStop("settings");
+        boolean inTitle = false;
+        int column = 0;
+        for (int i = 0; i < params.size(); i++) {
+            if (breaks != null && column < breaks.size() && i >= breaks.get(column)) {
+                column++;
+            }
+            if (i == 0 || breaks != null && breaks.contains(i)) {
+                // A new column starts a new group.
+                if (inTitle) {
+                    b.popContext();
+                    inTitle = false;
+                }
+                b.setRegion("column " + column);
+            }
+            IParam<?> param = params.get(i);
+            if (param == null || param instanceof ParamSpacer) {
+                continue;
+            }
+            if (param.isTitle()) {
+                if (inTitle) {
+                    b.popContext();
+                }
+
+                b.setRegion(param);
+                b.pushContext(param, () -> ParamNodes.label(param, compact));
+                inTitle = true;
+                continue;
+            }
+            final BaseText value = i < texts.size() ? texts.get(i) : null;
+            final BaseText label = labels != null && i < labels.size() ? labels.get(i) : null;
+            // The row's hit box (ModText.box() takes the text's painted bounds):
+            // the value part, or the label part where no value is painted.
+            ParamNodes.Where where = () -> {
+                Rectangle r = value == null ? null : Reflect.call(value, "box");
+                if (!ParamNodes.shown(r) && label != null) {
+                    r = Reflect.call(label, "box");
+                }
+                return r == null ? null : new Rectangle(r);
+            };
+            ControlId id = ControlId.referenced(param, CompositeKey.of("param", gui, i, param.getLangLabel()));
+            NodeVtable vt = ParamNodes.forParam(param, compact, p, where, nav::speakState);
+            Runnable hover = vt.onFocus;
+            vt.onFocus = () -> {
+                lastFocus.put(gui, id);
+                hover.run();
+            };
+            b.addItem(id, vt);
+        }
+        if (inTitle) {
+            b.popContext();
+        }
+    }
+
+    // ---- the search (compact pages): the game's own search field and results ----
+
+    private void search(GraphBuilder b, BaseCompactOptionsUI p) {
+        JTextField field = Reflect.get(p, "searchField");
+        if (field == null) {
+            return;
+        }
+        b.beginStop("search");
+        NodeVtable vt = new NodeVtable();
+        vt.controlType = ControlTypes.BUTTON;
+        vt.announcements = java.util.Arrays.asList(
+                new NodeAnnouncement(() -> Loc.get("ui", "options.search"), false, AnnouncementKinds.LABEL),
+                new NodeAnnouncement(() -> searchValue(field), true, AnnouncementKinds.VALUE));
+        vt.details = () -> rotpa.core.text.HtmlLines.lines(
+                rotp.ui.util.IParam.langHelp("SETTINGS_SEARCH_ICON"));
+        // The game focuses its field only while the mouse is over it (and its
+        // RotPUI takes focus back on every paint), so the query is asked for in
+        // a box of its own, then set into the game's field, whose listener runs
+        // the game's search.
+        vt.onActivate = () -> SwingUtilities.invokeLater(() -> {
+            Object input = JOptionPane.showInputDialog(rotp.Rotp.getFrame(), Loc.get("ui", "options.search_prompt"),
+                    Loc.get("ui", "options.search"), JOptionPane.PLAIN_MESSAGE, null, null, field.getText());
+            if (input != null && page() == p) {
+                field.setText(input.toString());
+            }
+        });
+        b.addItem(ControlId.structural(CompositeKey.of("search-field")), vt);
+
+        Object results = Reflect.get(field, "resultField");
+        List<?> found = results == null ? null : Reflect.get(results, "finalList");
+        if (found == null) {
+            return;
+        }
+        // The game lists the most relevant result last (nearest its field);
+        // read first, it is the one heard first.
+        Object[] rows = found.toArray();
+        for (int k = rows.length - 1; k >= 0; k--) {
+            Object r = rows[k];
+            IParam<?> param = Reflect.get(r, "param");
+            IParam<?> ui = Reflect.get(r, "ui");
+            if (param == null) {
+                continue;
+            }
+            b.addItem(ControlId.referenced(param, CompositeKey.of("search-result", param.getLangLabel())),
+                    result(p, (Component) results, param, ui));
+            if (ui != null) {
+                b.addItem(ControlId.referenced(ui, CompositeKey.of("search-page", param.getLangLabel())),
+                        result(p, (Component) results, ui, null));
+            }
+        }
+    }
+
+    // The query and how many results the game found for it.
+    private static String searchValue(JTextField field) {
+        String text = field.getText();
+        if (text == null || text.isEmpty()) {
+            return null;
+        }
+        Object results = Reflect.get(field, "resultField");
+        List<?> found = results == null ? null : Reflect.get(results, "finalList");
+        return Loc.get("ui", "options.search_value", "text", text, "count", found == null ? 0 : found.size());
+    }
+
+    // A search result: the parameter (or a page holding it) acted on by the
+    // game's searchMouseAction, as a click on that part of the result line.
+    private NodeVtable result(BaseCompactOptionsUI p, Component area, IParam<?> param, IParam<?> page) {
+        NodeVtable vt = ParamNodes.forParam(param, true, p, () -> null, nav::speakState);
+        if (page != null) {
+            List<NodeAnnouncement> parts = new java.util.ArrayList<NodeAnnouncement>(vt.announcements);
+            parts.add(1, NodeAnnouncement.kinded(() -> Loc.get("ui", "options.in_page",
+                    "page", ParamNodes.label(page, true)), AnnouncementKinds.TOOLTIP));
+            vt.announcements = parts;
+        }
+        vt.onFocus = null;
+        vt.onClick = (button, mods) -> SwingUtilities.invokeLater(() -> {
+            MouseEvent e = new MouseEvent(area, MouseEvent.MOUSE_RELEASED, System.currentTimeMillis(), mods, 0, 0, 1,
+                    false, button);
+            String before = ParamNodes.value(param, true);
+            if (Invoke.call(p, "searchMouseAction", new Class<?>[] {MouseEvent.class, MouseWheelEvent.class,
+                    IParam.class}, e, null, param) && page() == p) {
+                String after = ParamNodes.value(param, true);
+                if (!after.equals(before)) {
+                    nav.speakState(after);
+                }
+            } else if (page() == p) {
+                Speech.say(Loc.get("ui", "state.unavailable"));
+            }
+        });
+        if (vt.onAdjust != null) {
+            vt.onAdjust = (sign, large) -> {
+                MouseWheelEvent w = new MouseWheelEvent(area, MouseEvent.MOUSE_WHEEL, System.currentTimeMillis(),
+                        large ? InputEvent.SHIFT_DOWN_MASK : 0, 0, 0, 0, false, MouseWheelEvent.WHEEL_UNIT_SCROLL, 1,
+                        sign > 0 ? -1 : 1);
+                Invoke.call(p, "searchMouseAction", new Class<?>[] {MouseEvent.class, MouseWheelEvent.class,
+                        IParam.class}, null, w, param);
+                nav.speakState(ParamNodes.value(param, true));
+            };
+        }
+        vt.details = () -> {
+            List<String> lines = new java.util.ArrayList<String>();
+            lines.addAll(ParamNodes.hints(param));
+            lines.addAll(ParamNodes.details(param));
+            return lines;
+        };
+        return vt;
+    }
+}

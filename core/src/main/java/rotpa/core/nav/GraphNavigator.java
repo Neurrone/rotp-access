@@ -816,12 +816,39 @@ public final class GraphNavigator {
         }
     }
 
+    /**
+     * A control's own feedback after an action it ran later than the key
+     * (a deferred click, a value a modal dialog chose): spoken interrupting,
+     * and the live watch rebaselined so the change is not said twice.
+     */
+    public void speakState(String text) {
+        if (text != null && !text.isEmpty()) {
+            speak(text, true);
+        }
+        liveKey = null;
+    }
+
+    /** Whether the focused control adjusts (a slider): where the large-step keys apply. */
+    public boolean wouldAdjust() {
+        GraphNode node = graph != null && graph.rerender() ? graph.currentNode() : null;
+        return node != null && node.vtable.onAdjust != null;
+    }
+
+    /** The large-step adjust (Shift+Left/Right): as Left/Right on a slider, with large set. */
+    public boolean adjust(int sign, boolean large) {
+        return graph != null && vtableAdjust(sign, large);
+    }
+
     private boolean vtableAdjust(int sign) {
+        return vtableAdjust(sign, false);
+    }
+
+    private boolean vtableAdjust(int sign, boolean large) {
         GraphNode node = graph.currentNode();
         if (node == null || node.vtable.onAdjust == null) {
             return false;
         }
-        graph.tryAdjust(sign, false);
+        graph.tryAdjust(sign, large);
         node = graph.currentNode();
         Supplier<String> st = node != null ? node.vtable.stateText : null;
         if (st != null) {
