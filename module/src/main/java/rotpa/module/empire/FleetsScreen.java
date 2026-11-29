@@ -71,6 +71,9 @@ final class FleetsScreen extends MapHostScreen {
             return Loc.get("ui", "empire.fleets.mode.select");
         }
         String pane = Reflect.get(ui, "currentPane");
+        if ("Spending".equals(pane)) {
+            return null; // FleetUI.clickSystem: a star click does nothing while spending is adjusted
+        }
         return Loc.get("ui", "empire.fleets.mode.target", "action", W.t(paneTitle(pane)));
     }
 
@@ -144,6 +147,10 @@ final class FleetsScreen extends MapHostScreen {
             ui.clickingOnSprite(s, 1, false, true, false, null);
             Speech.say(Loc.get("ui", ui.selectedSystems.contains(sys) ? "empire.fleets.added" : "empire.fleets.removed",
                     "name", MapText.systemName(sys), "count", ui.filteredSystems.size()));
+            return;
+        }
+        if ("Spending".equals(Reflect.get(ui, "currentPane"))) {
+            Speech.say(Loc.get("ui", "state.unavailable"));
             return;
         }
         ui.clickingOnSprite(s, 1, false, true, false, null);
@@ -382,18 +389,27 @@ final class FleetsScreen extends MapHostScreen {
                 ? "FLEETS_START_RALLIES_DESC" : "FLEETS_DEPLOYING_TRANSPORTS_DESC";
         if (head != null) {
             b.addItem(W.id("fleets", "head.desc"), W.line(() -> W.t(desc), head));
-            b.addItem(W.id("fleets", "target"), W.line(() -> {
-                StarSystem t = ui().targetSystem;
-                return Loc.get("ui", "empire.fleets.target", "name", t == null ? Loc.get("ui", "empire.none")
-                        : MapText.system(t));
-            }, head.getParent()));
+            // The target box is drawn empty until a target is picked.
+            if (ui.targetSystem != null) {
+                b.addItem(W.id("fleets", "target"), W.line(() -> {
+                    StarSystem t = ui().targetSystem;
+                    return t == null ? "" : Loc.get("ui", "empire.fleets.target", "name",
+                            String.join(", ", ColonyPanes.planetLines(t, false, transHead != null)));
+                }, head.getParent()));
+            }
         }
         Component foot = deployFoot != null ? deployFoot : rallyFoot != null ? rallyFoot : transFoot;
         if (foot != null) {
             String start = deployFoot != null ? "FLEETS_DEPLOY_FLEETS" : rallyFoot != null ? "FLEETS_START_RALLIES"
                     : "FLEETS_DEPLOY_TRANSPORTS";
             if (rallyFoot != null) {
-                button(b, "to_gate", foot, "toGateBox", () -> W.t("FLEETS_RALLY_TO_STARGATES"), this::rallies);
+                // Drawn grey, and doing nothing, while the empire has no stargate (SystemMassRallyPanel).
+                if (GameControls.painted(W.field(foot, "toGateBox"))) {
+                    NodeVtable gate = GameControls.button(() -> W.t("FLEETS_RALLY_TO_STARGATES"),
+                            () -> !Empire.thePlayer().systemsWithStargate().isEmpty(), null);
+                    W.painted(gate, foot, () -> W.field(foot, "toGateBox"), () -> Speech.say(rallies()));
+                    b.addItem(W.id("fleets", "to_gate"), gate);
+                }
             }
             Supplier<String> result = deployFoot != null ? this::deployed : rallyFoot != null ? this::rallies
                     : this::transports;

@@ -106,18 +106,26 @@ final class MassTransportsScreen extends GameScreen {
 
         b.beginStop("mt.table");
         if (listing != null) {
+            // A row's red background (Column.draw) is the system's alert.
             ColonyTable.build(b, "mt", W.t("FLEETS_TRANSPORTS_TITLE"), listing, (sys, button, mods) -> {
-            }, null, null, new String[] {W.t("PLANETS_LIST_TRANSPORTS")}, sys -> Collections.singletonList(
+            }, sys -> Empire.thePlayer().sv.view(sys.id).isAlert()
+                    ? Collections.singletonList(Loc.get("ui", "empire.alert"))
+                    : Collections.<String>emptyList(), null, new String[] {W.t("PLANETS_LIST_TRANSPORTS")}, sys -> Collections.singletonList(
                     new GraphSheet.CellAt(1, transportCell(listing, sys))), null);
         }
 
         b.beginStop("mt.footer");
-        b.addItem(W.id("mt", "time"), W.line(() -> timeText(d), footer, () -> null));
-        b.addItem(W.id("mt", "synch"), footerButton(footer, "synchButton", () -> W.t(Boolean.TRUE.equals(
-                Reflect.get(d, "synched")) ? "FLEETS_TRANSPORTS_SYNCH" : "FLEETS_TRANSPORTS_UNSYNCH")));
+        // The synch button and the travel time are drawn only while some transports are set
+        // (MassTransportsDialog's footer); the button shows the other choice ("Unsynch" while synched).
+        if (stats(d)[0] > 0) {
+            b.addItem(W.id("mt", "synch"), footerButton(footer, "synchButton", () -> W.t(Boolean.TRUE.equals(
+                    Reflect.get(d, "synched")) ? "FLEETS_TRANSPORTS_UNSYNCH" : "FLEETS_TRANSPORTS_SYNCH")));
+            b.addItem(W.id("mt", "time"), W.line(() -> timeText(d), footer, () -> W.field(footer, "synchButton")));
+        }
         b.addItem(W.id("mt", "send"), footerButton(footer, "sendButton", () -> {
             int[] st = stats(d);
-            return W.t("FLEETS_TRANSPORTS_SEND", st[0] == 0 ? "" : String.valueOf(st[0])).trim();
+            return W.t("FLEETS_TRANSPORTS_SEND", st[0] == 0 ? "" : String.valueOf(st[0])).replaceAll("\\s+", " ")
+                    .trim();
         }));
         b.addItem(W.id("mt", "cancel"), footerButton(footer, "cancelButton", () -> W.t("FLEETS_CANCEL")));
         // The side panels stay live beside the dialog.

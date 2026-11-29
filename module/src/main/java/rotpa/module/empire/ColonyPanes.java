@@ -91,6 +91,11 @@ final class ColonyPanes {
     }
 
     static List<String> planetLines(StarSystem sys, boolean stargateIcon) {
+        return planetLines(sys, stargateIcon, false);
+    }
+
+    /** massTransport: the Fleets screen's transport panel, whose picture adds the population to the size. */
+    static List<String> planetLines(StarSystem sys, boolean stargateIcon, boolean massTransport) {
         Empire pl = Empire.thePlayer();
         int id = sys.id;
         List<String> out = new ArrayList<String>();
@@ -162,7 +167,23 @@ final class ColonyPanes {
         if (sys.hasEvent()) {
             out.add(W.t(sys.eventKey()));
         }
+        if (massTransport && planet.maxSize() > 0 && sys.empire() != null && sys.empire() != pl) {
+            // SystemPanel.drawGroundTroopBonus, in the transport panel only.
+            rotp.model.empires.EmpireView ev = pl.viewForEmpire(sys.empire());
+            if (ev != null) {
+                out.add(W.t("MAIN_PLANET_TROOP_BONUS_COMP", (int) pl.tech().troopCombatAdj(false),
+                        (int) ev.spies().tech().troopCombatAdj(true)));
+            }
+        }
         String size = MapText.planetSize(sys);
+        if (massTransport && size != null && !(pl.sv.isColonized(id) && pl.sv.colony(id) != null
+                && pl.sv.colony(id).inRebellion())) {
+            // drawSystemSize in the transport panel: "Size 90 (20)", the size and the population.
+            boolean ignoreWaste = planet.isColonized() && planet.empire().ignoresPlanetEnvironment();
+            int value = planet.empire() != pl ? pl.sv.currentSize(id)
+                    : ignoreWaste ? (int) planet.currentSize() : (int) planet.sizeAfterWaste();
+            size = W.t("MAIN_PLANET_SIZE_POP", value, pl.sv.population(id));
+        }
         if (size != null) {
             out.add(size);
         }
