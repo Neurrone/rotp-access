@@ -20,7 +20,7 @@ ROTP Access makes **Remnants of the Precursors (Fusion)** fully playable by blin
 - No JDK, Maven or Gradle was installed at planning time. Installing Temurin JDK 21, Maven and Gradle with winget is approved.
 - ROTP keeps `Remnants.cfg` and saves **next to its jar** (`Rotp.jarPath()`). Dev runs use their own copy of the jar in `devgame/` (gitignored), never the player's install.
 - **Always pass a program argument** (e.g. `arg1`): with none, the game relaunches itself with more memory (`Rotp.java:112-113`), and the agent would be lost.
-- The Windows release is a launch4j EXE with a bundled JRE. The player deploy adds `-javaagent:` via its `.l4j.ini` (verify in phase 0).
+- The Windows release (`rotp-Fusion-<date>-windows.zip` on the game's GitHub releases) is `rotp-Fusion-<date>.exe` (launch4j 3.14, GUI header, the mini jar wrapped inside the EXE) plus `jre\` (bundled JRE 25). The EXE runs `jre\bin\javaw.exe -Xms2000m -Xmx3500m <ini options> -classpath "<exe>;anything" rotp.RotpGovernor`, with no program argument. The player deploy adds the agent through its `.l4j.ini`.
 - The turn runs on a `NextTurnProcess` thread that calls the Swing UI directly and sleep-polls while each prompt is up. Mod hooks must only enqueue; all mod logic runs on the EDT.
 
 ## Build and dev loop
@@ -30,6 +30,18 @@ ROTP Access makes **Remnants of the Precursors (Fusion)** fully playable by blin
 - Dev endpoints: `/eval` (JShell; game, contracts and host types, not module types), `/input` (a key verb with optional `ctrl+`/`shift+`/`alt+`, `key:<VK>`, `type:<text>` or an action id; it runs the mod's path, then delivers unclaimed keys to RotPUI, so it works with the game window in the background), `/screenshot`, `/gui` (game panel, glass pane, map overlay, access screen and graph), `/buffers`, `/speech?since=N`, `/log?since=N`, `/wait`, `/reload`, `/module` (generation and leak canary).
 - Hooks only queue (`Dispatcher.gameEvent`); the module drains them on the EDT each pump tick (30 ms). New hooks go in `RotpaAgent`'s tables and need a restart.
 - The launch4j EXE runs `rotp.RotpGovernor` with a 3500 MB max heap, so the game's relaunch-with-more-memory path never triggers there even without a program argument.
+
+## Player deploy and release
+Verified 2026-11-29 on the official 2026-11-28 Windows release (the game commit in `devgame/rotp.jar.commit`), installed in a folder whose path has a space:
+- launch4j reads `<exe base name>.l4j.ini` beside the EXE: one JVM option per line, `#` lines are comments, the options go after its own `-Xms/-Xmx` and before `-classpath`. It expands `%EXEDIR%` (the EXE's folder), so the ini needs no absolute paths.
+- An option whose path has a space must be quoted on its line (`"-javaagent:%EXEDIR%\mods\rotp-access\rotpa-host-all.jar"`); unquoted, javaw exits with code 1 and nothing is shown.
+- A UTF-8 BOM ends up glued to the first option (`ï»¿"-javaagent:...`) and javaw exits with code 1, silently. The ini must be written without one.
+- With the ini patched the mod loads from `<game>\mods\rotp-access\`, Prism picks the running screen reader, and the game's config and saves stay beside the EXE (`Rotp.jarPath()` is the EXE's folder).
+- `<exe> --l4j-debug` writes `launch4j.log` beside the EXE with the exact java command line: the first thing to check when a deployed launch does nothing.
+- `JAVA_TOOL_OPTIONS='-Drotpa.dev=1 -Drotpa.dev.port=<port> -Drotpa.nospeech=true'` set in the environment before starting the EXE (or rotp-access.cmd) turns on the dev server in a deployed launch without touching the ini.
+- `deploy.ps1 [-GameDir <folder>] [-Uninstall [-RemoveSettings]] [-NoBuild] [-JvmOption ...]` installs into a game folder from the repo (gradle build first) or from a release (it sits in the release's `mods\rotp-access\`): copies the jars, prism.dll and its LICENSES into `<game>\mods\rotp-access\`, writes a marked block into each `rotp*.exe`'s ini (backup `<ini>.rotpa-backup` once, or a `<ini>.rotpa-none` marker when there was no ini; re-runs replace the block), and writes `rotp-access.cmd` (the jar launcher, always passes `arg1`) when the folder has a `rotp*.jar`. It refuses while the game runs from that folder. Uninstall restores the backup (or strips only the block when the player edited the ini since) and keeps `settings.json` unless `-RemoveSettings`.
+- `build_release.ps1` builds `releases\RotpAccess-v<modVersion>.zip` (root = the game folder: the install/uninstall `.cmd`s from `release\`, the player guide `docs/player/guide.md` and `CHANGELOG.md`, and `mods\rotp-access\`). It requires a `## V<modVersion>` section in CHANGELOG.md. `create-release.ps1 v<modVersion>` publishes it to GitHub (needs a pushed tag and an `origin`).
+- `.cmd` files must keep CRLF line endings (`.gitattributes`).
 
 ## Conventions (in addition to snd-access's)
 - Never cache game state; re-read it when speaking. Speak only what the sighted UI would show (fog of war).

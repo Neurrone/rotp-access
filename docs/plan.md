@@ -101,7 +101,8 @@ Copy, do not symlink; keep a `docs/reuse-provenance.md` naming the snd-access co
   **Always pass an argument**: with no args the game relaunches itself with more memory (Rotp.java:112-113) and the agent
   would be lost. VERIFY restartWithMoreMemory.
 - **Player:** `deploy.ps1` stages jars + prism.dll into `<game>\mods\rotp-access\` and writes/patches the launch4j `.l4j.ini`
-  (backup kept); a `.cmd` launcher for jar users. Installer later (copy snd-access's).
+  (backup kept); a `.cmd` launcher for jar users. Done in phase 10 and verified on the official EXE release (facts in CLAUDE.md
+  "Player deploy and release"); the release zip installs with `rotp-access-install.cmd`. A GUI installer is a follow-up.
 
 ## 3. Complete coverage inventory
 
