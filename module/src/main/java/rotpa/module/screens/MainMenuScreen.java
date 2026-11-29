@@ -104,8 +104,24 @@ public final class MainMenuScreen extends GameScreen {
             rotpa.module.game.Reflect.call(ui, "selectLanguage", new Class<?>[] {int.class}, next);
         };
         vt.stateText = value;
-        vt.hotspot = new rotpa.module.game.Hotspot(ui, () -> box);
+        rotpa.module.game.Hotspot spot = new rotpa.module.game.Hotspot(ui, () -> box);
+        // The list the game shows while the flag is hovered (GameLanguagePane.lang, one box a
+        // language, in the pane's own coordinates): Left and Right pick from it.
+        final java.awt.Component pane = rotpa.module.game.Reflect.get(ui, "languagePanel");
+        final java.awt.Rectangle[] langs = pane == null ? null : rotpa.module.game.Reflect.get(pane, "lang");
+        if (langs != null) {
+            for (final java.awt.Rectangle r : langs) {
+                spot = spot.with(() -> pane.isShowing() ? paneToPanel(pane, ui, r) : null);
+            }
+        }
+        vt.hotspot = spot;
         b.addItem(ControlId.structural(CompositeKey.of("main-menu", "language")), vt);
+    }
+
+    // A rectangle of the language pane, in the menu panel's coordinates (the hotspot's owner).
+    private static java.awt.Rectangle paneToPanel(java.awt.Component pane, java.awt.Component panel,
+            java.awt.Rectangle r) {
+        return javax.swing.SwingUtilities.convertRectangle(pane, new java.awt.Rectangle(r), panel);
     }
 
     private static List<String> languageHints() {

@@ -17,6 +17,7 @@ import rotpa.core.graph.GraphBuilder;
 import rotpa.core.graph.NodeAnnouncement;
 import rotpa.core.graph.NodeVtable;
 import rotpa.module.game.GameText;
+import rotpa.module.game.Reflect;
 
 /**
  * The race intro at the start of a game (RaceIntroUI, a glass pane over the
@@ -88,6 +89,16 @@ public final class RaceIntroScreen extends rotpa.core.nav.AccessScreen {
             parts.add(NodeAnnouncement.kinded(() -> p, AnnouncementKinds.TOOLTIP));
         }
         story.announcements = parts;
+        final RaceIntroUI ui = RotPUI.raceIntroUI();
+        // The text column the game paints (drawIntroductionTitle/Text: from the
+        // species' introTextX, title at y 230, down to above Begin) and the system name over it.
+        story.hotspot = new rotpa.module.game.Hotspot(ui, () -> {
+            int x0 = ui.scaled(pl.introTextX());
+            java.awt.Component begin = Reflect.get(ui, "button");
+            int bottom = begin != null && begin.getHeight() > 0 ? begin.getY() : ui.getHeight();
+            int top = ui.scaled(200);
+            return new java.awt.Rectangle(x0, top, ui.getWidth() - x0 - ui.scaled(40), bottom - top);
+        });
         b.addItem(STORY, story);
         b.setStart(STORY);
 
@@ -97,6 +108,11 @@ public final class RaceIntroScreen extends rotpa.core.nav.AccessScreen {
         begin.announcements = Arrays.asList(NodeAnnouncement.kinded(() -> GameText.t("INTRO_BEGIN"),
                 AnnouncementKinds.LABEL));
         begin.onActivate = intro::finish;
+        final java.awt.Component button = Reflect.get(intro, "button");
+        if (button != null) {
+            begin.hotspot = new rotpa.module.game.Hotspot(button,
+                    () -> new java.awt.Rectangle(0, 0, button.getWidth(), button.getHeight()));
+        }
         b.addItem(ControlId.structural(CompositeKey.of("race-intro", "begin")), begin);
     }
 }

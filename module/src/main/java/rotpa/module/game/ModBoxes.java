@@ -19,8 +19,8 @@ import rotpa.contracts.speech.TextFilter;
  * Controls over a BaseModPanel's hit boxes (the setup screens): the game
  * keys every click off the Box under the mouse, so a control here is the
  * Box's rectangle, clicked and hovered where the last paint put it. A Box's
- * description is the one the game's Guide shows for it
- * ({@code Box.getDescription()}), kept in the control buffer.
+ * help (what the game's Guide popup and F1 show for it) is kept in the
+ * control buffer.
  */
 public final class ModBoxes {
     private ModBoxes() {
@@ -50,6 +50,21 @@ public final class ModBoxes {
     }
 
     /**
+     * What the game's Guide popup and F1 show for a box: its full help (the
+     * parameter's, else its label's), else its description; as lines.
+     */
+    public static List<String> help(Rectangle box) {
+        List<String> lines = ModPanels.boxHelp(box);
+        if (lines.isEmpty()) {
+            String d = description(box);
+            if (d != null) {
+                lines.add(d);
+            }
+        }
+        return lines;
+    }
+
+    /**
      * A control for box: label read live, clicks (with modifiers) forwarded
      * at its centre, the hover mirrored on focus. hints: its other clicks.
      */
@@ -65,16 +80,14 @@ public final class ModBoxes {
         vt.announcements = parts;
         vt.details = () -> {
             List<String> out = new ArrayList<String>();
-            String d = description(box);
-            if (d != null) {
-                out.add(d);
-            }
             if (hints != null) {
                 out.addAll(hints.get());
             }
+            out.addAll(help(box));
             return out;
         };
         vt.searchText = label;
+        vt.hotspot = new Hotspot(panel, () -> box);
         vt.onFocus = () -> hover(panel, box);
         vt.onClick = (button, mods) -> click(panel, box, button, mods);
         return vt;

@@ -61,3 +61,7 @@ These are settled: don't ask about them again. `plan.md` holds the design detail
 
 ## Races Status charts (ruled 2026-11-29)
 - Each chart is read as a full table, one row per turn, nothing summarised.
+
+## Tactical combat (ruled 2026-11-29)
+- When one of the player's stacks' turn starts, the grid cursor jumps to that stack automatically (the turn announcement names it and its square). Ctrl+/ still jumps there at any time.
+- Previews say only what the game draws: no hit chance.

@@ -179,12 +179,7 @@ public final class ParamNodes {
             lines.addAll(more.get());
             return lines;
         };
-        vt.onFocus = () -> {
-            Rectangle r = where.get();
-            if (shown(r)) {
-                Mouse.hover(panel, ModPanels.hitPoint(panel, r));
-            }
-        };
+        vt.onFocus = () -> hoverWhenDrawn(panel, where);
         vt.onClick = (button, mods) -> SwingUtilities.invokeLater(() -> {
             Rectangle r = where.get();
             if (!shown(r)) {
@@ -218,6 +213,39 @@ public final class ParamNodes {
             };
         }
         return vt;
+    }
+
+    // The latest hover asked for; an older one still waiting gives way.
+    private static int hoverRequest;
+
+    /**
+     * Mirrors focus as the mouse over the control. Focus can land before the
+     * game's first paint of a page (an options page opened by key), when its
+     * boxes have no bounds yet: the hover then waits for that paint (a few
+     * timer ticks), unless focus has moved on meanwhile; otherwise the
+     * game's popup would stay on whatever the mouse last hovered.
+     */
+    static void hoverWhenDrawn(final Component panel, final Where where) {
+        final int request = ++hoverRequest;
+        Rectangle r = where.get();
+        if (shown(r)) {
+            Mouse.hover(panel, ModPanels.hitPoint(panel, r));
+            return;
+        }
+        final int[] tries = {0};
+        final javax.swing.Timer t = new javax.swing.Timer(50, null);
+        t.addActionListener(e -> {
+            Rectangle now = where.get();
+            if (request != hoverRequest || !panel.isShowing() || ++tries[0] > 20) {
+                t.stop();
+                return;
+            }
+            if (shown(now)) {
+                t.stop();
+                Mouse.hover(panel, ModPanels.hitPoint(panel, now));
+            }
+        });
+        t.start();
     }
 
     public static boolean shown(Rectangle r) {
@@ -315,6 +343,10 @@ public final class ParamNodes {
         if (!p.isValidValue()) {
             s.add(Loc.get("ui", "param.invalid"));
         }
+        // Drawn faded on the compact pages (BaseCompactOptionsUI paint): not in effect with the other settings.
+        if (p.isGhost()) {
+            s.add(Loc.get("ui", "param.ghost"));
+        }
         if (p.isSubMenu() && p.getUnseen() > 0) {
             s.add(Loc.get("ui", "param.unseen", "count", p.getUnseen()));
         }
@@ -325,7 +357,12 @@ public final class ParamNodes {
     public static List<String> details(IParam<?> p) {
         List<String> lines = new ArrayList<String>();
         try {
-            lines.addAll(HtmlLines.lines(p.getGuiDescription()));
+            // The description the page shows for it (Box.getDescription: its description, else its tooltip).
+            String desc = p.getGuiDescription();
+            if (desc == null || desc.isEmpty()) {
+                desc = p.getToolTip();
+            }
+            lines.addAll(HtmlLines.lines(desc));
             lines.addAll(HtmlLines.lines(p.getFullHelp()));
         } catch (RuntimeException e) {
             ModLog.error("help of " + p.getLangLabel() + " failed", e);

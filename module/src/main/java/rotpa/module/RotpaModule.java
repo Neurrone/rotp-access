@@ -75,6 +75,7 @@ public class RotpaModule implements ModModule {
         rotpa.module.map.MapKeys.register(keys, map);
         rotpa.module.empire.EmpireScreens.registerKeys(keys, nav);
         help.setKeys(keys);
+        rotpa.module.combat.Combat.install(screens, keys, events, nav);
         input = new RotpaInput(screens, nav, help, keys, h.speech(), state);
         if (h.speech().isMuted()) {
             muteGameSound();
@@ -102,6 +103,7 @@ public class RotpaModule implements ModModule {
         }
         rotpa.module.game.TextEdit.tick();
         screens.tick();
+        rotpa.module.combat.Combat.tick();
         help.tick();
         buffers.tick();
         tickMap();
@@ -183,6 +185,14 @@ public class RotpaModule implements ModModule {
                     ModLog.error("map paint failed", t);
                 }
             }
+            rotpa.module.combat.Combat.paint(component);
+        }
+    }
+
+    @Override
+    public void gameCall(String method, Object self, Object[] args) {
+        if (state != null && state.enabled()) {
+            rotpa.module.combat.Combat.gameCall(method, args);
         }
     }
 
