@@ -217,10 +217,8 @@ final class Examine {
     static String rangeLine(StarSystem sys) {
         Empire pl = GameMap.player();
         int id = sys.id;
-        int owner = pl.sv.empId(id);
-        if (owner != Empire.NULL_ID && owner != pl.id && pl.alliedWith(owner)) {
-            return GameText.t("MAIN_ALLIED_COLONY");
-        }
+        // SystemRangePane: the label (an ally's colony, else the distance), then the range word, both drawn.
+        boolean allied = sys.empire() != null && pl.alliedWith(sys.empire().id);
         float dist = (float) Math.ceil(pl.sv.distance(id) * 10) / 10;
         String range;
         if (pl.sv.inShipRange(id)) {
@@ -230,11 +228,9 @@ final class Examine {
         } else {
             range = GameText.t("MAIN_OUT_OF_RANGE_DESC");
         }
-        return Loc.get("ui", "panel.range", "distance", GameText.t("MAIN_SYSTEM_RANGE", fmt(dist)), "range", range);
-    }
-
-    private static String fmt(float f) {
-        return f == Math.floor(f) ? String.valueOf((int) f) : String.valueOf(f);
+        String label = allied ? GameText.t("MAIN_ALLIED_COLONY")
+                : GameText.t("MAIN_SYSTEM_RANGE", new java.text.DecimalFormat("0.0").format(dist));
+        return Loc.get("ui", "panel.range", "distance", label, "range", range);
     }
 
     private static String value(String labelKey, String value) {
