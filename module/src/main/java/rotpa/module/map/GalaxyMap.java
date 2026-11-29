@@ -207,8 +207,8 @@ public final class GalaxyMap {
             return;
         }
         lastOverlay = overlay;
-        if (overlay == null || overlay instanceof MapOverlayNone) {
-            return;
+        if (overlay == null || overlay instanceof MapOverlayNone || PromptScreens.reads(overlay)) {
+            return; // nothing up, or a prompt a screen of its own reads out
         }
         String title = Prompts.title(overlay);
         if (title != null) {

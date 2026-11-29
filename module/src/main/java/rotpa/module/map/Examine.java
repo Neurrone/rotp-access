@@ -152,6 +152,18 @@ final class Examine {
         b.popContext();
     }
 
+    /** The colony's side panel without its actions (a prompt that leaves the panel editable). */
+    static void colonyPanel(GraphBuilder b, GalaxyMap map, final StarSystem sys) {
+        b.beginStop("info");
+        b.pushContext(CompositeKey.of("system", sys.id), () -> Glance.systemName(sys));
+        text(b, id("sys", "line"), () -> Glance.system(sys)).hotspot = SidePanes.spot(
+                () -> SidePanes.find("SystemGraphicPane"), "starCircle", "planetCircle");
+        colonyInfo(b, sys);
+        b.popContext();
+        spending(b, sys);
+        shipyard(b, sys);
+    }
+
     private static void otherSystemInfo(GraphBuilder b, final StarSystem sys) {
         final Empire pl = GameMap.player();
         final SystemInfo sv = pl.sv;

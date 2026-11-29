@@ -70,6 +70,7 @@ public class RotpaModule implements ModModule {
         map = new rotpa.module.map.GalaxyMap(state::map, h.speech(), events, nav);
         screens.register(map.screen());
         screens.register(map.picker());
+        rotpa.module.map.PromptScreens.register(screens, map);
         InputRegistry keys = RotpaKeys.build(help, buffers, nav, h.speech());
         rotpa.module.map.MapKeys.register(keys, map);
         help.setKeys(keys);

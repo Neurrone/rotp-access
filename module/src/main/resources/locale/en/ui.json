@@ -779,5 +779,11 @@
   "hint.act.clear_others": "clear the others and redistribute",
   "hint.act.smart_max_no_refit": "smart maximum without smart refit",
   "action.empire_view": "Empire",
+  "prompt.answered": "Already answered",
+  "prompt.estimate": "{value}, estimated {estimate}",
+  "prompt.not_colonized": "{system} not colonized",
+  "prompt.built": "{design}: {count}",
+  "prompt.name_colony": "Name the colony",
+  "prompt.colonized": "{system} colonized",
   "order.transport.sent": "Transports: {count} to {system}, leaving at the end of the turn. {eta}"
 }
