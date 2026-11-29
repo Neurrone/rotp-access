@@ -1,0 +1,12 @@
+// rotpa-devrepl: the JShell-backed /eval implementation. Dev-only, never
+// shipped. The host discovers rotpa.devrepl.JShellEvaluator reflectively and
+// reports eval as unavailable when this jar is absent.
+dependencies {
+    implementation project(':contracts')
+}
+tasks.withType(JavaCompile).configureEach {
+    options.release = 21
+    options.compilerArgs += ['--add-modules', 'jdk.jshell']
+}
+
+jar { archiveBaseName = 'rotpa-devrepl' }

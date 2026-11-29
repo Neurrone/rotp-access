@@ -1,0 +1,11 @@
+// rotpa-contracts (package rotpa.contracts): the PERMANENT side, what the host
+// links against and what keeps one identity across module reloads: the
+// ModModule / HostServices contracts, the Dispatcher the hooked game methods
+// call, the SpeechPipeline + TextFilter, ModLog/LineLog, the dev-eval Bridge.
+// Loaded once by the app classloader (merged into the host's fat jar). No game,
+// no Byte Buddy, no JNA. Changing anything here costs a restart.
+dependencies {
+    testImplementation platform('org.junit:junit-bom:5.10.2')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}

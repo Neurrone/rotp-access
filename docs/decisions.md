@@ -46,3 +46,10 @@ These are settled: don't ask about them again. `plan.md` holds the design detail
 ## Per-game state
 - Each player has their own event log, turn summaries, bookmarks, map cursor and on/off state. This applies in single player too.
 - That state is saved in a sidecar file next to every save and restored on load. In play by email it stays on each player's machine.
+
+## Key overrides (ruled 2026-11-29, after the phase-0 audit in `chord-conflicts.md`)
+- **Tab** on the map examines the selection, overriding the game's fleet/transport/rally destination cycling (the scanner's "valid destinations" replaces it). **Space** while targeting previews, overriding "next idle fleet" there (PgDn/PgUp still do it).
+- **Ctrl+Shift+F** (Find) and **Alt+Home** (scanner: move to item) are the mod's, overriding the game's flag colour backwards and auto flag colour on all systems. Both flag actions are in the system action lists.
+- **Bookmark digits** (Shift/Ctrl/Alt+digit) are the mod's on the galaxy, Fleets and Systems maps, overriding the reverse and same-colour flag loops (Shift/Ctrl+7/8). On the **History** screen the digits stay the game's (replay pace).
+- **Ctrl+Left/Right** are the buffer keys everywhere, overriding the Load/Save list-width keys.
+- No approval needed, because the mod avoids the clash: Plus/Minus and / bind the main-row keys only (numpad +, -, / and 9 stay the game's flag loops); mod chords match modifiers exactly (Alt+- stays "full galaxy view"); surveyor keys are not live in the map prompts; Escape on the map passes to the game when the mod has nothing to close; bare Shift, Ctrl and Alt are never consumed; a claimed chord's press, typed and release events are all consumed together.

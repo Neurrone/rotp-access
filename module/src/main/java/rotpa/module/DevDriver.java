@@ -1,0 +1,242 @@
+package rotpa.module;
+
+import java.awt.Component;
+import java.awt.Graphics2D;
+import java.awt.event.InputEvent;
+import java.awt.event.KeyEvent;
+import java.awt.image.BufferedImage;
+import java.io.File;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+import javax.imageio.ImageIO;
+import javax.swing.JFrame;
+import javax.swing.text.JTextComponent;
+
+import rotp.ui.BasePanel;
+import rotp.ui.RotPUI;
+
+/**
+ * Game-touching dev-driver verbs, module-side (the host never links against
+ * the game). EDT only; the dev server marshals.
+ *
+ * <p>/input builds a real AWT KeyEvent with the given modifiers and sends it
+ * down the same path a physical key takes: the mod's dispatcher first, then,
+ * if unclaimed, the game. The game's only key listener on its main window is
+ * RotPUI (docs/chord-conflicts.md), so an unclaimed key is delivered to it
+ * directly; this works while the game window is in the background, where AWT
+ * would drop a posted event for want of a focus owner. A focused text field
+ * gets the event through its own dispatch.</p>
+ */
+final class DevDriver {
+    private DevDriver() {
+    }
+
+    private static final Map<String, Integer> VERBS = new LinkedHashMap<String, Integer>();
+
+    static {
+        VERBS.put("up", KeyEvent.VK_UP);
+        VERBS.put("down", KeyEvent.VK_DOWN);
+        VERBS.put("left", KeyEvent.VK_LEFT);
+        VERBS.put("right", KeyEvent.VK_RIGHT);
+        VERBS.put("enter", KeyEvent.VK_ENTER);
+        VERBS.put("escape", KeyEvent.VK_ESCAPE);
+        VERBS.put("space", KeyEvent.VK_SPACE);
+        VERBS.put("tab", KeyEvent.VK_TAB);
+        VERBS.put("backspace", KeyEvent.VK_BACK_SPACE);
+        VERBS.put("delete", KeyEvent.VK_DELETE);
+        VERBS.put("backslash", KeyEvent.VK_BACK_SLASH);
+        VERBS.put("slash", KeyEvent.VK_SLASH);
+        VERBS.put("period", KeyEvent.VK_PERIOD);
+        VERBS.put("home", KeyEvent.VK_HOME);
+        VERBS.put("end", KeyEvent.VK_END);
+        VERBS.put("pageup", KeyEvent.VK_PAGE_UP);
+        VERBS.put("pagedown", KeyEvent.VK_PAGE_DOWN);
+        VERBS.put("plus", KeyEvent.VK_EQUALS);
+        VERBS.put("minus", KeyEvent.VK_MINUS);
+        for (int f = 1; f <= 12; f++) {
+            VERBS.put("f" + f, KeyEvent.VK_F1 + f - 1);
+        }
+        for (char c = 'a'; c <= 'z'; c++) {
+            VERBS.put(String.valueOf(c), KeyEvent.VK_A + (c - 'a'));
+        }
+        for (int d = 0; d <= 9; d++) {
+            VERBS.put(String.valueOf(d), KeyEvent.VK_0 + d);
+        }
+        VERBS.put("ctrl", KeyEvent.VK_CONTROL);
+    }
+
+    private static boolean injecting;
+
+    /** True while the driver itself is delivering an event (the dispatcher must not see it twice). */
+    static boolean injecting() {
+        return injecting;
+    }
+
+    /**
+     * A verb: a key name with optional "ctrl+", "shift+", "alt+" prefixes;
+     * "key:<VK code>"; "type:<text>" (typed characters); or an action id of
+     * the key table ("nav.UP", "buffer.next").
+     */
+    static String input(String verb, RotpaInput input) {
+        verb = verb.trim();
+        if (verb.startsWith("type:")) {
+            StringBuilder sb = new StringBuilder();
+            for (char c : verb.substring(5).toCharArray()) {
+                boolean consumed = send(input, KeyEvent.KEY_TYPED, 0, KeyEvent.VK_UNDEFINED, c);
+                sb.append(consumed ? '*' : '.');
+            }
+            return "typed: " + verb.substring(5) + " (mod consumed: " + sb + ")";
+        }
+        Boolean acted = input.act(verb);
+        if (acted != null) {
+            return "ok: action " + verb + " consumed=" + acted;
+        }
+        int mods = 0;
+        String rest = verb.toLowerCase();
+        while (true) {
+            if (rest.startsWith("shift+")) {
+                mods |= InputEvent.SHIFT_DOWN_MASK;
+                rest = rest.substring(6);
+            } else if (rest.startsWith("ctrl+")) {
+                mods |= InputEvent.CTRL_DOWN_MASK;
+                rest = rest.substring(5);
+            } else if (rest.startsWith("alt+")) {
+                mods |= InputEvent.ALT_DOWN_MASK;
+                rest = rest.substring(4);
+            } else {
+                break;
+            }
+        }
+        Integer code;
+        if (rest.startsWith("key:")) {
+            try {
+                code = Integer.parseInt(rest.substring(4).trim());
+            } catch (NumberFormatException e) {
+                return "bad keycode: " + verb;
+            }
+        } else {
+            code = VERBS.get(rest);
+        }
+        if (code == null) {
+            return "unknown key '" + rest + "' (use " + VERBS.keySet() + ", key:<code>, type:<text>, or an action id)";
+        }
+        char ch = charFor(code, (mods & InputEvent.SHIFT_DOWN_MASK) != 0);
+        if (code == KeyEvent.VK_CONTROL) {
+            send(input, KeyEvent.KEY_PRESSED, InputEvent.CTRL_DOWN_MASK, code, KeyEvent.CHAR_UNDEFINED);
+            send(input, KeyEvent.KEY_RELEASED, 0, code, KeyEvent.CHAR_UNDEFINED);
+            return "ok: ctrl tap";
+        }
+        boolean consumed = send(input, KeyEvent.KEY_PRESSED, mods, code, ch);
+        if (ch != KeyEvent.CHAR_UNDEFINED && (mods & (InputEvent.CTRL_DOWN_MASK | InputEvent.ALT_DOWN_MASK)) == 0) {
+            send(input, KeyEvent.KEY_TYPED, mods, KeyEvent.VK_UNDEFINED, ch);
+        }
+        send(input, KeyEvent.KEY_RELEASED, mods, code, ch);
+        return "ok: " + verb + " -> VK " + code + " consumed by mod=" + consumed;
+    }
+
+    private static char charFor(int code, boolean shift) {
+        if (code >= KeyEvent.VK_A && code <= KeyEvent.VK_Z) {
+            char c = (char) ('a' + code - KeyEvent.VK_A);
+            return shift ? Character.toUpperCase(c) : c;
+        }
+        if (code >= KeyEvent.VK_0 && code <= KeyEvent.VK_9) {
+            return (char) ('0' + code - KeyEvent.VK_0);
+        }
+        switch (code) {
+            case KeyEvent.VK_SPACE:
+                return ' ';
+            case KeyEvent.VK_ENTER:
+                return '\n';
+            case KeyEvent.VK_BACK_SPACE:
+                return '\b';
+            case KeyEvent.VK_SLASH:
+                return shift ? '?' : '/';
+            case KeyEvent.VK_PERIOD:
+                return '.';
+            case KeyEvent.VK_EQUALS:
+                return shift ? '+' : '=';
+            case KeyEvent.VK_MINUS:
+                return '-';
+            default:
+                return KeyEvent.CHAR_UNDEFINED;
+        }
+    }
+
+    // Returns whether the mod consumed it.
+    private static boolean send(RotpaInput input, int id, int mods, int code, char ch) {
+        Component target = RotpaInput.focusedTextField();
+        if (target == null) {
+            target = RotPUI.instance();
+        }
+        KeyEvent e = new KeyEvent(target, id, System.currentTimeMillis(), mods, code, ch);
+        if (input.keyEvent(e)) {
+            return true;
+        }
+        injecting = true;
+        try {
+            if (target instanceof JTextComponent) {
+                target.dispatchEvent(e);
+            } else {
+                RotPUI ui = RotPUI.instance();
+                switch (id) {
+                    case KeyEvent.KEY_PRESSED:
+                        ui.keyPressed(e);
+                        break;
+                    case KeyEvent.KEY_TYPED:
+                        ui.keyTyped(e);
+                        break;
+                    default:
+                        ui.keyReleased(e);
+                }
+            }
+        } finally {
+            injecting = false;
+        }
+        return false;
+    }
+
+    /** Paints the game's frame into a PNG at path; returns the path. */
+    static String screenshot(String path) throws Exception {
+        JFrame frame = rotp.Rotp.getFrame();
+        Component content = frame.getContentPane();
+        BufferedImage img = new BufferedImage(Math.max(1, content.getWidth()), Math.max(1, content.getHeight()),
+                BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = img.createGraphics();
+        try {
+            content.paint(g);
+        } finally {
+            g.dispose();
+        }
+        ImageIO.write(img, "png", new File(path));
+        return path;
+    }
+
+    /** What the game shows: RotPUI's selected panel, its glass pane, the map overlay. */
+    static String gameState() {
+        StringBuilder sb = new StringBuilder();
+        RotPUI ui = RotPUI.instance();
+        if (ui == null) {
+            return "game UI not created yet\n";
+        }
+        BasePanel panel = ui.selectedPanel();
+        sb.append("panel: ").append(panel == null ? "none" : panel.getClass().getName()).append('\n');
+        BasePanel glass = ui.glassPane();
+        sb.append("glass pane: ").append(glass == null ? "none" : glass.getClass().getName()).append('\n');
+        if (panel instanceof BasePanel && panel.glassPane() != null) {
+            sb.append("panel glass pane: ").append(panel.glassPane().getClass().getName()).append('\n');
+        }
+        if (panel instanceof rotp.ui.main.MainUI) {
+            sb.append("map overlay: ").append(overlayName((rotp.ui.main.MainUI) panel)).append('\n');
+        }
+        sb.append("turn running: ").append(rotp.model.game.GameSession.performingTurn()).append('\n');
+        Component owner = java.awt.KeyboardFocusManager.getCurrentKeyboardFocusManager().getFocusOwner();
+        sb.append("focus owner: ").append(owner == null ? "none" : owner.getClass().getName()).append('\n');
+        return sb.toString();
+    }
+
+    private static String overlayName(rotp.ui.main.MainUI main) {
+        Object o = main.overlay();
+        return o == null ? "none" : o.getClass().getSimpleName();
+    }
+}

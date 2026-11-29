@@ -1,0 +1,155 @@
+package rotpa.module;
+
+import java.awt.Graphics;
+import java.awt.event.KeyEvent;
+
+import rotpa.contracts.Dispatcher;
+import rotpa.contracts.GameEvent;
+import rotpa.contracts.HostServices;
+import rotpa.contracts.ModLog;
+import rotpa.contracts.ModModule;
+import rotpa.core.buffers.EventLog;
+import rotpa.core.input.InputRegistry;
+import rotpa.core.loc.Loc;
+import rotpa.core.nav.GraphDefaults;
+import rotpa.core.nav.GraphNavigator;
+import rotpa.core.nav.NavAction;
+import rotpa.core.nav.ScreenManager;
+import rotpa.module.screens.HelpScreen;
+import rotpa.module.settings.ModSettings;
+
+/**
+ * The reloadable module, where day-to-day feature work goes. Wires the graph
+ * navigator, the screen stack, the key table and the buffers over the game,
+ * and drains the game events the host's hooks queue. The class name is a
+ * fixed contract with the host's ModuleLoader. Everything here runs on the EDT.
+ */
+public class RotpaModule implements ModModule {
+    private HostServices host;
+    private GraphNavigator nav;
+    private ScreenManager screens;
+    private RotpaInput input;
+    private HelpScreen help;
+    private Buffers buffers;
+    private EventLog events;
+    private final ModState state = new ModState();
+    private boolean greeted;
+
+    @Override
+    public void load(HostServices h) {
+        this.host = h;
+        // Core reloads with the module: a copy resolved from a permanent
+        // loader would shadow every rebuilt one, and reloads would change nothing.
+        if (GraphNavigator.class.getClassLoader() != RotpaModule.class.getClassLoader()) {
+            throw new IllegalStateException("rotpa.core resolved from " + GraphNavigator.class.getClassLoader()
+                    + ", not the module loader; core must ship in the module jar only");
+        }
+        GraphDefaults.install();
+        Locales.load(); // before anything speaks
+        ModSettings settings = ModSettings.load();
+        nav = new GraphNavigator(h.speech());
+        screens = new ScreenManager(nav, h.speech());
+        help = new HelpScreen(h, nav);
+        screens.register(help);
+        events = new EventLog(h.speech(), settings.announcements);
+        buffers = new Buffers(nav, events, h.speech());
+        InputRegistry keys = RotpaKeys.build(help, buffers, h.speech());
+        help.setKeys(keys);
+        input = new RotpaInput(screens, nav, help, keys, h.speech(), state);
+        if (h.speech().isMuted()) {
+            muteGameSound();
+        }
+        ModLog.info("module generation " + h.generation() + " loaded, version " + ModVersion.current());
+        if (h.generation() > 1) {
+            h.speech().speak(Loc.get("ui", "module_reloaded", "generation", h.generation()), true);
+        }
+    }
+
+    @Override
+    public void tick() {
+        if (rotp.ui.RotPUI.instance() == null) {
+            return;
+        }
+        Locales.tick(); // follow the game's live language option
+        if (!greeted) {
+            greeted = true;
+            host.speech().speak(Loc.get("ui", "greeting", "version", ModVersion.current()), false);
+        }
+        drainGameEvents();
+        if (!state.enabled()) {
+            return;
+        }
+        screens.tick();
+        help.tick();
+        buffers.tick();
+    }
+
+    // A muted launch (dev and test runs) is silent all through: the game's
+    // music and sound effects go too. SoundManager's own runtime switch, not
+    // the player's saved sound options. The music is stopped first: once
+    // sound is disabled, stopAmbience does nothing.
+    private static void muteGameSound() {
+        rotp.util.sound.SoundManager sound = rotp.util.sound.SoundManager.current();
+        sound.stopAmbience();
+        sound.disableSounds();
+        ModLog.info("game sound muted with speech (ROTPA_NO_SPEECH)");
+    }
+
+    private void drainGameEvents() {
+        GameEvent e;
+        while ((e = Dispatcher.pollGameEvent()) != null) {
+            ModLog.info("game event: " + e);
+        }
+    }
+
+    @Override
+    public boolean keyEvent(KeyEvent e) {
+        if (DevDriver.injecting()) {
+            return false; // the dev driver already ran this event through the mod
+        }
+        return input.keyEvent(e);
+    }
+
+    @Override
+    public void paint(String where, Object component, Graphics g) {
+        // The map cursor outline arrives with the map screen.
+    }
+
+    @Override
+    public void dispose() {
+        // The module registers nothing permanent: the host owns the dispatcher
+        // and the pump, and both reach the module only through the Dispatcher.
+    }
+
+    @Override
+    public String devCommand(String command, String arg) {
+        try {
+            switch (command) {
+                case "input":
+                    return arg == null ? "body: a key verb" : DevDriver.input(arg, input);
+                case "screenshot":
+                    return DevDriver.screenshot(arg);
+                case "gui":
+                    return DevDriver.gameState() + "access screen: "
+                            + (screens.current() == null ? "none" : screens.current().key()) + "\n" + nav.devDump();
+                case "buffers":
+                    return buffers.devDump();
+                case "nav":
+                    if (arg == null) {
+                        return "body: a NavAction";
+                    }
+                    try {
+                        NavAction action = NavAction.valueOf(arg.trim().toUpperCase());
+                        return "nav " + action + " consumed=" + nav.onAction(action);
+                    } catch (IllegalArgumentException e) {
+                        return "unknown nav action: " + arg;
+                    }
+                default:
+                    return null;
+            }
+        } catch (Exception e) {
+            ModLog.error("dev command " + command + " failed", e);
+            return "[error] " + e;
+        }
+    }
+}

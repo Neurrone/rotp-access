@@ -1,0 +1,11 @@
+// rotpa-core: the engine-agnostic mod logic: graph, navigator, key table,
+// buffers, localization, settings, type-ahead, and the map logic (core.map).
+// RELOADABLE: its classes ship inside the module jar and load in the module's
+// classloader, one fresh copy per generation. No game and no Swing: everything
+// here is unit-testable off-game. Nothing permanent may link against it.
+dependencies {
+    implementation project(':contracts')
+    testImplementation platform('org.junit:junit-bom:5.10.2')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}

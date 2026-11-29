@@ -1,0 +1,28 @@
+// rotpa-host: the permanent side: agent entry, Byte Buddy hooks, Prism (JNA),
+// dev HTTP server, module loader. A FAT agent jar (contracts + Byte Buddy + JNA
+// merged in) so `-javaagent:rotpa-host-all.jar` is self-contained. The host
+// never links against game classes: advice bodies name game types only as
+// strings or Object.
+dependencies {
+    implementation project(':contracts')
+    implementation 'net.bytebuddy:byte-buddy:1.17.5'
+    // The game jar ships JNA 5.19.1 and loads ahead of the agent jar: compile against it, bundle none.
+    compileOnly 'net.java.dev.jna:jna:5.19.1'
+}
+
+jar {
+    archiveBaseName = 'rotpa-host-all'
+    manifest {
+        attributes(
+            'Premain-Class': 'rotpa.host.RotpaAgent',
+            'Agent-Class': 'rotpa.host.RotpaAgent',
+            'Can-Retransform-Classes': 'true',
+            'Can-Redefine-Classes': 'true',
+            'Multi-Release': 'true'
+        )
+    }
+    from({ configurations.runtimeClasspath.collect { it.isDirectory() ? it : zipTree(it) } }) {
+        exclude 'META-INF/*.SF', 'META-INF/*.DSA', 'META-INF/*.RSA', 'META-INF/versions/*/module-info.class', 'module-info.class'
+    }
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+}

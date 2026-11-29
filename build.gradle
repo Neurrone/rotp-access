@@ -1,0 +1,14 @@
+// Root build. Every module targets Java 17, the game's own release level
+// (ROTP Fusion ships a bundled JRE 25 and builds with release 17).
+subprojects {
+    apply plugin: 'java'
+    repositories { mavenCentral() }
+    java {
+        toolchain { languageVersion = JavaLanguageVersion.of(21) }
+    }
+    tasks.withType(JavaCompile).configureEach {
+        options.encoding = 'UTF-8'
+        options.release = 17
+    }
+    tasks.withType(Test).configureEach { useJUnitPlatform() }
+}

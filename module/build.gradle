@@ -1,0 +1,19 @@
+// rotpa-module: the reloadable side. The jar holds the module classes AND
+// core's (one reloadable unit, one classloader per generation); contracts and
+// the game resolve through the parent loaders at runtime. Entry class is
+// fixed by convention: rotpa.module.RotpaModule.
+dependencies {
+    implementation project(':contracts')
+    implementation project(':core')
+    compileOnly files(rootProject.file(gameJar))
+    testImplementation platform('org.junit:junit-bom:5.10.2')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    testImplementation files(rootProject.file(gameJar))
+}
+
+jar {
+    archiveBaseName = 'rotpa-module'
+    manifest { attributes('Implementation-Title': 'ROTP Access', 'Implementation-Version': modVersion) }
+    from project(':core').sourceSets.main.output
+}

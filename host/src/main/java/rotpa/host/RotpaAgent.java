@@ -1,0 +1,103 @@
+package rotpa.host;
+
+import java.lang.instrument.Instrumentation;
+
+import net.bytebuddy.agent.builder.AgentBuilder;
+import net.bytebuddy.asm.Advice;
+import net.bytebuddy.asm.AsmVisitorWrapper;
+import net.bytebuddy.description.method.MethodDescription;
+import net.bytebuddy.matcher.ElementMatcher;
+import net.bytebuddy.matcher.ElementMatchers;
+import rotpa.contracts.ModLog;
+
+/**
+ * The -javaagent entry point. Installs the hooks before any game class loads,
+ * then boots the host. Each hook only queues ({@link Advices}); the module does
+ * the work on the EDT.
+ */
+public final class RotpaAgent {
+    private RotpaAgent() {
+    }
+
+    public static void premain(String args, Instrumentation inst) {
+        start(inst);
+    }
+
+    public static void agentmain(String args, Instrumentation inst) {
+        start(inst);
+    }
+
+    private static void start(Instrumentation inst) {
+        ModLog.info("agent starting on java " + System.getProperty("java.version")
+                + " (" + System.getProperty("java.vm.name") + ")");
+        try {
+            installHooks(inst);
+        } catch (Throwable t) {
+            ModLog.error("failed to install hooks; the mod will be inert", t);
+            return;
+        }
+        try {
+            new Host().boot();
+        } catch (Throwable t) {
+            ModLog.error("host boot failed", t);
+        }
+    }
+
+    /** Hooked methods whose entry is queued as a game event (all overloads). */
+    private static final String[][] ENTER = {
+            {"rotp.model.game.GameSession", "loadSession"},
+            {"rotp.ui.RotPUI", "processNotification"},
+    };
+
+    /** Hooked methods whose normal exit is queued as a game event (all overloads). */
+    private static final String[][] EXIT = {
+            {"rotp.model.game.GameSession", "writeSessionAtomically"},
+            {"rotp.model.game.GameSession", "loadSession"},
+            {"rotp.model.game.GameSession", "addAlert"},
+            {"rotp.model.game.GameSession", "addAlertForEmpire"},
+            {"rotp.model.game.GameSession", "dismissAlert"},
+    };
+
+    /** Paint methods (taking a Graphics first) the module draws over. */
+    private static final String[][] PAINT = {
+            {"rotp.ui.RotPUI", "paint"},
+            {"rotp.ui.main.GalaxyMapPanel", "paintComponent"},
+    };
+
+    private static void installHooks(Instrumentation inst) {
+        AgentBuilder builder = new AgentBuilder.Default()
+                .disableClassFormatChanges()
+                .with(AgentBuilder.RedefinitionStrategy.RETRANSFORMATION)
+                .with(new AgentBuilder.Listener.Adapter() {
+                    @Override
+                    public void onError(String typeName, ClassLoader classLoader, net.bytebuddy.utility.JavaModule module,
+                            boolean loaded, Throwable throwable) {
+                        ModLog.error("hook install failed on " + typeName, throwable);
+                    }
+                });
+        builder = hook(builder, "rotp.ui.RotPUI", ElementMatchers.named("init").and(ElementMatchers.takesArguments(0)),
+                Advices.Ready.class);
+        for (String[] h : ENTER) {
+            builder = hook(builder, h[0], ElementMatchers.named(h[1]), Advices.Enter.class);
+        }
+        for (String[] h : EXIT) {
+            builder = hook(builder, h[0], ElementMatchers.named(h[1]), Advices.Exit.class);
+        }
+        for (String[] h : PAINT) {
+            builder = hook(builder, h[0], ElementMatchers.named(h[1])
+                    .and(ElementMatchers.takesArgument(0, java.awt.Graphics.class)), Advices.Paint.class);
+        }
+        builder.installOn(inst);
+        ModLog.info("hooks installed: RotPUI.init (ready), " + ENTER.length + " entry, " + EXIT.length
+                + " exit, " + PAINT.length + " paint");
+    }
+
+    private static AgentBuilder hook(AgentBuilder builder, String type,
+            ElementMatcher<? super MethodDescription> method, Class<?> advice) {
+        final AsmVisitorWrapper visitor = Advice.to(advice).on(ElementMatchers.isMethod().and(method)
+                .and(ElementMatchers.not(ElementMatchers.isAbstract())));
+        return builder.type(ElementMatchers.named(type))
+                // Not terminal: several hooks share a class, and every matching one applies.
+                .transform((b, typeDescription, classLoader, module, protectionDomain) -> b.visit(visitor));
+    }
+}

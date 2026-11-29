@@ -1,0 +1,197 @@
+package rotpa.module;
+
+import java.awt.Component;
+import java.awt.KeyboardFocusManager;
+import java.awt.Window;
+import java.awt.event.KeyEvent;
+import java.util.HashSet;
+import java.util.Set;
+
+import javax.swing.text.JTextComponent;
+
+import rotpa.contracts.ModLog;
+import rotpa.contracts.speech.SpeechPipeline;
+import rotpa.core.input.InputAction;
+import rotpa.core.input.InputRegistry;
+import rotpa.core.loc.Loc;
+import rotpa.core.nav.GraphNavigator;
+import rotpa.core.nav.ScreenManager;
+import rotpa.module.screens.HelpScreen;
+
+/**
+ * Every AWT key event, before the game sees it (the host's
+ * KeyboardFocusManager dispatcher). A press resolves through the key table
+ * ({@link RotpaKeys}); a press the mod claims is consumed together with its
+ * typed character and its release, so the game never sees half a key (its
+ * hot-seat dispatcher tracks held keys, and a lost release breaks the next
+ * fresh Enter). Everything unclaimed reaches the game untouched.
+ *
+ * <p>The mod steps aside entirely while it is switched off (Ctrl+Shift+M,
+ * which always answers), while the hot-seat cover hides the game, and in a
+ * real text field (only F1 answers there), and outside the game's main window.
+ * Bare Shift, Ctrl and Alt are never consumed: the game keeps its own modifier
+ * state from them. A Ctrl press and release with nothing between stops speech.</p>
+ */
+final class RotpaInput {
+    private final ScreenManager screens;
+    private final GraphNavigator nav;
+    private final HelpScreen help;
+    private final InputRegistry keys;
+    private final SpeechPipeline speech;
+    private final ModState state;
+
+    // Key codes whose press the mod consumed, so their typed and released
+    // events are consumed too.
+    private final Set<Integer> claimed = new HashSet<Integer>();
+    private boolean lastPressClaimed;
+    private boolean ctrlTap;
+
+    RotpaInput(ScreenManager screens, GraphNavigator nav, HelpScreen help, InputRegistry keys,
+            SpeechPipeline speech, ModState state) {
+        this.screens = screens;
+        this.nav = nav;
+        this.help = help;
+        this.keys = keys;
+        this.speech = speech;
+        this.state = state;
+    }
+
+    boolean keyEvent(KeyEvent e) {
+        int code = e.getKeyCode();
+        switch (e.getID()) {
+            case KeyEvent.KEY_PRESSED:
+                if (code == KeyEvent.VK_CONTROL) {
+                    ctrlTap = !e.isShiftDown() && !e.isAltDown();
+                    return false;
+                }
+                if (isModifier(code)) {
+                    return false;
+                }
+                ctrlTap = false;
+                lastPressClaimed = press(e);
+                if (lastPressClaimed) {
+                    claimed.add(code);
+                }
+                return lastPressClaimed;
+            case KeyEvent.KEY_TYPED:
+                if (lastPressClaimed) {
+                    return true;
+                }
+                return typed(e.getKeyChar());
+            case KeyEvent.KEY_RELEASED:
+                if (code == KeyEvent.VK_CONTROL) {
+                    if (ctrlTap && state.enabled()) {
+                        speech.stop();
+                    }
+                    ctrlTap = false;
+                    return false;
+                }
+                return claimed.remove(code);
+            default:
+                return false;
+        }
+    }
+
+    private static boolean isModifier(int code) {
+        return code == KeyEvent.VK_SHIFT || code == KeyEvent.VK_CONTROL || code == KeyEvent.VK_ALT
+                || code == KeyEvent.VK_ALT_GRAPH || code == KeyEvent.VK_META;
+    }
+
+    private boolean press(KeyEvent e) {
+        int code = e.getKeyCode();
+        boolean shift = e.isShiftDown();
+        boolean ctrl = e.isControlDown();
+        boolean alt = e.isAltDown();
+        if (code == RotpaKeys.TOGGLE_CODE && shift && ctrl && !alt) {
+            state.toggle();
+            speech.speak(Loc.get("ui", state.enabled() ? "mod.on" : "mod.off"), true);
+            return true;
+        }
+        if (!state.enabled() || hotSeatCovered() || !inGameWindow()) {
+            return false;
+        }
+        if (focusedTextField() != null) {
+            // The field owns every key but the help.
+            return code == java.awt.event.KeyEvent.VK_F1 && !shift && !ctrl && !alt && run(keys.find("help"), -1);
+        }
+        return key(code, shift, ctrl, alt);
+    }
+
+    /** A press with its modifier state given (the dev driver's mod-path entry). */
+    boolean key(int code, boolean shift, boolean ctrl, boolean alt) {
+        int digit = RotpaKeys.digitOf(code);
+        return run(keys.match(code, digit, shift, ctrl, alt), digit);
+    }
+
+    /** The press of whichever chord is bound to this action, by id. Null = no such action. */
+    Boolean act(String id) {
+        InputAction action = keys.find(id);
+        if (action == null) {
+            return null;
+        }
+        return run(action, -1);
+    }
+
+    // One resolved press; action is null when no chord of ours matched.
+    private boolean run(InputAction action, int digit) {
+        help.keyPressed();
+        boolean owns = screens.ownsKeyboard();
+        // An overlay of the mod's own keeps every key from the game beneath.
+        boolean exclusive = owns && screens.current().exclusive();
+        if (action == null) {
+            return exclusive;
+        }
+        if (action.nav != null) {
+            return owns && (nav.onAction(action.nav) || exclusive);
+        }
+        if (exclusive && !action.worksOverOverlay()) {
+            return true;
+        }
+        if (!action.isAvailable()) {
+            // Every mod key is scoped: where it does not apply it is not
+            // claimed, and the game gets the key as if the mod were absent.
+            return false;
+        }
+        try {
+            action.perform(digit);
+        } catch (Throwable t) {
+            ModLog.error("key " + action.id + " failed", t);
+        }
+        return true;
+    }
+
+    private boolean typed(char c) {
+        if (!state.enabled() || hotSeatCovered() || !inGameWindow() || focusedTextField() != null) {
+            return false;
+        }
+        if (!screens.ownsKeyboard() || c == KeyEvent.CHAR_UNDEFINED || Character.isISOControl(c)) {
+            return false;
+        }
+        // Type-ahead belongs to screens that own every key (the mod's own
+        // overlays and pure lists); elsewhere letters are the game's hotkeys.
+        if (!screens.current().exclusive() || !screens.current().allowsTypeahead()) {
+            return false;
+        }
+        nav.typeChar(c);
+        return true;
+    }
+
+    static JTextComponent focusedTextField() {
+        Component owner = KeyboardFocusManager.getCurrentKeyboardFocusManager().getFocusOwner();
+        return owner instanceof JTextComponent && ((JTextComponent) owner).isEditable()
+                ? (JTextComponent) owner : null;
+    }
+
+    private static boolean hotSeatCovered() {
+        return rotp.ui.multiplayer.HotSeatDesktop.blocksNavigation();
+    }
+
+    // Separate windows (the game's list and string dialogs, the governor,
+    // option boxes) are read by their own screens once those exist; until
+    // then their keys are theirs. No focused window at all (a dev-driver
+    // injection while the game is in the background) counts as the game's.
+    private static boolean inGameWindow() {
+        Window focused = KeyboardFocusManager.getCurrentKeyboardFocusManager().getFocusedWindow();
+        return focused == null || focused == rotp.Rotp.getFrame();
+    }
+}

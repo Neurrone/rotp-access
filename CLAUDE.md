@@ -23,9 +23,17 @@ ROTP Access makes **Remnants of the Precursors (Fusion)** fully playable by blin
 - The Windows release is a launch4j EXE with a bundled JRE. The player deploy adds `-javaagent:` via its `.l4j.ini` (verify in phase 0).
 - The turn runs on a `NextTurnProcess` thread that calls the Swing UI directly and sleep-polls while each prompt is up. Mod hooks must only enqueue; all mod logic runs on the EDT.
 
+## Build and dev loop
+- `tools/build-game.ps1` builds the game's compressed "mini" jar from `../Rotp-Fusion` (oggenc and cwebp from its repo root) into `devgame/rotp.jar` and deletes the game's multi-GB `target/`. The mod compiles against `devgame/rotp.jar` (`gameJar` in gradle.properties). Disk is tight: never keep the uncompressed jars.
+- `gradle build` builds and tests all five modules; `gradle :module:build` then `curl -X POST localhost:8771/reload` hot-reloads core and module code. Host, contracts and devrepl changes need a game restart.
+- `run-dev.ps1 [-NoBuild] [-Speak] [-Save <file.rotp>]` launches the game from `devgame/` with the agent and the dev server on 127.0.0.1:8771, speech muted unless `-Speak` (the `/speech` tap records everything). Wait with `curl --retry-connrefused .../health`. Stop the game with PowerShell `Get-Process java | Stop-Process -Force` (this also stops the Gradle daemon).
+- Dev endpoints: `/eval` (JShell; game, contracts and host types, not module types), `/input` (a key verb with optional `ctrl+`/`shift+`/`alt+`, `key:<VK>`, `type:<text>` or an action id; it runs the mod's path, then delivers unclaimed keys to RotPUI, so it works with the game window in the background), `/screenshot`, `/gui` (game panel, glass pane, map overlay, access screen and graph), `/buffers`, `/speech?since=N`, `/log?since=N`, `/wait`, `/reload`, `/module` (generation and leak canary).
+- Hooks only queue (`Dispatcher.gameEvent`); the module drains them on the EDT each pump tick (30 ms). New hooks go in `RotpaAgent`'s tables and need a restart.
+- The launch4j EXE runs `rotp.RotpGovernor` with a 3500 MB max heap, so the game's relaunch-with-more-memory path never triggers there even without a program argument.
+
 ## Conventions (in addition to snd-access's)
 - Never cache game state; re-read it when speaking. Speak only what the sighted UI would show (fog of war).
 - Game text comes through the game's own `text(...)`/labels; mod text comes from `Loc` tables (English only for now; adding a language is adding its file).
 - Every mod key lives in the one key table, with its context; it does nothing outside that context. Before binding any key that overrides a game binding, tell the owner and get approval.
 - Every action of every selectable entity is in its action list, showing only the actions valid right now.
-- Commit only when the owner asks. Commits are unsigned (owner's global preference).
+- Commit as work lands: at each finished, building step (owner ruling 2026-11-29: autonomous work commits as it goes). Commits are unsigned (owner's global preference).
