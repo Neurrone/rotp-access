@@ -15,15 +15,17 @@ import rotp.model.game.GameSession;
 import rotpa.contracts.ModLog;
 import rotpa.core.buffers.EventLog;
 import rotpa.core.loc.FlatJson;
+import rotpa.module.map.MapMemory;
 
 /**
  * The mod's state that belongs to a player (an empire) of the current game:
- * whether accessibility is on (Ctrl+Shift+M) and the event log, with the map
- * cursor and bookmarks joining when the map does. Single player is one
+ * whether accessibility is on (Ctrl+Shift+M), the event log, and the map
+ * cursor, cell size and bookmarks ({@link MapMemory}). Single player is one
  * player; in hot seat each seat has its own, swapped in when the seat changes.
  *
  * <p>Saved in a sidecar next to every save the game writes, autosaves
  * included ({@code <save>.rotpa.json}), and restored when that save loads.
+ * A sidecar whose save is gone is recycled after the next save.
  * A new game starts every player fresh. Before any game (the front end) one
  * default player holds the state.</p>
  */
@@ -35,6 +37,7 @@ final class ModState {
     private static final class Player {
         boolean enabled = true;
         List<String> log = new ArrayList<String>();
+        MapMemory map = new MapMemory();
     }
 
     private final EventLog events;
@@ -53,6 +56,11 @@ final class ModState {
 
     void toggle() {
         player().enabled = !player().enabled;
+    }
+
+    /** The current player's map memory (the galaxy map's cursor and bookmarks). */
+    MapMemory map() {
+        return player().map;
     }
 
     private Player player() {
@@ -129,6 +137,7 @@ final class ModState {
             for (int i = 0; i < p.log.size(); i++) {
                 out.put("p." + id + ".log." + i, p.log.get(i));
             }
+            p.map.write(out, "p." + id + ".map.");
         }
         out.put("players", String.join(",", ids));
         File sidecar = new File(save.getPath() + SIDECAR_SUFFIX);
@@ -139,6 +148,34 @@ final class ModState {
                     StandardCopyOption.ATOMIC_MOVE);
         } catch (IOException e) {
             ModLog.error("sidecar: writing " + sidecar + " failed", e);
+        }
+        recycleOrphans(save.getParentFile());
+        recycleOrphans(new File(GameSession.backupDir()));
+    }
+
+    // A sidecar whose save is gone (the game's backup rotation moves old
+    // backups to the recycle bin; a player may delete saves by hand) goes the
+    // same way, so a save restored from the bin can get its sidecar back too.
+    private static void recycleOrphans(File dir) {
+        File[] sidecars = dir == null ? null
+                : dir.listFiles((d, name) -> name.endsWith(SIDECAR_SUFFIX));
+        if (sidecars == null) {
+            return;
+        }
+        List<File> orphans = new ArrayList<File>();
+        for (File sidecar : sidecars) {
+            String path = sidecar.getPath();
+            if (!new File(path.substring(0, path.length() - SIDECAR_SUFFIX.length())).exists()) {
+                orphans.add(sidecar);
+            }
+        }
+        if (orphans.isEmpty()) {
+            return;
+        }
+        if (rotp.util.MoveToTrash.moveToTrash(orphans.toArray(new File[0]))) {
+            ModLog.info("sidecar: recycled " + orphans.size() + " whose save is gone, in " + dir);
+        } else {
+            ModLog.error("sidecar: could not recycle " + orphans + " (their saves are gone)", null);
         }
     }
 
@@ -172,6 +209,7 @@ final class ModState {
                     p.log.add(line);
                 }
             }
+            p.map.read(in, "p." + id + ".map.");
             players.put(Integer.parseInt(id), p);
         }
         events.restore(player().log);

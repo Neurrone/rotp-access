@@ -1,0 +1,149 @@
+package rotpa.module.map;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+
+import rotp.model.empires.Empire;
+import rotp.model.game.GameSession;
+import rotp.ui.RotPUI;
+import rotp.ui.notifications.GameAlert;
+import rotp.ui.notifications.SpyReportAlert;
+import rotpa.contracts.GameEvent;
+import rotpa.core.buffers.EventLog;
+import rotpa.core.graph.AnnouncementKinds;
+import rotpa.core.graph.CompositeKey;
+import rotpa.core.graph.ControlId;
+import rotpa.core.graph.ControlTypes;
+import rotpa.core.graph.GraphBuilder;
+import rotpa.core.graph.NodeAnnouncement;
+import rotpa.core.graph.NodeVtable;
+import rotpa.core.loc.Loc;
+import rotpa.module.Speech;
+import rotpa.module.game.GameText;
+import rotpa.module.game.Hints;
+import rotpa.module.settings.Events;
+
+/**
+ * The game's map alerts (GameSession's alert queue; the map shows only the
+ * current one, in a box). Each alert is spoken and logged as it is queued.
+ * The Alerts stop of the examined map lists every alert not yet dismissed,
+ * with no action list (owner ruling): the game's mouse buttons through the
+ * click keys. Enter (left click) on the current alert dismisses it, as the
+ * game's box does; Backslash (right click) shows its system on the map, which
+ * moves the mod's cursor too, or opens the spy report for a spy report alert.
+ */
+final class Alerts {
+    private final GalaxyMap map;
+    private final EventLog events;
+
+    Alerts(GalaxyMap map, EventLog events) {
+        this.map = map;
+        this.events = events;
+    }
+
+    void tick() {
+        // The queue is read live when listed; arrivals come as game events.
+    }
+
+    void gameEvent(GameEvent e) {
+        if (!e.exit || !GameMap.inGame()) {
+            return;
+        }
+        GameAlert alert = null;
+        String text = null;
+        int me = GameMap.player().id;
+        if ("rotp.model.game.GameSession.addAlert".equals(e.method) && e.args.length == 1) {
+            alert = (GameAlert) e.arg(0);
+            text = alert.description();
+        } else if ("rotp.model.game.GameSession.addAlertForEmpire".equals(e.method) && e.args.length == 2) {
+            int emp = (Integer) e.arg(0);
+            if (emp != me) {
+                return;
+            }
+            alert = (GameAlert) e.arg(1);
+            text = alert.descriptionForEmpire(emp);
+        }
+        if (text != null && !text.isEmpty()) {
+            events.say(Events.ALERT, Loc.get("ui", "alert.new", "text", text), false);
+        }
+    }
+
+    /** Alerts not yet dismissed. */
+    int count() {
+        if (!GameMap.inGame()) {
+            return 0;
+        }
+        return Math.max(0, GameSession.numAlerts() - GameSession.viewedAlerts());
+    }
+
+    private static List<GameAlert> pending() {
+        List<GameAlert> all = GameSession.instance().alertsForEmpire(Empire.PLAYER_ID);
+        int viewed = GameSession.viewedAlerts();
+        return viewed >= all.size() ? new ArrayList<GameAlert>() : new ArrayList<GameAlert>(all.subList(viewed, all.size()));
+    }
+
+    void build(GraphBuilder b) {
+        List<GameAlert> list = pending();
+        if (list.isEmpty()) {
+            return;
+        }
+        final int total = GameSession.numAlerts();
+        final int viewed = GameSession.viewedAlerts();
+        b.beginStop("alerts");
+        b.pushContext(Loc.plural("ui", "alert.stop", list.size()));
+        for (int i = 0; i < list.size(); i++) {
+            final GameAlert alert = list.get(i);
+            final int number = viewed + i + 1;
+            final boolean current = i == 0;
+            NodeVtable vt = new NodeVtable();
+            vt.controlType = ControlTypes.BUTTON;
+            vt.announcements = Arrays.asList(
+                    NodeAnnouncement.kinded(() -> GameText.t("MAIN_ALERT_TITLE_COUNT", String.valueOf(number),
+                            String.valueOf(total)), AnnouncementKinds.LABEL),
+                    NodeAnnouncement.kinded(() -> describe(alert), AnnouncementKinds.VALUE),
+                    NodeAnnouncement.kinded(() -> String.join(". ", hints(alert, current)), Hints.KIND));
+            vt.details = () -> hints(alert, current);
+            vt.onClick = (button, mods) -> {
+                if (button == 1) {
+                    if (!current) {
+                        Speech.say(Loc.get("ui", "alert.not_current"));
+                        return;
+                    }
+                    GameSession.dismissAlert();
+                    if (GameMap.mainUI() != null) {
+                        GameMap.mainUI().repaint();
+                    }
+                    Speech.say(Loc.get("ui", "alert.dismissed"));
+                } else if (button == 3) {
+                    if (alert instanceof SpyReportAlert) {
+                        RotPUI.instance().showSpyReport();
+                    } else if (alert.sysId() >= 0) {
+                        map.showOnMap(alert.system());
+                    } else {
+                        Speech.say(Loc.get("ui", "alert.no_system"));
+                    }
+                }
+            };
+            b.addItem(ControlId.structural(CompositeKey.of("alert", number)), vt);
+        }
+        b.popContext();
+    }
+
+    private static String describe(GameAlert alert) {
+        return alert.descriptionForEmpire(GameMap.player().id);
+    }
+
+    private static List<String> hints(GameAlert alert, boolean current) {
+        Hints h = Hints.of();
+        if (current) {
+            h.add("key.enter", Loc.get("ui", "alert.hint.dismiss"));
+        }
+        if (alert instanceof SpyReportAlert) {
+            h.add("hint.backslash", Loc.get("ui", "alert.hint.spy_report"));
+        } else if (alert.sysId() >= 0) {
+            h.add("hint.backslash", Loc.get("ui", "alert.hint.show"));
+        }
+        return h.lines();
+    }
+}

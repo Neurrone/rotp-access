@@ -61,6 +61,15 @@ final class RotpaKeys {
                 .bind(KeyChord.of(KeyEvent.VK_TAB, "key.tab")));
         keys.register(InputAction.nav(NavAction.PREV_STOP, "help.nav.PREV_STOP")
                 .bind(KeyChord.of(KeyEvent.VK_TAB, "key.tab").shift()));
+        // The large slider step (keymap: Shift+Left/Right), only on a control that adjusts.
+        keys.register(InputAction.of("adjust.large.down", "help.adjust.large.down")
+                .bind(KeyChord.of(KeyEvent.VK_LEFT, "key.left").shift())
+                .when(nav::wouldAdjust)
+                .handle(d -> nav.adjust(-1, true)));
+        keys.register(InputAction.of("adjust.large.up", "help.adjust.large.up")
+                .bind(KeyChord.of(KeyEvent.VK_RIGHT, "key.right").shift())
+                .when(nav::wouldAdjust)
+                .handle(d -> nav.adjust(1, true)));
         keys.register(InputAction.nav(NavAction.HOME, "help.nav.HOME").bind(KeyChord.of(KeyEvent.VK_HOME, "key.home")));
         keys.register(InputAction.nav(NavAction.END, "help.nav.END").bind(KeyChord.of(KeyEvent.VK_END, "key.end")));
         keys.register(InputAction.nav(NavAction.REGION_PREV, "help.nav.REGION_PREV")
@@ -124,11 +133,14 @@ final class RotpaKeys {
     // chord of it (the control's usage hint says which of those do something).
     private static void clickKeys(InputRegistry keys, GraphNavigator nav, String id, int button, int code,
             String name) {
+        // Over the mod's own overlays too: the click goes to whatever control
+        // is focused, which on an overlay is the overlay's (the F1 help's rows).
         keys.register(InputAction.of(id, "help." + id)
                 .bind(KeyChord.of(code, name))
+                .overOverlay()
                 .when(() -> nav.wouldClick(button, 0))
                 .handle(d -> nav.click(button, 0)));
-        InputAction modified = InputAction.of(id + ".modified", "help." + id).unlisted()
+        InputAction modified = InputAction.of(id + ".modified", "help." + id).unlisted().overOverlay()
                 .when(() -> nav.wouldClick(button, RotpaInput.pressModifiers()))
                 .handle(d -> nav.click(button, RotpaInput.pressModifiers()));
         for (int mods : MODIFIER_SETS) {

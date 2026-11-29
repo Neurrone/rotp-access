@@ -90,6 +90,13 @@ public final class NodeVtable {
      */
     public Runnable onFocus;
 
+    /**
+     * Optional. Where the control is on screen, in a form the module defines
+     * (core never reads it). The module's coverage check compares the game's
+     * drawn controls with these, and scrolling and clicks use them.
+     */
+    public Object hotspot;
+
     /** Optional. Primary activation — the left-click equivalent (Enter). */
     public Runnable onActivate;
 

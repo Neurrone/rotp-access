@@ -1,0 +1,384 @@
+package rotpa.module.game;
+
+import java.awt.Component;
+import java.awt.Point;
+import java.awt.Rectangle;
+import java.awt.event.InputEvent;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
+
+import javax.swing.SwingUtilities;
+
+import rotp.model.game.IMainOptions;
+import rotp.ui.util.IParam;
+import rotp.ui.util.ParamBoolInt;
+import rotp.ui.util.ParamBoolean;
+import rotp.ui.util.ParamDirectory;
+import rotp.ui.util.ParamFloat;
+import rotp.ui.util.ParamInteger;
+import rotp.ui.util.ParamList;
+import rotp.ui.util.ParamString;
+import rotp.ui.util.ParamSubUI;
+import rotpa.contracts.ModLog;
+import rotpa.contracts.speech.TextFilter;
+import rotpa.core.graph.AnnouncementKinds;
+import rotpa.core.graph.ControlType;
+import rotpa.core.graph.ControlTypes;
+import rotpa.core.graph.NodeAnnouncement;
+import rotpa.core.graph.NodeVtable;
+import rotpa.core.loc.Loc;
+import rotpa.core.text.HtmlLines;
+import rotpa.module.Speech;
+
+/**
+ * A control for one of the game's option parameters ({@link IParam}) where a
+ * {@code BaseModPanel} paints it: the options pages, the setup screens. One
+ * widget kind per parameter type (toggle, slider, dropdown, button, sub-page),
+ * every action the game's own handler for the painted control: Enter, Delete
+ * and Backslash send the left, middle and right click there (with Ctrl/Shift
+ * forwarded: the game's larger steps), Left/Right a wheel notch (Shift+Left/
+ * Right with Shift: the game's Shift step). So the panel's own post-processing
+ * (dependency links, refresh, preview) always runs, exactly as for the mouse.
+ *
+ * <p>Clicks run after the key has been dispatched (invokeLater): several
+ * open a modal dialog (a long list, a text box, a folder chooser), whose
+ * nested event loop must not run inside the key dispatcher. The value is
+ * spoken once the click returns, i.e. after any dialog it opened has closed.
+ * Wheel notches open nothing and run at once.</p>
+ *
+ * <p>Label and value are the game's own text: the compact pages paint the
+ * label part and the value part separately ({@code getGuiDisplay(0/1)}), the
+ * classic pages one line ({@code getGuiDisplay()}); where the label names the
+ * setting before a colon, that is the label and the rest the value. The
+ * description and the game's full help (default, steps, every value) are the
+ * control's review-buffer lines.</p>
+ */
+public final class ParamNodes {
+    private ParamNodes() {
+    }
+
+    /** Where the game painted the control (read live; null or empty = not drawn). */
+    public interface Where extends Supplier<Rectangle> {
+    }
+
+    /** The control for a parameter, label and value read as the panel paints them. */
+    public static NodeVtable forParam(final IParam<?> p, final boolean compact, Component panel, Where where,
+            Consumer<String> feedback) {
+        return new Spec(panel, where, feedback).param(p).label(() -> label(p, compact))
+                .value(() -> value(p, compact)).build();
+    }
+
+    /**
+     * A control the game paints on a panel: a parameter's (its type gives the
+     * role, the hints and the help) or, with no parameter, a plain button.
+     * Label, value, hints, details and type can each be given instead.
+     */
+    public static final class Spec {
+        private final Component panel;
+        private final Where where;
+        private final Consumer<String> feedback;
+        private IParam<?> param;
+        private Supplier<String> label;
+        private Supplier<String> value;
+        private Supplier<List<String>> hints;
+        private Supplier<List<String>> details;
+        private ControlType type;
+        private boolean adjusts = true;
+
+        /** feedback speaks the value after a click (the screen's GraphNavigator.speakState). */
+        public Spec(Component panel, Where where, Consumer<String> feedback) {
+            this.panel = panel;
+            this.where = where;
+            this.feedback = feedback;
+        }
+
+        public Spec param(IParam<?> p) {
+            param = p;
+            return this;
+        }
+
+        public Spec label(Supplier<String> s) {
+            label = s;
+            return this;
+        }
+
+        public Spec value(Supplier<String> s) {
+            value = s;
+            return this;
+        }
+
+        public Spec hints(Supplier<List<String>> s) {
+            hints = s;
+            return this;
+        }
+
+        public Spec details(Supplier<List<String>> s) {
+            details = s;
+            return this;
+        }
+
+        public Spec type(ControlType t) {
+            type = t;
+            return this;
+        }
+
+        /** No Left/Right stepping (a control whose wheel the panel ignores). */
+        public Spec noAdjust() {
+            adjusts = false;
+            return this;
+        }
+
+        /** Left/Right step it with the wheel although it has no steppable parameter (the panel reads the wheel). */
+        public Spec wheel() {
+            forceAdjust = true;
+            return this;
+        }
+
+        /** The panel reads the wheel the other way round here (toward the user is "next"). */
+        public Spec invertedWheel() {
+            invertWheel = true;
+            return this;
+        }
+
+        private boolean forceAdjust;
+        private boolean invertWheel;
+
+        public NodeVtable build() {
+            return control(this);
+        }
+    }
+
+    private static NodeVtable control(final Spec s) {
+        final IParam<?> p = s.param;
+        final Supplier<String> label = s.label;
+        final Supplier<String> value = s.value;
+        final Component panel = s.panel;
+        final Where where = s.where;
+        final Consumer<String> feedback = s.feedback;
+        NodeVtable vt = new NodeVtable();
+        vt.hotspot = where == null ? null : new Hotspot(panel, where);
+        vt.controlType = s.type != null ? s.type : type(p);
+        List<NodeAnnouncement> parts = new ArrayList<NodeAnnouncement>();
+        parts.add(new NodeAnnouncement(label, false, AnnouncementKinds.LABEL));
+        if (value != null) {
+            parts.add(new NodeAnnouncement(value, true, AnnouncementKinds.VALUE));
+        }
+        if (p != null) {
+            parts.add(new NodeAnnouncement(() -> state(p), true, AnnouncementKinds.STATE));
+        }
+        final Supplier<List<String>> hints = s.hints != null ? s.hints : () -> hints(p);
+        parts.add(NodeAnnouncement.kinded(() -> String.join(". ", hints.get()), Hints.KIND));
+        vt.announcements = parts;
+        vt.searchText = label;
+        final Supplier<List<String>> more = s.details != null ? s.details
+                : () -> p != null ? details(p) : new ArrayList<String>();
+        vt.details = () -> {
+            List<String> lines = new ArrayList<String>(hints.get());
+            lines.addAll(more.get());
+            return lines;
+        };
+        vt.onFocus = () -> {
+            Rectangle r = where.get();
+            if (shown(r)) {
+                Mouse.hover(panel, ModPanels.hitPoint(panel, r));
+            }
+        };
+        vt.onClick = (button, mods) -> SwingUtilities.invokeLater(() -> {
+            Rectangle r = where.get();
+            if (!shown(r)) {
+                ModLog.error("click on '" + safe(label) + "': the game has not drawn it", null);
+                Speech.say(Loc.get("ui", "state.unavailable"));
+                return;
+            }
+            String before = value != null ? safe(value) : null;
+            Point at = ModPanels.hitPoint(panel, r);
+            Modifiers.around(mods, () -> Mouse.click(panel, at, button, mods));
+            if (value != null && panel.isShowing()) {
+                String after = safe(value);
+                if (!after.equals(before)) {
+                    feedback.accept(after);
+                }
+            }
+        });
+        final int away = s.invertWheel ? 1 : -1;
+        if (s.adjusts && (s.forceAdjust || steps(p))) {
+            vt.onAdjust = (sign, large) -> {
+                Rectangle r = where.get();
+                if (!shown(r)) {
+                    ModLog.error("adjust on '" + safe(label) + "': the game has not drawn it", null);
+                    return;
+                }
+                Point at = ModPanels.hitPoint(panel, r);
+                Mouse.hover(panel, at);
+                // Wheel away from the user (rotation -1) is the game's "next".
+                Mouse.wheel(panel, at, sign > 0 ? away : -away, large ? InputEvent.SHIFT_DOWN_MASK : 0);
+                feedback.accept(value != null ? safe(value) : "");
+            };
+        }
+        return vt;
+    }
+
+    public static boolean shown(Rectangle r) {
+        return r != null && r.width > 0 && r.height > 0;
+    }
+
+    private static String safe(Supplier<String> s) {
+        try {
+            String v = s.get();
+            return v == null ? "" : v;
+        } catch (RuntimeException e) {
+            ModLog.error("reading a control's text failed", e);
+            return "";
+        }
+    }
+
+    /** Whether the wheel steps it (Left/Right): the stepped and listed types. */
+    public static boolean steps(IParam<?> p) {
+        return p instanceof ParamBoolean || p instanceof ParamInteger || p instanceof ParamFloat
+                || p instanceof ParamList;
+    }
+
+    public static ControlType type(IParam<?> p) {
+        if (p instanceof ParamBoolean) {
+            return ControlTypes.TOGGLE;
+        }
+        if (p instanceof ParamInteger || p instanceof ParamFloat) {
+            return ControlTypes.SLIDER;
+        }
+        if (p instanceof ParamList) {
+            return ControlTypes.DROPDOWN;
+        }
+        if (p == null || p instanceof ParamSubUI || p instanceof ParamString || p.isSubMenu()) {
+            return ControlTypes.BUTTON;
+        }
+        return ControlTypes.TEXT;
+    }
+
+    // ---- text ----
+
+    private static String clean(String s) {
+        return s == null ? "" : TextFilter.clean(s).trim();
+    }
+
+    /** The setting's name as the panel paints it. */
+    public static String label(IParam<?> p, boolean compact) {
+        return split(p, compact)[0];
+    }
+
+    /** The setting's value as the panel paints it ("" when the panel shows none). */
+    public static String value(IParam<?> p, boolean compact) {
+        return split(p, compact)[1];
+    }
+
+    private static String[] split(IParam<?> p, boolean compact) {
+        if (p.isTitle()) {
+            // Section titles are drawn between rules ("~~~ OTHER OPTIONS ~~~"): the words only.
+            String t = stripColon(clean(p.getGuiDisplay(0)));
+            return new String[] {t.replaceAll("^[~=*_\\-\\s]+|[~=*_\\-\\s]+$", ""), ""};
+        }
+        String template = p.getLabel() == null ? "" : p.getLabel();
+        int colon = template.indexOf(':');
+        int slot = template.indexOf("%1");
+        boolean named = colon > 0 && (slot < 0 || colon < slot);
+        if (compact) {
+            String left = clean(p.getGuiDisplay(0));
+            String right = clean(p.getGuiDisplay(1));
+            int c = left.indexOf(':');
+            if (named && c > 0) {
+                String rest = (left.substring(c + 1).trim() + " " + right).trim();
+                return new String[] {left.substring(0, c).trim(), rest};
+            }
+            return new String[] {stripColon(left), right};
+        }
+        String full = clean(p.getGuiDisplay());
+        int c = full.indexOf(':');
+        if (named && c > 0) {
+            return new String[] {full.substring(0, c).trim(), full.substring(c + 1).trim()};
+        }
+        // No name before a colon: the line is the label (a value slot in it reads with it).
+        return new String[] {stripColon(full), ""};
+    }
+
+    private static String stripColon(String s) {
+        String t = s.trim();
+        while (t.endsWith(":")) {
+            t = t.substring(0, t.length() - 1).trim();
+        }
+        return t;
+    }
+
+    /** What the panel marks on the control: an invalid value, unseen sub-page options. */
+    static String state(IParam<?> p) {
+        List<String> s = new ArrayList<String>();
+        if (!p.isValidValue()) {
+            s.add(Loc.get("ui", "param.invalid"));
+        }
+        if (p.isSubMenu() && p.getUnseen() > 0) {
+            s.add(Loc.get("ui", "param.unseen", "count", p.getUnseen()));
+        }
+        return s.isEmpty() ? null : String.join(", ", s);
+    }
+
+    /** The description line, then the game's full help, as buffer lines. */
+    public static List<String> details(IParam<?> p) {
+        List<String> lines = new ArrayList<String>();
+        try {
+            lines.addAll(HtmlLines.lines(p.getGuiDescription()));
+            lines.addAll(HtmlLines.lines(p.getFullHelp()));
+        } catch (RuntimeException e) {
+            ModLog.error("help of " + p.getLangLabel() + " failed", e);
+        }
+        return lines;
+    }
+
+    // ---- usage hints: what the other clicks do (from each type's toggle) ----
+
+    public static List<String> hints(IParam<?> p) {
+        Hints h = Hints.of();
+        if (p == null || p.isTitle()) {
+            return h.lines();
+        }
+        if (p instanceof ParamBoolInt) {
+            // ParamBoolInt.toggle: left switches on/off, right next, Shift+right previous.
+            h.add("hint.backslash", Loc.get("ui", "hint.act.next"));
+            h.add("hint.shift_backslash", Loc.get("ui", "hint.act.previous"));
+            stepHints(h, ((ParamInteger) p).getModifiers());
+        } else if (p instanceof ParamBoolean) {
+            h.add("hint.backslash", Loc.get("ui", "hint.act.toggle"));
+            h.add("hint.delete", Loc.get("ui", "hint.act.default"));
+        } else if (p instanceof ParamInteger || p instanceof ParamFloat) {
+            h.add("hint.backslash", Loc.get("ui", "hint.act.decrease"));
+            stepHints(h, p.getModifiers());
+            h.add("hint.delete", Loc.get("ui", "hint.act.default"));
+        } else if (p instanceof ParamList) {
+            if (popsList((ParamList) p)) {
+                h.add("hint.enter_backslash", Loc.get("ui", "hint.act.list"));
+            } else {
+                h.add("hint.backslash", Loc.get("ui", "hint.act.previous"));
+                h.add("hint.ctrl_enter", Loc.get("ui", "hint.act.list"));
+            }
+            h.add("hint.delete", Loc.get("ui", "hint.act.default"));
+        } else if (p instanceof ParamDirectory) {
+            h.add("hint.delete", Loc.get("ui", "hint.act.default"));
+        }
+        return h.lines();
+    }
+
+    // The game's Shift, Ctrl and Ctrl+Shift increments (ParamInteger/ParamFloat.getModifiers).
+    private static void stepHints(Hints h, String[] mods) {
+        if (mods == null || mods.length < 4) {
+            return;
+        }
+        h.add("hint.shift_arrows", Loc.get("ui", "hint.act.step", "step", mods[1]));
+        h.add("hint.ctrl_click", Loc.get("ui", "hint.act.step", "step", mods[2]));
+        h.add("hint.ctrl_shift_click", Loc.get("ui", "hint.act.step", "step", mods[3]));
+    }
+
+    /** ParamList.toggle: a list this long opens the list dialog on any click. */
+    static boolean popsList(ParamList p) {
+        Integer min = IMainOptions.minListSizePopUp.get();
+        return min != null && p.listSize() >= min;
+    }
+}

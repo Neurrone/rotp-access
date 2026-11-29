@@ -1,0 +1,679 @@
+package rotpa.module.map;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Supplier;
+
+import rotp.model.colony.Colony;
+import rotp.model.colony.ColonyDefense;
+import rotp.model.colony.ColonyShipyard;
+import rotp.model.empires.Empire;
+import rotp.model.empires.SystemInfo;
+import rotp.model.galaxy.IMappedObject;
+import rotp.model.galaxy.ShipFleet;
+import rotp.model.galaxy.SpaceMonster;
+import rotp.model.galaxy.StarSystem;
+import rotp.model.galaxy.Transport;
+import rotp.model.game.GameSession;
+import rotp.model.ships.ShipDesign;
+import rotp.ui.RotPUI;
+import rotp.ui.main.FleetPanel;
+import rotp.ui.main.GalaxyMapPanel;
+import rotp.ui.main.MainUI;
+import rotpa.core.graph.AnnouncementKinds;
+import rotpa.core.graph.CompositeKey;
+import rotpa.core.graph.ControlId;
+import rotpa.core.graph.ControlTypes;
+import rotpa.core.graph.GraphBuilder;
+import rotpa.core.graph.NodeAnnouncement;
+import rotpa.core.graph.NodeVtable;
+import rotpa.core.loc.Loc;
+import rotpa.module.Speech;
+import rotpa.module.game.GameText;
+
+/**
+ * The selection examined (Tab on the map): its side panel as a graph, one
+ * stop per pane, and its action list, then the map alerts. Every control
+ * reads the model when spoken and acts through the same model calls the
+ * game's panel makes (map-inventory section 2), with the side effects the
+ * panel repeats (planetary research totals after a spending change, the
+ * governor after a build change). Orders and edits are refused while a turn
+ * is being processed, and only actions valid right now are listed.
+ */
+final class Examine {
+    private Examine() {
+    }
+
+    static void build(GraphBuilder b, GalaxyMap map) {
+        IMappedObject o = GalaxyMap.selectionObject();
+        if (o instanceof StarSystem) {
+            system(b, (StarSystem) o);
+        } else if (o instanceof SpaceMonster) {
+            monster(b, (SpaceMonster) o);
+        } else if (o instanceof ShipFleet) {
+            fleet(b, (ShipFleet) o);
+        } else if (o instanceof Transport) {
+            transport(b, (Transport) o);
+        }
+        map.alerts.build(b);
+    }
+
+    // ---- building blocks ----
+
+    private static ControlId id(Object... parts) {
+        return ControlId.structural(CompositeKey.of(parts));
+    }
+
+    private static void text(GraphBuilder b, ControlId id, Supplier<String> line) {
+        NodeVtable vt = new NodeVtable();
+        vt.controlType = ControlTypes.TEXT;
+        vt.announcements = Arrays.asList(new NodeAnnouncement(line, true, AnnouncementKinds.LABEL));
+        b.addItem(id, vt);
+    }
+
+    private static void action(GraphBuilder b, Object key, String label, final Runnable run) {
+        NodeVtable vt = new NodeVtable();
+        vt.controlType = ControlTypes.BUTTON;
+        vt.announcements = Arrays.asList(NodeAnnouncement.kinded(() -> label, AnnouncementKinds.LABEL));
+        vt.onActivate = () -> {
+            if (GameSession.performingTurn()) {
+                Speech.say(Loc.get("ui", "turn.busy"));
+                return;
+            }
+            run.run();
+        };
+        b.addItem(id("action", key), vt);
+    }
+
+    static boolean turnRunning() {
+        return GameSession.performingTurn();
+    }
+
+    private static void refuseInTurn() {
+        Speech.say(Loc.get("ui", "turn.busy"));
+    }
+
+    // ---- systems ----
+
+    private static void system(GraphBuilder b, final StarSystem sys) {
+        final Empire pl = GameMap.player();
+        final int id = sys.id;
+        boolean own = pl.sv.empId(id) == pl.id && sys.colony() != null && sys.colony().empire() == pl;
+        b.beginStop("info");
+        b.pushContext(CompositeKey.of("system", id), () -> Glance.systemName(sys));
+        text(b, id("sys", "line"), () -> Glance.system(sys));
+        if (own) {
+            colonyInfo(b, sys);
+        } else {
+            otherSystemInfo(b, sys);
+        }
+        b.popContext();
+        if (own) {
+            spending(b, sys);
+            shipyard(b, sys);
+        }
+        b.beginStop("actions");
+        b.pushContext(Loc.get("ui", "panel.actions"));
+        if (!turnRunning()) {
+            systemActions(b, sys, own);
+        }
+        b.popContext();
+    }
+
+    private static void otherSystemInfo(GraphBuilder b, final StarSystem sys) {
+        final Empire pl = GameMap.player();
+        final SystemInfo sv = pl.sv;
+        final int id = sys.id;
+        if (sv.isColonized(id)) {
+            // AlienSystemPanel: the spied figures, or the game's "unknown data".
+            text(b, id("sys", "pop"), () -> value("MAIN_COLONY_POPULATION",
+                    sv.isSpied(id) ? String.valueOf(sv.population(id)) : GameText.t("RACES_UNKNOWN_DATA")));
+            text(b, id("sys", "fact"), () -> value("MAIN_COLONY_FACTORIES",
+                    sv.isSpied(id) ? String.valueOf(sv.factories(id)) : GameText.t("RACES_UNKNOWN_DATA")));
+            text(b, id("sys", "shield"), () -> value("MAIN_COLONY_SHIELD",
+                    sv.isSpied(id) ? String.valueOf(sv.shieldLevel(id)) : GameText.t("RACES_UNKNOWN_DATA")));
+            text(b, id("sys", "bases"), () -> value("MAIN_COLONY_BASES",
+                    sv.isSpied(id) ? String.valueOf(sv.bases(id)) : GameText.t("RACES_UNKNOWN_DATA")));
+            if (sv.isSpied(id) && sv.spyReportAge(id) > 0) {
+                text(b, id("sys", "age"), () -> Loc.plural("ui", "panel.report_age", sv.spyReportAge(id)));
+            }
+        }
+        if (!sv.isScouted(id) && sys.inNebula()) {
+            text(b, id("sys", "nebula"), () -> GameText.t("MAIN_NEBULA_DESC"));
+        }
+        // SystemRangePane: the distance from the nearest colony and the range it is in.
+        text(b, id("sys", "range"), () -> rangeLine(sys));
+    }
+
+    static String rangeLine(StarSystem sys) {
+        Empire pl = GameMap.player();
+        int id = sys.id;
+        int owner = pl.sv.empId(id);
+        if (owner != Empire.NULL_ID && owner != pl.id && pl.alliedWith(owner)) {
+            return GameText.t("MAIN_ALLIED_COLONY");
+        }
+        float dist = (float) Math.ceil(pl.sv.distance(id) * 10) / 10;
+        String range;
+        if (pl.sv.inShipRange(id)) {
+            range = GameText.t("MAIN_IN_RANGE_DESC");
+        } else if (pl.sv.inScoutRange(id)) {
+            range = GameText.t("MAIN_SCOUT_RANGE_DESC");
+        } else {
+            range = GameText.t("MAIN_OUT_OF_RANGE_DESC");
+        }
+        return Loc.get("ui", "panel.range", "distance", GameText.t("MAIN_SYSTEM_RANGE", fmt(dist)), "range", range);
+    }
+
+    private static String fmt(float f) {
+        return f == Math.floor(f) ? String.valueOf((int) f) : String.valueOf(f);
+    }
+
+    private static String value(String labelKey, String value) {
+        return Loc.get("ui", "panel.value", "label", GameText.t(labelKey), "value", value);
+    }
+
+    // The info pane shows "/max" only while the value is short of it.
+    private static String valueOf(String labelKey, Object value, Object max) {
+        if (String.valueOf(value).equals(String.valueOf(max))) {
+            return value(labelKey, String.valueOf(value));
+        }
+        return Loc.get("ui", "panel.value_of", "label", GameText.t(labelKey), "value", value, "max", max);
+    }
+
+    private static void colonyInfo(GraphBuilder b, final StarSystem sys) {
+        text(b, id("col", "pop"), () -> {
+            Colony c = sys.colony();
+            return c == null ? "" : valueOf("MAIN_COLONY_POPULATION", c.displayPopulation(), (int) c.maxSize());
+        });
+        text(b, id("col", "fact"), () -> {
+            Colony c = sys.colony();
+            return c == null ? "" : valueOf("MAIN_COLONY_FACTORIES", (int) c.industry().factories(),
+                    c.industry().maxBuildableFactories());
+        });
+        text(b, id("col", "shield"), () -> {
+            Colony c = sys.colony();
+            if (c == null) {
+                return "";
+            }
+            if (sys.inNebula()) {
+                return value("MAIN_COLONY_SHIELD", GameText.t("MAIN_COLONY_NO_SHIELD"));
+            }
+            return valueOf("MAIN_COLONY_SHIELD", c.defense().shieldLevel(), (int) c.defense().maxShieldLevel());
+        });
+        // Bases: the game's B / Shift+B and the pane's arrows set the maximum.
+        NodeVtable bases = new NodeVtable();
+        bases.controlType = ControlTypes.SLIDER;
+        Supplier<String> basesText = () -> {
+            Colony c = sys.colony();
+            return c == null ? "" : valueOf("MAIN_COLONY_BASES", c.defense().activeBases(), c.defense().maxBases());
+        };
+        bases.announcements = Arrays.asList(new NodeAnnouncement(basesText, true, AnnouncementKinds.LABEL));
+        bases.stateText = basesText;
+        bases.onAdjust = (sign, large) -> {
+            Colony c = sys.colony();
+            if (c == null) {
+                return;
+            }
+            if (turnRunning()) {
+                refuseInTurn();
+                return;
+            }
+            int next = Math.max(0, Math.min(ColonyDefense.MAX_BASES, c.defense().maxBases() + sign * (large ? 5 : 1)));
+            c.defense().maxBases(next);
+            c.governIfNeeded();
+            repaint();
+        };
+        b.addItem(id("col", "bases"), bases);
+        text(b, id("col", "prod"), () -> {
+            Colony c = sys.colony();
+            // EmpireColonyInfoPane: net income (gross production).
+            return c == null ? "" : Loc.get("ui", "panel.production", "label", GameText.t("MAIN_COLONY_PRODUCTION"),
+                    "net", (int) (c.totalIncome() + 0.01f), "gross", (int) (c.production() + 0.01f));
+        });
+    }
+
+    // ---- spending (EmpireColonySpendingPane) ----
+
+    private static void spending(GraphBuilder b, final StarSystem sys) {
+        b.beginStop("spending");
+        b.pushContext(Loc.get("ui", "panel.spending"));
+        NodeVtable gov = new NodeVtable();
+        gov.controlType = ControlTypes.TOGGLE;
+        Supplier<String> govText = () -> {
+            Colony c = sys.colony();
+            return c == null ? "" : GameText.t(c.isGovernor() ? "GOVERNOR_IS_ON_BUTTON" : "GOVERNOR_IS_OFF_BUTTON");
+        };
+        gov.announcements = Arrays.asList(new NodeAnnouncement(govText, true, AnnouncementKinds.LABEL));
+        gov.stateText = govText;
+        gov.onActivate = () -> {
+            Colony c = sys.colony();
+            if (c == null) {
+                return;
+            }
+            if (turnRunning()) {
+                refuseInTurn();
+                return;
+            }
+            float prev = c.totalPlanetaryResearch();
+            c.setGovernor(!c.isGovernor());
+            if (c.isGovernor()) {
+                c.govern();
+            }
+            researchChanged(c, prev);
+        };
+        b.addItem(id("spend", "governor"), gov);
+        for (int cat = 0; cat < 5; cat++) {
+            slider(b, sys, cat);
+        }
+        b.popContext();
+    }
+
+    // Enter on a slider toggles its lock; its state line then says which.
+    private static final boolean[] LOCK_SAID = new boolean[5];
+
+    private static void slider(GraphBuilder b, final StarSystem sys, final int cat) {
+        NodeVtable vt = new NodeVtable();
+        vt.controlType = ControlTypes.SLIDER;
+        Supplier<String> label = () -> GameText.t(Colony.categoryName(cat));
+        Supplier<String> value = () -> {
+            Colony c = sys.colony();
+            if (c == null) {
+                return "";
+            }
+            String result = c.category(cat).upcomingResult()[0];
+            String sub = subLine(c, cat);
+            if (sub != null) {
+                result = result == null || result.isEmpty() ? sub : Loc.get("ui", "panel.slider_value", "pct", result,
+                        "result", sub);
+            }
+            String pct = Loc.get("ui", "panel.percent", "pct", Math.round(c.pct(cat) * 100));
+            return result == null || result.isEmpty() ? pct : Loc.get("ui", "panel.slider_value", "pct", pct,
+                    "result", result);
+        };
+        Supplier<String> state = () -> {
+            Colony c = sys.colony();
+            return c != null && c.locked(cat) ? Loc.get("ui", "state.locked") : null;
+        };
+        List<NodeAnnouncement> parts = new ArrayList<NodeAnnouncement>();
+        parts.add(new NodeAnnouncement(label, false, AnnouncementKinds.LABEL));
+        parts.add(new NodeAnnouncement(value, true, AnnouncementKinds.VALUE));
+        parts.add(new NodeAnnouncement(state, true, AnnouncementKinds.STATE));
+        vt.announcements = parts;
+        vt.stateText = () -> {
+            Colony c = sys.colony();
+            if (LOCK_SAID[cat] && c != null) {
+                LOCK_SAID[cat] = false; // after Enter: the lock it just set
+                return Loc.get("ui", c.locked(cat) ? "panel.lock_on" : "panel.lock_off", "slider", label.get());
+            }
+            String s = state.get();
+            return s == null ? value.get() : Loc.get("ui", "panel.slider_value", "pct", value.get(), "result", s);
+        };
+        vt.details = () -> {
+            Colony c = sys.colony();
+            List<String> lines = new ArrayList<String>();
+            if (c != null) {
+                String help = c.category(cat).upcomingResult()[1];
+                if (help != null && !help.isEmpty()) {
+                    lines.add(help);
+                }
+            }
+            return lines;
+        };
+        vt.onAdjust = (sign, large) -> {
+            Colony c = sys.colony();
+            if (c == null) {
+                return;
+            }
+            if (turnRunning()) {
+                refuseInTurn();
+                return;
+            }
+            if (!c.canAdjust(cat)) {
+                Speech.say(Loc.get("ui", c.locked(cat) ? "panel.slider_locked" : "state.unavailable"));
+                return;
+            }
+            float prev = c.totalPlanetaryResearch();
+            boolean moved = false;
+            for (int i = 0; i < (large ? 5 : 1); i++) {
+                moved |= c.increment(cat, sign);
+            }
+            if (moved) {
+                researchChanged(c, prev);
+            }
+        };
+        vt.onActivate = () -> {
+            Colony c = sys.colony();
+            if (c == null) {
+                return;
+            }
+            if (turnRunning()) {
+                refuseInTurn();
+                return;
+            }
+            c.toggleLock(cat);
+            LOCK_SAID[cat] = true;
+            repaint();
+        };
+        b.addItem(id("spend", cat), vt);
+    }
+
+    // The line the pane paints inside the industry and ecology bars
+    // (EmpireColonySpendingPane.paintComponent): factories needed or over,
+    // refit; population growth.
+    static String subLine(Colony c, int cat) {
+        if (cat == Colony.INDUSTRY) {
+            float[] fb = c.industry().factoryBalance();
+            float balance = fb[0];
+            if (balance == 0) {
+                return null;
+            }
+            java.text.DecimalFormat df1 = new java.text.DecimalFormat("0.0");
+            String s = balance > 0 ? GameText.t("MAIN_COLONY_SPENDING_UNUSED_FACT", df1.format(balance))
+                    : GameText.t("MAIN_COLONY_SPENDING_NEEDED_FACT", df1.format(-balance));
+            if (fb[1] == 1f) {
+                s = GameText.t("MAIN_COLONY_SPENDING_REFIT") + ", " + s;
+            }
+            return s;
+        }
+        if (cat == Colony.ECOLOGY) {
+            return GameText.t("MAIN_COLONY_SPENDING_ECO_GROWTH",
+                    String.format("%+3.1f", c.ecology().upcomingPopGrowthFloat()).trim());
+        }
+        return null;
+    }
+
+    // The pane's own follow-up to a spending change (EmpireColonySpendingPane.decrement).
+    private static void researchChanged(Colony c, float prevResearch) {
+        float adj = c.totalPlanetaryResearch() - prevResearch;
+        RotPUI.instance().techUI().adjustPlanetaryResearch(adj);
+        repaint();
+    }
+
+    private static void repaint() {
+        MainUI main = GameMap.mainUI();
+        if (main != null) {
+            main.repaint();
+        }
+    }
+
+    // ---- ship building (EmpireShipPane) ----
+
+    private static void shipyard(GraphBuilder b, final StarSystem sys) {
+        b.beginStop("ships");
+        b.pushContext(GameText.t("MAIN_COLONY_SHIPYARD_CONSTRUCTION"));
+        NodeVtable design = new NodeVtable();
+        design.controlType = ControlTypes.SLIDER;
+        Supplier<String> designText = () -> {
+            Colony c = sys.colony();
+            if (c == null) {
+                return "";
+            }
+            ColonyShipyard y = c.shipyard();
+            String name = y.design().scrapped() ? GameText.t("MAIN_COLONY_SHIP_SCRAPPED") : y.design().name();
+            return Loc.get("ui", "panel.design", "design", name);
+        };
+        design.announcements = Arrays.asList(new NodeAnnouncement(designText, true, AnnouncementKinds.LABEL));
+        design.stateText = designText;
+        design.onAdjust = (sign, large) -> {
+            Colony c = sys.colony();
+            if (c == null) {
+                return;
+            }
+            if (turnRunning()) {
+                refuseInTurn();
+                return;
+            }
+            ColonyShipyard y = c.shipyard();
+            if (!y.canCycleDesign()) {
+                Speech.say(Loc.get("ui", "state.unavailable"));
+                return;
+            }
+            if (sign > 0) {
+                y.goToNextDesign();
+            } else {
+                y.goToPrevDesign();
+            }
+            if (y.buildLimit() > 0) {
+                c.governIfNeeded();
+            }
+            repaint();
+        };
+        b.addItem(id("ships", "design"), design);
+        text(b, id("ships", "result"), () -> {
+            Colony c = sys.colony();
+            return c == null ? "" : c.shipyard().upcomingResult()[0];
+        });
+        NodeVtable limit = new NodeVtable();
+        limit.controlType = ControlTypes.SLIDER;
+        Supplier<String> limitText = () -> {
+            Colony c = sys.colony();
+            return c == null ? "" : Loc.get("ui", "panel.limit", "label", GameText.t("MAIN_COLONY_SHIPYARD_LIMIT"),
+                    "value", c.shipyard().buildLimitStr());
+        };
+        limit.announcements = Arrays.asList(new NodeAnnouncement(limitText, true, AnnouncementKinds.LABEL));
+        limit.stateText = limitText;
+        limit.onAdjust = (sign, large) -> {
+            Colony c = sys.colony();
+            if (c == null) {
+                return;
+            }
+            if (turnRunning()) {
+                refuseInTurn();
+                return;
+            }
+            int n = large ? 5 : 1;
+            boolean changed = sign > 0 ? c.shipyard().incrementBuildLimit(n) : c.shipyard().decrementBuildLimit(n);
+            if (changed) {
+                c.governIfNeeded();
+            }
+            repaint();
+        };
+        limit.onActivate = () -> {
+            Colony c = sys.colony();
+            if (c == null) {
+                return;
+            }
+            if (turnRunning()) {
+                refuseInTurn();
+                return;
+            }
+            if (c.shipyard().resetBuildLimit()) {
+                c.governIfNeeded();
+            }
+            repaint();
+        };
+        b.addItem(id("ships", "limit"), limit);
+        b.popContext();
+    }
+
+    // ---- actions ----
+
+    private static void systemActions(GraphBuilder b, final StarSystem sys, boolean own) {
+        final Empire pl = GameMap.player();
+        final SystemInfo sv = pl.sv;
+        final int id = sys.id;
+        boolean visible = sv.isScouted(id) || sv.isColonized(id) || !sv.knownName(id).isEmpty();
+        if (visible) {
+            action(b, "flag.next", Loc.get("ui", "action.flag.next"), () -> {
+                sv.toggleFlagColor(id, false);
+                flagSaid(sys);
+            });
+            action(b, "flag.prev", Loc.get("ui", "action.flag.prev"), () -> {
+                sv.toggleFlagColor(id, true);
+                flagSaid(sys);
+            });
+            if (sv.flagColorId(id) > 0) {
+                action(b, "flag.reset", Loc.get("ui", "action.flag.reset"), () -> {
+                    sv.resetFlagColor(id);
+                    flagSaid(sys);
+                });
+            }
+            action(b, "flag.auto", Loc.get("ui", "action.flag.auto"), () -> {
+                sv.forceAutoFlagColor(id, false);
+                flagSaid(sys);
+            });
+            action(b, "flag.auto_all", Loc.get("ui", "action.flag.auto_all"), () -> {
+                sv.forceAutoFlagColor(id, true);
+                repaint();
+                Speech.say(Loc.get("ui", "action.done", "action", Loc.get("ui", "action.flag.auto_all")));
+            });
+        }
+        if (own) {
+            if (sv.hasRallyPoint(id)) {
+                action(b, "rally.stop", Loc.get("ui", "action.rally.stop"), () -> {
+                    sv.stopRally(id);
+                    repaint();
+                    Speech.say(Loc.get("ui", "action.done", "action", Loc.get("ui", "action.rally.stop")));
+                });
+            }
+            action(b, "colony_view", Loc.get("ui", "action.colony_view"),
+                    () -> RotPUI.instance().selectColonyViewPanel(id));
+        }
+        if (sv.isColonized(id)) {
+            final boolean on = GalaxyMapPanel.isWarView();
+            action(b, "war_view", Loc.get("ui", on ? "action.war_view.off" : "action.war_view.on"), () -> {
+                GalaxyMapPanel.warView(!on);
+                repaint();
+                Speech.say(Loc.get("ui", on ? "action.war_view.now_off" : "action.war_view.now_on"));
+            });
+        }
+    }
+
+    private static void flagSaid(StarSystem sys) {
+        repaint();
+        List<String> flags = Glance.flags(sys);
+        Speech.say(flags.isEmpty() ? Loc.get("ui", "map.flag.none") : String.join(", ", flags));
+    }
+
+    // ---- fleets (FleetPanel, read only in this phase) ----
+
+    private static void fleet(GraphBuilder b, final ShipFleet fl) {
+        final Empire pl = GameMap.player();
+        b.beginStop("info");
+        b.pushContext(CompositeKey.of("fleet", fl), () -> Glance.fleetTitle(fl));
+        text(b, id("fleet", "line"), () -> Glance.fleet(fl));
+        // The fleet panel's pane title: deployment when it can be sent, display otherwise.
+        text(b, id("fleet", "pane"), () -> GameText.t(fl.canBeSentBy(pl) ? "MAIN_FLEET_DEPLOYMENT"
+                : "MAIN_FLEET_DISPLAY"));
+        if (fl.isOrbiting() || (fl.isDeployed() && fl.empId() == pl.id)) {
+            text(b, id("fleet", "where"), () -> fleetWhere(fl));
+        }
+        Map<ShipDesign, Integer> designs = fl.empId() == pl.id ? null : fl.visibleShipDesigns(pl.id);
+        if (fl.empId() == pl.id) {
+            for (int i = 0; i < rotp.model.ships.ShipDesignLab.MAX_DESIGNS; i++) {
+                final int d = i;
+                if (fl.num(d) <= 0) {
+                    continue;
+                }
+                text(b, id("fleet", "design", d), () -> Loc.get("ui", "panel.design_count", "count", fl.num(d),
+                        "design", fl.design(d).name()));
+            }
+        } else if (designs != null) {
+            int k = 0;
+            for (Map.Entry<ShipDesign, Integer> en : designs.entrySet()) {
+                final String name = en.getKey().name();
+                final int count = en.getValue();
+                text(b, id("fleet", "design", k++), () -> Loc.get("ui", "panel.design_count", "count", count,
+                        "design", name));
+            }
+        }
+        text(b, id("fleet", "eta"), () -> fleetEta(fl));
+        b.popContext();
+        if (fl.empId() == pl.id && !turnRunning()) {
+            b.beginStop("actions");
+            b.pushContext(Loc.get("ui", "panel.actions"));
+            fleetActions(b, fl);
+            b.popContext();
+        }
+    }
+
+    private static String fleetWhere(ShipFleet fl) {
+        Empire pl = GameMap.player();
+        if (fl.isOrbiting() && fl.system() != null) {
+            return GameText.t("MAIN_FLEET_LOCATION", pl.sv.knownName(fl.system().id));
+        }
+        if (fl.isDeployed() && fl.empId() == pl.id && fl.system() != null) {
+            return GameText.t("MAIN_FLEET_ORIGIN", pl.sv.knownName(fl.system().id));
+        }
+        return "";
+    }
+
+    // The fleet panel's ETA line (FleetPanel.drawInfo).
+    private static String fleetEta(ShipFleet fl) {
+        Empire pl = GameMap.player();
+        if (fl.isOrbiting()) {
+            return fl.empId() == pl.id ? GameText.t("MAIN_FLEET_CHOOSE_DEST") : "";
+        }
+        if (!pl.knowETA(fl)) {
+            return GameText.t("MAIN_FLEET_ETA_UNKNOWN");
+        }
+        if (!fl.hasDestination()) {
+            return "";
+        }
+        int turns = fl.isDeployed() && fl.destination() != null ? fl.travelTurnsAdjusted(fl.destination())
+                : fl.travelTurnsRemainingAdjusted();
+        String dest = pl.sv.knownName(fl.destSysId());
+        return dest.isEmpty() ? GameText.t("MAIN_FLEET_ETA_UNNAMED", String.valueOf(turns))
+                : GameText.t("MAIN_FLEET_ETA_NAMED", dest, String.valueOf(turns));
+    }
+
+    private static void fleetActions(GraphBuilder b, final ShipFleet fl) {
+        if (fl.inTransit() || fl.isDeployed()) {
+            toggle(b, "rally", () -> GameText.t("MAIN_FLEET_SET_RALLY"), fl::isRallied, fl::toggleRally);
+        }
+        if (fl.inTransit() && !fl.retreating()) {
+            toggle(b, "retreat", () -> GameText.t("MAIN_FLEET_AUTO_RETREAT"), fl::retreatOnArrival,
+                    fl::toggleRetreatOnArrival);
+        }
+        if (fl.canUndeploy()) {
+            action(b, "undeploy", GameText.t("MAIN_FLEET_UNDEPLOY_FLEET"), () -> {
+                FleetPanel panel = GameMap.mainUI().displayPanel().fleetPane();
+                panel.undeployFleet();
+                Speech.say(Loc.get("ui", "action.done", "action", GameText.t("MAIN_FLEET_UNDEPLOY_FLEET")));
+            });
+        }
+    }
+
+    private static void toggle(GraphBuilder b, Object key, final Supplier<String> label,
+            final java.util.function.BooleanSupplier on, final Runnable flip) {
+        NodeVtable vt = new NodeVtable();
+        vt.controlType = ControlTypes.TOGGLE;
+        Supplier<String> state = () -> Loc.get("ui", on.getAsBoolean() ? "state.checked" : "state.unchecked");
+        vt.announcements = Arrays.asList(new NodeAnnouncement(label, false, AnnouncementKinds.LABEL),
+                new NodeAnnouncement(state, true, AnnouncementKinds.STATE));
+        vt.stateText = state;
+        vt.onActivate = () -> {
+            if (turnRunning()) {
+                refuseInTurn();
+                return;
+            }
+            flip.run();
+            repaint();
+        };
+        b.addItem(id("action", key), vt);
+    }
+
+    private static void monster(GraphBuilder b, final SpaceMonster m) {
+        b.beginStop("info");
+        b.pushContext(CompositeKey.of("monster", m), m::name);
+        text(b, id("monster", "line"), () -> Glance.monster(m));
+        b.popContext();
+    }
+
+    private static void transport(GraphBuilder b, final Transport tr) {
+        Empire pl = GameMap.player();
+        b.beginStop("info");
+        b.pushContext(CompositeKey.of("transport", tr), () -> Glance.transportTitle(tr));
+        text(b, id("tr", "line"), () -> Glance.transport(tr));
+        b.popContext();
+        if (tr.empId() == pl.id && !turnRunning()) {
+            b.beginStop("actions");
+            b.pushContext(Loc.get("ui", "panel.actions"));
+            toggle(b, "surrender", () -> GameText.t("MAIN_TRANSPORT_SURRENDER"), tr::surrenderOnArrival,
+                    tr::toggleSurrenderOnArrival);
+            b.popContext();
+        }
+    }
+}

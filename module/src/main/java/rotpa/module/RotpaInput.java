@@ -28,7 +28,8 @@ import rotpa.module.screens.HelpScreen;
  *
  * <p>The mod steps aside entirely while it is switched off (Ctrl+Shift+M,
  * which always answers), while the hot-seat cover hides the game, and in a
- * real text field (only F1 answers there), and outside the game's main window.
+ * real text field (only F1 answers there), and in a separate window no screen
+ * reads (a modal dialog is the mod's while its screen is on top).
  * Bare Shift, Ctrl and Alt are never consumed: the game keeps its own modifier
  * state from them. A Ctrl press and release with nothing between stops speech.</p>
  */
@@ -121,11 +122,39 @@ final class RotpaInput {
         if (!state.enabled() || hotSeatCovered() || !inGameWindow()) {
             return false;
         }
-        if (focusedTextField() != null) {
-            // The field owns every key but the help.
-            return code == java.awt.event.KeyEvent.VK_F1 && !shift && !ctrl && !alt && run(keys.find("help"), -1);
+        JTextComponent field = focusedTextField();
+        if (field != null) {
+            // The field owns every key but the help, and the key that ends
+            // an edit the mod started (Escape; Enter where the field has none).
+            if (code == java.awt.event.KeyEvent.VK_F1 && !shift && !ctrl && !alt) {
+                return run(keys.find("help"), -1);
+            }
+            if (!shift && !ctrl && !alt && rotpa.module.game.TextEdit.leaveKey(field, code)) {
+                return true;
+            }
+            caretKey(code, ctrl);
+            return false;
         }
         return key(code, shift, ctrl, alt);
+    }
+
+    // How the field's own handling of a caret key reads (the navigator's echo).
+    private void caretKey(int code, boolean ctrl) {
+        switch (code) {
+            case KeyEvent.VK_LEFT:
+            case KeyEvent.VK_RIGHT:
+                nav.caretKey(ctrl ? rotpa.core.text.CaretMove.WORD : rotpa.core.text.CaretMove.CHAR);
+                return;
+            case KeyEvent.VK_HOME:
+            case KeyEvent.VK_END:
+                nav.caretKey(rotpa.core.text.CaretMove.CHAR);
+                return;
+            case KeyEvent.VK_UP:
+            case KeyEvent.VK_DOWN:
+                nav.caretKey(rotpa.core.text.CaretMove.LINE);
+                return;
+            default:
+        }
     }
 
     /** A press with its modifier state given (the dev driver's mod-path entry). */
@@ -160,8 +189,9 @@ final class RotpaInput {
         }
         if (!action.isAvailable()) {
             // Every mod key is scoped: where it does not apply it is not
-            // claimed, and the game gets the key as if the mod were absent.
-            return false;
+            // claimed, and the game gets the key as if the mod were absent,
+            // except under an overlay of the mod's own, which keeps every key.
+            return exclusive;
         }
         try {
             action.perform(digit);
@@ -187,6 +217,14 @@ final class RotpaInput {
         return true;
     }
 
+    /**
+     * The dev driver types characters with no press before them; a typed
+     * character belongs to its own press, never to the last one the mod took.
+     */
+    void typedWithoutPress() {
+        lastPressClaimed = false;
+    }
+
     static JTextComponent focusedTextField() {
         Component owner = KeyboardFocusManager.getCurrentKeyboardFocusManager().getFocusOwner();
         return owner instanceof JTextComponent && ((JTextComponent) owner).isEditable()
@@ -198,11 +236,17 @@ final class RotpaInput {
     }
 
     // Separate windows (the game's list and string dialogs, the governor,
-    // option boxes) are read by their own screens once those exist; until
-    // then their keys are theirs. No focused window at all (a dev-driver
-    // injection while the game is in the background) counts as the game's.
-    private static boolean inGameWindow() {
+    // option boxes) are read by their own screens: a window is the mod's
+    // while the top screen claims it (screens.WindowScreen); any other one
+    // keeps its keys. No focused window at all (a dev-driver injection while
+    // the game is in the background) counts as the game's.
+    private boolean inGameWindow() {
         Window focused = KeyboardFocusManager.getCurrentKeyboardFocusManager().getFocusedWindow();
-        return focused == null || focused == rotp.Rotp.getFrame();
+        if (focused == null || focused == rotp.Rotp.getFrame()) {
+            return true;
+        }
+        rotpa.core.nav.AccessScreen top = screens.current();
+        return top instanceof rotpa.module.screens.WindowScreen
+                && ((rotpa.module.screens.WindowScreen) top).claims(focused);
     }
 }
