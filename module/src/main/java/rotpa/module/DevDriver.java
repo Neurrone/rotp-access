@@ -83,6 +83,7 @@ final class DevDriver {
         if (verb.startsWith("type:")) {
             StringBuilder sb = new StringBuilder();
             for (char c : verb.substring(5).toCharArray()) {
+                input.typedWithoutPress();
                 boolean consumed = send(input, KeyEvent.KEY_TYPED, 0, KeyEvent.VK_UNDEFINED, c);
                 sb.append(consumed ? '*' : '.');
             }

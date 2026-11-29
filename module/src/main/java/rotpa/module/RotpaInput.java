@@ -215,6 +215,14 @@ final class RotpaInput {
         return true;
     }
 
+    /**
+     * The dev driver types characters with no press before them; a typed
+     * character belongs to its own press, never to the last one the mod took.
+     */
+    void typedWithoutPress() {
+        lastPressClaimed = false;
+    }
+
     static JTextComponent focusedTextField() {
         Component owner = KeyboardFocusManager.getCurrentKeyboardFocusManager().getFocusOwner();
         return owner instanceof JTextComponent && ((JTextComponent) owner).isEditable()
