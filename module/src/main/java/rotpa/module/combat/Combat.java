@@ -24,9 +24,14 @@ public final class Combat {
 
     private static ShipBattleScreen battle;
 
-    public static void install(ScreenManager screens, InputRegistry keys, EventLog events, GraphNavigator nav) {
-        Narrator narrator = new Narrator(events);
-        battle = new ShipBattleScreen(nav, events, narrator);
+    public static void install(ScreenManager screens, InputRegistry keys, EventLog events, GraphNavigator nav,
+            rotpa.module.Buffers buffers) {
+        CombatLog log = new CombatLog(events);
+        Narrator narrator = new Narrator(log);
+        battle = new ShipBattleScreen(nav, log, narrator);
+        // The Combat buffer: this battle's play-by-play, right after the
+        // control's own buffer; empty (so skipped) when no battle is on.
+        buffers.add(1, "combat", log::lines).followLatest = true;
         screens.register(new CombatPromptScreen());
         screens.register(battle);
         registerKeys(keys, battle);
