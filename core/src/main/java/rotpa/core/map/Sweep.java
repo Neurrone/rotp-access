@@ -28,8 +28,10 @@ import rotpa.core.loc.Loc;
  * ({@link Outcome#STARTED}).</li>
  * <li>Same heading again: the next stop of the same fan, re-ranked from the
  * same anchor against the current index ({@link Outcome#STEPPED}). At the last
- * stop (a sweep of one included) a new sweep starts from the cursor
- * ({@link Outcome#RESTARTED}).</li>
+ * stop (a sweep of one included) the cursor stays and the sweep stays active
+ * ({@link Outcome#AT_LAST}, spoken as a step: "7 of 7"; owner ruling
+ * 2026-11-29: an unlimited fan's last stop is already the farthest, so a new
+ * fan from it would find nothing).</li>
  * <li>Opposite heading: back one stop; at the first stop the cursor stays
  * ({@link Outcome#AT_FIRST}).</li>
  * <li>Perpendicular heading, or a press while the cursor is not on the
@@ -49,8 +51,8 @@ public final class Sweep {
         STARTED,
         /** The cursor moved one stop along the active sweep. */
         STEPPED,
-        /** At the last stop: a new sweep started from there and the cursor moved to its first stop. */
-        RESTARTED,
+        /** Forward pressed at the last stop: the cursor did not move, the sweep stays. */
+        AT_LAST,
         /** Back pressed at the first stop: the cursor did not move. */
         AT_FIRST,
         /** The fan is empty: the cursor did not move. */
@@ -74,7 +76,7 @@ public final class Sweep {
             int anchorEast, int anchorNorth) {
 
         public boolean moved() {
-            return outcome == Outcome.STARTED || outcome == Outcome.STEPPED || outcome == Outcome.RESTARTED;
+            return outcome == Outcome.STARTED || outcome == Outcome.STEPPED;
         }
     }
 
@@ -136,7 +138,8 @@ public final class Sweep {
             if (next < stops.size()) {
                 return land(Outcome.STEPPED, false, stops, next);
             }
-            return start(Outcome.RESTARTED, false, h, cursorEast, cursorNorth, size, map, include);
+            return new Result(Outcome.AT_LAST, heading, false, current, Math.max(0, stops.size() - 1),
+                    Math.max(stops.size(), 1), anchorEast, anchorNorth);
         }
         if (onStop && h == heading.opposite()) {
             List<Stop> stops = fan(heading, anchorEast, anchorNorth, size, map, include);
@@ -271,28 +274,50 @@ public final class Sweep {
         }
     }
 
-    // ---- Wording ----
+    // ---- Wording (owner ruling 2026-11-29) ----
 
-    /** "1 object" / "7 objects". */
-    public static String objectsText(int count) {
-        return count == 1 ? Loc.get(Compass.TABLE, "map.objects.one")
-                : Loc.get(Compass.TABLE, "map.objects.many", "count", count);
+    /** The fan's span: north is "northwest to northeast", east "northeast to southeast", and so on. */
+    public static String spanText(Heading h) {
+        String from;
+        String to;
+        switch (h) {
+            case NORTH:
+                from = "map.dir.northwest";
+                to = "map.dir.northeast";
+                break;
+            case EAST:
+                from = "map.dir.northeast";
+                to = "map.dir.southeast";
+                break;
+            case SOUTH:
+                from = "map.dir.southeast";
+                to = "map.dir.southwest";
+                break;
+            default:
+                from = "map.dir.southwest";
+                to = "map.dir.northwest";
+                break;
+        }
+        return Loc.get(Compass.TABLE, "map.sweep.span", "from", Loc.get(Compass.TABLE, from),
+                "to", Loc.get(Compass.TABLE, to));
+    }
+
+    /** "1 entity" / "7 entities". */
+    public static String entitiesText(int count) {
+        return Loc.plural(Compass.TABLE, "map.sweep.entities", count);
     }
 
     /**
-     * The start announcement: "Sweep north from Sol, 7 objects", or without
-     * the "from" part when {@code from} is null or empty. A RESTARTED sweep
-     * reads "New sweep north from ...".
+     * The start announcement: "Entities northwest to northeast of Sol, 7
+     * entities". {@code from} is the start point: the start cell's named
+     * system, else its coordinates.
      */
     public static String startText(Result r, String from) {
-        boolean restart = r.outcome() == Outcome.RESTARTED;
-        boolean named = from != null && !from.isEmpty();
-        String key = (restart ? "map.sweep.restart" : "map.sweep.start") + (named ? "_from" : "");
-        return Loc.get(Compass.TABLE, key, "direction", r.heading().word(), "from", named ? from : "",
-                "objects", objectsText(r.count()));
+        return Loc.get(Compass.TABLE, "map.sweep.start", "span", spanText(r.heading()), "from", from,
+                "entities", entitiesText(r.count()));
     }
 
-    /** Position within the sweep: "2 of 7" (the shared "position" key). */
+    /** Position within the sweep: "2 of 7" (the shared "position" key); also at either end. */
     public static String stepText(Result r) {
         return Loc.get(Compass.TABLE, "position", "index", r.index() + 1, "count", r.count());
     }
@@ -302,13 +327,8 @@ public final class Sweep {
         return Loc.get(Compass.TABLE, "map.sweep.ended");
     }
 
-    /** "Nothing north". */
-    public static String nothingText(Heading h) {
-        return Loc.get(Compass.TABLE, "map.sweep.nothing", "direction", h.word());
-    }
-
-    /** "Start of sweep": back pressed at the first stop. */
-    public static String atFirstText() {
-        return Loc.get(Compass.TABLE, "map.sweep.first");
+    /** An empty fan: "0 entities northwest to northeast of Sol". */
+    public static String nothingText(Heading h, String from) {
+        return Loc.get(Compass.TABLE, "map.sweep.nothing", "span", spanText(h), "from", from);
     }
 }

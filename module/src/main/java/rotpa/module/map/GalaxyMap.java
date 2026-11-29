@@ -1,0 +1,828 @@
+package rotpa.module.map;
+
+import java.awt.Graphics;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Function;
+import java.util.function.Predicate;
+import java.util.function.Supplier;
+
+import rotp.model.empires.Empire;
+import rotp.model.galaxy.IMappedObject;
+import rotp.model.galaxy.Ship;
+import rotp.model.galaxy.ShipFleet;
+import rotp.model.galaxy.StarSystem;
+import rotp.model.galaxy.Transport;
+import rotp.model.game.GameSession;
+import rotp.ui.main.MainUI;
+import rotp.ui.main.overlay.MapOverlayNone;
+import rotp.model.Sprite;
+import rotpa.contracts.ModLog;
+import rotpa.contracts.speech.SpeechPipeline;
+import rotpa.core.buffers.EventLog;
+import rotpa.core.loc.Loc;
+import rotpa.core.map.Compass;
+import rotpa.core.map.Grid;
+import rotpa.core.map.Heading;
+import rotpa.core.map.MapEntity;
+import rotpa.core.map.MapExtent;
+import rotpa.core.map.MapFrame;
+import rotpa.core.map.MapIndex;
+import rotpa.core.map.Scanner;
+import rotpa.core.map.ScannerCursor;
+import rotpa.core.map.Surveyor;
+import rotpa.core.map.Sweep;
+import rotpa.core.nav.GraphNavigator;
+import rotpa.module.game.GameText;
+import rotpa.module.settings.Events;
+
+/**
+ * The galaxy map (MainUI with no prompt up): the map cursor over 1-ly cells,
+ * its glance, sweeps, jumps, bookmarks, scanner and surveyor, the selection
+ * through the game's own paths, examining the selection (its side panel and
+ * action list, {@link MapScreen}), the turn's start and end with the turn
+ * summary, the map alerts and the titles of the prompts the mod does not
+ * read yet. Everything is read from the game when it is said; what is kept
+ * is the cursor (in the player's {@link MapMemory}) and the sweep, scanner
+ * and surveyor positions, which are positions, not game state.
+ */
+public final class GalaxyMap {
+    private final Supplier<MapMemory> memory;
+    private final SpeechPipeline speech;
+    private final EventLog events;
+    private final GraphNavigator nav;
+    final MapScreen screen;
+    final Picker picker;
+    private final TurnWatch turns;
+    final Alerts alerts;
+
+    private final Sweep sweep = new Sweep();
+    private final Scanner scanner = new Scanner();
+    private final Surveyor surveyor = new Surveyor();
+
+    private Object game; // the Galaxy the positions belong to
+    private boolean backSet;
+    private int backEast;
+    private int backNorth;
+    private Boolean lastInRange;
+    private Sprite lastSelection;
+    private boolean selectionSynced;
+    private boolean wasActive;
+    private Object lastOverlay;
+
+    public GalaxyMap(Supplier<MapMemory> memory, SpeechPipeline speech, EventLog events, GraphNavigator nav) {
+        this.memory = memory;
+        this.speech = speech;
+        this.events = events;
+        this.nav = nav;
+        this.screen = new MapScreen(this);
+        this.picker = new Picker(this);
+        this.turns = new TurnWatch(events);
+        this.alerts = new Alerts(this, events);
+    }
+
+    public MapScreen screen() {
+        return screen;
+    }
+
+    public Picker picker() {
+        return picker;
+    }
+
+    // ---- contexts ----
+
+    /** The main map shows with no prompt over it (the map screen's context). */
+    boolean mapShown() {
+        if (!GameMap.inGame()) {
+            return false;
+        }
+        MainUI main = GameMap.mainUI();
+        return main != null && main.isShowing() && rotp.ui.RotPUI.instance().glassPane() == null
+                && main.glassPane() == null && main.overlay() instanceof MapOverlayNone;
+    }
+
+    /** The map cursor has the keys: the map shows, nothing examined, no picker open. */
+    public boolean cursorActive() {
+        return mapShown() && !screen.examining() && !picker.open();
+    }
+
+    MapMemory mem() {
+        return memory.get();
+    }
+
+    // ---- per frame ----
+
+    /** Per tick, on the EDT. */
+    public void tick() {
+        if (!GameMap.inGame()) {
+            game = null;
+            wasActive = false;
+            return;
+        }
+        Object g = GameMap.galaxy();
+        if (g != game) {
+            newGame(g);
+        }
+        alerts.tick();
+        turns.tick();
+        prompts();
+        boolean active = mapShown();
+        if (active && !GameSession.performingTurn()) {
+            followSelection();
+        }
+        if (active && !wasActive && cursorActive()) {
+            speech.speak(glanceHere(), false); // back on the map: where the cursor is
+        }
+        wasActive = active;
+    }
+
+    private void newGame(Object g) {
+        game = g;
+        sweep.end();
+        scanner.forget();
+        surveyor.reset();
+        backSet = false;
+        lastInRange = null;
+        selectionSynced = false;
+        lastOverlay = null;
+        screen.reset();
+        picker.close();
+        MapMemory m = mem();
+        if (!m.placed) {
+            m.placed = true;
+            m.east = 0;
+            m.north = 0; // the homeworld
+            m.size = Grid.DEFAULT_SIZE;
+        }
+        m.size = Grid.clamp(m.size);
+        lastInRange = rangeHere();
+        ModLog.info("map: cursor at " + m.east + "," + m.north + " size " + m.size);
+    }
+
+    // The game moved the selection (its F-key cycling, a click, a panel's
+    // wheel): the cursor follows and says where it landed.
+    private void followSelection() {
+        MainUI main = GameMap.mainUI();
+        Sprite s = main.clickedSprite();
+        if (!selectionSynced) {
+            selectionSynced = true;
+            lastSelection = s;
+            return;
+        }
+        if (s == lastSelection) {
+            return;
+        }
+        lastSelection = s;
+        if (!(s instanceof StarSystem || s instanceof Ship) || screen.examining()) {
+            return;
+        }
+        IMappedObject o = (IMappedObject) s;
+        MapFrame f = GameMap.frame();
+        jumpTo(GameMap.cellEast(f, o.x()), GameMap.cellNorth(f, o.y()), true);
+        speech.speak(glanceHere(), true);
+    }
+
+    /** The mod changed the selection itself: no follow announcement. */
+    void selectionMade() {
+        lastSelection = GameMap.mainUI() == null ? null : GameMap.mainUI().clickedSprite();
+        selectionSynced = true;
+    }
+
+    // A prompt over the map the mod does not read yet: at least its title, so
+    // the player knows the turn waits on it.
+    private void prompts() {
+        MainUI main = GameMap.mainUI();
+        Object overlay = main == null ? null : main.overlay();
+        if (overlay == lastOverlay) {
+            return;
+        }
+        lastOverlay = overlay;
+        if (overlay == null || overlay instanceof MapOverlayNone) {
+            return;
+        }
+        String title = Prompts.title(overlay);
+        if (title != null) {
+            events.say(Events.NOTICE, title, true);
+        }
+    }
+
+    /** Game events the host queued (alerts). */
+    public void gameEvent(rotpa.contracts.GameEvent e) {
+        alerts.gameEvent(e);
+    }
+
+    public void paint(String where, Object component, Graphics g) {
+        if (!"rotp.ui.main.GalaxyMapPanel".equals(where) || !GameMap.inGame() || !mapShown()) {
+            return;
+        }
+        MapMemory m = mem();
+        MapView.paint(component, g, GameMap.frame(), m.east, m.north, m.size);
+    }
+
+    // ---- the cursor ----
+
+    String glanceHere() {
+        MapMemory m = mem();
+        return Glance.cell(GameMap.index(), m.east, m.north, m.size);
+    }
+
+    private Boolean rangeHere() {
+        MapMemory m = mem();
+        MapFrame f = GameMap.frame();
+        return GameMap.inShipRange((float) f.gameX(m.east), (float) f.gameY(m.north));
+    }
+
+    // The cursor is on a new cell: scroll, hover, and the range word if it crossed.
+    private String landed() {
+        MapMemory m = mem();
+        MapFrame f = GameMap.frame();
+        MapIndex index = GameMap.index();
+        MapView.keepVisible(f, m.east, m.north, m.size);
+        List<Thing> here = Glance.sorted(index.in(m.east, m.north, m.size));
+        MapView.hover(here.isEmpty() || here.get(0).kind() == Thing.Kind.NEBULA ? null
+                : (Sprite) here.get(0).ref());
+        String glance = Glance.cell(index, m.east, m.north, m.size);
+        Boolean range = rangeHere();
+        if (lastInRange != null && !lastInRange.equals(range)) {
+            glance = Loc.get("ui", "map.range.join", "glance", glance,
+                    "range", GameText.t(range ? "MAIN_IN_RANGE_DESC" : "MAIN_OUT_OF_RANGE_DESC"));
+        }
+        lastInRange = range;
+        return glance;
+    }
+
+    /** Puts the cursor on a cell; a jump remembers where it was for Backspace. */
+    void jumpTo(int east, int north, boolean jump) {
+        MapMemory m = mem();
+        if (jump && (m.east != east || m.north != north)) {
+            backSet = true;
+            backEast = m.east;
+            backNorth = m.north;
+        }
+        // The cell keeps the tiling through the origin at its size.
+        m.east = Grid.tileCentre(0, m.size, east);
+        m.north = Grid.tileCentre(0, m.size, north);
+    }
+
+    private String endSweep() {
+        return sweep.end() ? Sweep.endedText() : null;
+    }
+
+    private static String join(String first, String then) {
+        if (first == null || first.isEmpty()) {
+            return then;
+        }
+        return Loc.get("ui", "map.then", "first", first, "then", then);
+    }
+
+    /** Arrows: one cell. */
+    public void move(Heading h) {
+        MapMemory m = mem();
+        String ended = endSweep();
+        MapFrame f = GameMap.frame();
+        MapExtent extent = GameMap.extent(f);
+        int e = Grid.step(m.east, m.size, h.dx);
+        int n = Grid.step(m.north, m.size, h.dy);
+        if (!extent.touches(e, n, m.size)) {
+            speech.speak(join(ended, Loc.get("ui", "map.edge")), true);
+            return;
+        }
+        m.east = e;
+        m.north = n;
+        speech.speak(join(ended, landed()), true);
+    }
+
+    /** Shift+arrows: the sweep. */
+    public void sweep(Heading h) {
+        MapMemory m = mem();
+        MapIndex index = GameMap.index();
+        Predicate<MapEntity> points = Thing::pointLike;
+        int fromE = m.east;
+        int fromN = m.north;
+        String fromName = startPoint(index, fromE, fromN, m.size);
+        Sweep.Result r = sweep.press(h, m.east, m.north, m.size, index, points);
+        switch (r.outcome()) {
+            case NOTHING:
+                speech.speak(Sweep.nothingText(h, fromName), true);
+                return;
+            case AT_FIRST:
+            case AT_LAST:
+                // Owner ruling: either end stays put and speaks as a step does.
+                speech.speak(Loc.get("ui", "map.sweep.step", "position", Sweep.stepText(r),
+                        "glance", glanceHere()), true);
+                return;
+            default:
+                break;
+        }
+        boolean starting = r.outcome() == Sweep.Outcome.STARTED;
+        if (starting) {
+            backSet = true;
+            backEast = fromE;
+            backNorth = fromN;
+        }
+        m.east = Grid.tileCentre(0, m.size, r.stop().cellEast());
+        m.north = Grid.tileCentre(0, m.size, r.stop().cellNorth());
+        String glance = landed();
+        String step = Loc.get("ui", "map.sweep.step", "position", Sweep.stepText(r), "glance", glance);
+        String line = starting ? Loc.get("ui", "map.then", "first", Sweep.startText(r, fromName), "then", step) : step;
+        if (r.endedPrevious()) {
+            line = join(Sweep.endedText(), line);
+        }
+        speech.speak(line, true);
+    }
+
+    // A sweep's start point: the start cell's system by the name the player
+    // knows it by, else the cell's coordinates as Shift+C says them.
+    private static String startPoint(MapIndex index, int east, int north, int size) {
+        for (Thing t : Glance.sorted(index.in(east, north, size))) {
+            if (t.kind() == Thing.Kind.SYSTEM) {
+                String name = GameMap.player().sv.knownName(((StarSystem) t.ref()).id);
+                if (name != null && !name.isEmpty()) {
+                    return name;
+                }
+            }
+        }
+        return Glance.coords(east, north);
+    }
+
+    /** Plus / Minus: the cell size, and the game's zoom to match. */
+    public void cellSize(boolean larger) {
+        MapMemory m = mem();
+        String ended = endSweep();
+        int next = larger ? Grid.grow(m.size) : Grid.shrink(m.size);
+        if (next == m.size) {
+            speech.speak(join(ended, Loc.get("ui", larger ? "map.size.largest" : "map.size.smallest",
+                    "size", m.size)), true);
+            return;
+        }
+        m.size = next;
+        m.east = Grid.tileCentre(0, next, m.east);
+        m.north = Grid.tileCentre(0, next, m.north);
+        MapView.zoomFor(next, GameMap.frame(), m.east, m.north);
+        String size = Loc.plural("ui", "map.size", next);
+        speech.speak(join(ended, Loc.get("ui", "map.then", "first", size, "then", landed())), true);
+    }
+
+    /** Backspace: back to where the cursor was before the last jump (during a sweep, its anchor). */
+    public void back() {
+        MapMemory m = mem();
+        if (sweep.active()) {
+            int e = sweep.anchorEast();
+            int n = sweep.anchorNorth();
+            sweep.end();
+            m.east = Grid.tileCentre(0, m.size, e);
+            m.north = Grid.tileCentre(0, m.size, n);
+            backSet = false;
+            speech.speak(join(Sweep.endedText(), landed()), true);
+            return;
+        }
+        if (!backSet) {
+            speech.speak(Loc.get("ui", "map.back.none"), true);
+            return;
+        }
+        int e = backEast;
+        int n = backNorth;
+        backEast = m.east;
+        backNorth = m.north;
+        m.east = Grid.tileCentre(0, m.size, e);
+        m.north = Grid.tileCentre(0, m.size, n);
+        speech.speak(landed(), true);
+    }
+
+    /** Shift+C: the cursor's coordinates. */
+    public void coordinates() {
+        MapMemory m = mem();
+        speech.speak(Loc.get("ui", "map.coords.full", "coords", Glance.coords(m.east, m.north)), true);
+    }
+
+    /** Ctrl+C: the capital. */
+    public void capital() {
+        Empire pl = GameMap.player();
+        StarSystem cap = GameMap.galaxy().system(pl.capitalSysId());
+        if (cap == null) {
+            speech.speak(Loc.get("ui", "map.capital.none"), true);
+            return;
+        }
+        jumpToObject(cap);
+    }
+
+    private void jumpToObject(IMappedObject o) {
+        String ended = endSweep();
+        MapFrame f = GameMap.frame();
+        jumpTo(GameMap.cellEast(f, o.x()), GameMap.cellNorth(f, o.y()), true);
+        speech.speak(join(ended, landed()), true);
+    }
+
+    /** The selected sprite as a map object, or null. */
+    static IMappedObject selectionObject() {
+        MainUI main = GameMap.mainUI();
+        Sprite s = main == null ? null : main.clickedSprite();
+        return s instanceof StarSystem || s instanceof Ship ? (IMappedObject) s : null;
+    }
+
+    static String selectionName() {
+        IMappedObject o = selectionObject();
+        if (o instanceof StarSystem) {
+            return Glance.systemName((StarSystem) o);
+        }
+        if (o instanceof ShipFleet) {
+            return Glance.fleetTitle((ShipFleet) o);
+        }
+        if (o instanceof Transport) {
+            return Glance.transportTitle((Transport) o);
+        }
+        return null;
+    }
+
+    /** /: the selection and where it is from the cursor. */
+    public void speakSelection() {
+        IMappedObject o = selectionObject();
+        if (o == null) {
+            speech.speak(Loc.get("ui", "map.selection.none"), true);
+            return;
+        }
+        MapMemory m = mem();
+        MapFrame f = GameMap.frame();
+        String where = Compass.offsets(GameMap.cellEast(f, o.x()) - m.east, GameMap.cellNorth(f, o.y()) - m.north);
+        speech.speak(Loc.get("ui", "map.selection", "name", selectionName(), "offset", where), true);
+    }
+
+    /** Ctrl+/: the cursor to the selection. */
+    public void jumpToSelection() {
+        IMappedObject o = selectionObject();
+        if (o == null) {
+            speech.speak(Loc.get("ui", "map.selection.none"), true);
+            return;
+        }
+        jumpToObject(o);
+    }
+
+    /** Alt+Left / Alt+Right: the origin / destination of the fleet or transport at the cursor. */
+    public void endpoint(boolean destination) {
+        MapMemory m = mem();
+        Ship ship = null;
+        for (Thing t : Glance.sorted(GameMap.index().in(m.east, m.north, m.size))) {
+            if (t.kind() == Thing.Kind.FLEET || t.kind() == Thing.Kind.TRANSPORT || t.kind() == Thing.Kind.MONSTER) {
+                Ship sh = (Ship) t.ref();
+                if (ship == null || (!ship.inTransit() && !ship.isDeployed() && (sh.inTransit() || sh.isDeployed()))) {
+                    ship = sh; // a moving one before one in orbit
+                }
+            }
+        }
+        if (ship == null) {
+            speech.speak(Loc.get("ui", "map.endpoint.none"), true);
+            return;
+        }
+        Empire pl = GameMap.player();
+        if (destination) {
+            boolean known = ship.empId() == pl.id || pl.knowETA(ship);
+            StarSystem dest = ship.destSysId() >= 0 ? GameMap.galaxy().system(ship.destSysId()) : null;
+            if (!known || dest == null || !(ship.inTransit() || ship.isDeployed())) {
+                speech.speak(Loc.get("ui", "map.endpoint.no_destination"), true);
+                return;
+            }
+            jumpToObject(dest);
+            return;
+        }
+        // The origin is shown for the player's own ships only (the fleet panel's "from").
+        if (ship.empId() != pl.id || !(ship.inTransit() || ship.isDeployed())) {
+            speech.speak(Loc.get("ui", "map.endpoint.no_origin"), true);
+            return;
+        }
+        String ended = endSweep();
+        MapFrame f = GameMap.frame();
+        jumpTo(GameMap.cellEast(f, ship.fromX()), GameMap.cellNorth(f, ship.fromY()), true);
+        speech.speak(join(ended, landed()), true);
+    }
+
+    // ---- bookmarks ----
+
+    public void setBookmark(int digit) {
+        MapMemory m = mem();
+        m.marked[digit] = true;
+        m.markEast[digit] = m.east;
+        m.markNorth[digit] = m.north;
+        speech.speak(Loc.get("ui", "map.bookmark.set", "n", bookmarkNumber(digit)), true);
+    }
+
+    public void jumpToBookmark(int digit) {
+        MapMemory m = mem();
+        if (!m.marked[digit]) {
+            speech.speak(Loc.get("ui", "map.bookmark.none", "n", bookmarkNumber(digit)), true);
+            return;
+        }
+        String ended = endSweep();
+        jumpTo(m.markEast[digit], m.markNorth[digit], true);
+        speech.speak(join(ended, landed()), true);
+    }
+
+    public void bookmarkDistance(int digit) {
+        MapMemory m = mem();
+        if (!m.marked[digit]) {
+            speech.speak(Loc.get("ui", "map.bookmark.none", "n", bookmarkNumber(digit)), true);
+            return;
+        }
+        speech.speak(Loc.get("ui", "map.bookmark.where", "n", bookmarkNumber(digit),
+                "where", where(m.markEast[digit], m.markNorth[digit])), true);
+    }
+
+    private static int bookmarkNumber(int digit) {
+        return digit == 9 ? 0 : digit + 1;
+    }
+
+    /** "5 light years northeast, 4 east, 3 north" from the cursor; "here" on it. */
+    String where(int east, int north) {
+        MapMemory m = mem();
+        int de = east - m.east;
+        int dn = north - m.north;
+        if (de == 0 && dn == 0) {
+            return Compass.offsets(0, 0);
+        }
+        return Loc.get("ui", "map.where", "distance", Compass.distanceText(Math.hypot(de, dn)),
+                "direction", Compass.direction(de, dn), "offset", Compass.offsets(de, dn));
+    }
+
+    // ---- scanner ----
+
+    private Scanner.Query query() {
+        MapMemory m = mem();
+        return new Scanner.Query(Taxonomy.build(), GameMap.index(), m.east, m.north);
+    }
+
+    public void scanCategory(int delta) {
+        speakScan(scanner.category(delta, query()));
+    }
+
+    public void scanSubcategory(int delta) {
+        speakScan(scanner.subcategory(delta, query()));
+    }
+
+    public void scanItem(int delta) {
+        speakScan(scanner.item(delta, query()));
+    }
+
+    private void speakScan(Scanner.Result r) {
+        if (r.answer() == ScannerCursor.Answer.EMPTY || r.item() == null) {
+            speech.speak(Scanner.emptyText(), true);
+            return;
+        }
+        String item = scanItemText(r);
+        if (r.answer() == ScannerCursor.Answer.SCOPE) {
+            item = Loc.get("ui", "scan.scope", "category", r.category().labelText(),
+                    "sub", r.subcategory().label() == null ? "" : r.subcategory().label().get(), "item", item);
+        }
+        speech.speak(item, true);
+    }
+
+    private static String scanItemText(Scanner.Result r) {
+        Thing t = (Thing) r.item().entity();
+        return Loc.get("ui", "scan.item", "name", Glance.name(t), "offset", r.item().offsetText(false),
+                "position", Loc.get("ui", "position", "index", r.index() + 1, "count", r.count()));
+    }
+
+    /** Alt+Home: the cursor to the scanner's item. */
+    public void scanJump() {
+        Scanner.Result r = scanner.current(query());
+        if (r.item() == null) {
+            speech.speak(Scanner.emptyText(), true);
+            return;
+        }
+        MapEntity e = r.item().entity();
+        String ended = endSweep();
+        MapFrame f = GameMap.frame();
+        jumpTo(GameMap.cellEast(f, e.gameX()), GameMap.cellNorth(f, e.gameY()), true);
+        speech.speak(join(ended, landed()), true);
+    }
+
+    /** Alt+End: the scanner item's distance and direction again. */
+    public void scanDistance() {
+        Scanner.Result r = scanner.current(query());
+        if (r.item() == null) {
+            speech.speak(Scanner.emptyText(), true);
+            return;
+        }
+        MapEntity e = r.item().entity();
+        MapFrame f = GameMap.frame();
+        speech.speak(Loc.get("ui", "scan.distance", "name", Glance.name((Thing) e),
+                "where", where(GameMap.cellEast(f, e.gameX()), GameMap.cellNorth(f, e.gameY()))), true);
+    }
+
+    // ---- surveyor ----
+
+    public void surveyRadius(boolean larger) {
+        boolean changed = larger ? surveyor.grow() : surveyor.shrink();
+        String text = Surveyor.radiusText(surveyor.radius());
+        if (!changed) {
+            text = Loc.get("ui", larger ? "survey.radius.max" : "survey.radius.min", "radius", text);
+        }
+        speech.speak(text, true);
+    }
+
+    public void surveySystems() {
+        final Empire pl = GameMap.player();
+        survey("survey.systems", e -> Taxonomy.kind(e) == Thing.Kind.SYSTEM, e -> ownerLabel(pl,
+                (StarSystem) ((Thing) e).ref()));
+    }
+
+    private static String ownerLabel(Empire pl, StarSystem s) {
+        if (!pl.sv.isScouted(s.id) && !pl.sv.isColonized(s.id)) {
+            return Loc.get("ui", "survey.owner.unexplored");
+        }
+        int e = pl.sv.empId(s.id);
+        if (e == pl.id) {
+            return Loc.get("ui", "survey.owner.yours");
+        }
+        if (e == Empire.NULL_ID) {
+            return Loc.get("ui", "survey.owner.none");
+        }
+        Empire emp = GameMap.galaxy().empire(e);
+        return emp == null ? Loc.get("ui", "survey.owner.none") : emp.raceName();
+    }
+
+    public void surveyOwnFleets() {
+        final int pl = GameMap.player().id;
+        survey("survey.own_fleets", e -> Taxonomy.kind(e) == Thing.Kind.FLEET
+                && ((Ship) ((Thing) e).ref()).empId() == pl, null);
+    }
+
+    public void surveyOtherFleets() {
+        final Empire pl = GameMap.player();
+        survey("survey.other_fleets", e -> (Taxonomy.kind(e) == Thing.Kind.FLEET
+                && ((Ship) ((Thing) e).ref()).empId() != pl.id) || Taxonomy.kind(e) == Thing.Kind.MONSTER,
+                e -> Taxonomy.kind(e) == Thing.Kind.MONSTER ? Loc.get("ui", "survey.owner.monsters")
+                        : ownerOf(pl, (Ship) ((Thing) e).ref()));
+    }
+
+    private static String ownerOf(Empire pl, Ship sh) {
+        if (!pl.hasContacted(sh.empId())) {
+            return GameText.t("MAIN_FLEET_TITLE_UNKNOWN");
+        }
+        Empire emp = GameMap.galaxy().empire(sh.empId());
+        return emp == null ? "" : emp.raceName();
+    }
+
+    public void surveyColonizable() {
+        final Empire pl = GameMap.player();
+        survey("survey.colonizable", e -> Taxonomy.kind(e) == Thing.Kind.SYSTEM
+                && Taxonomy.colonizable(pl, (StarSystem) ((Thing) e).ref()), null);
+    }
+
+    /** Shift+D: hostile ships near the cursor and how soon each could reach it at its speed. */
+    public void surveyThreat() {
+        final Empire pl = GameMap.player();
+        Predicate<MapEntity> hostile = e -> {
+            Thing.Kind k = Taxonomy.kind(e);
+            if (k == Thing.Kind.MONSTER) {
+                return true;
+            }
+            if (k != Thing.Kind.FLEET) {
+                return false;
+            }
+            ShipFleet fl = (ShipFleet) ((Thing) e).ref();
+            return fl.empId() != pl.id && pl.atWarWith(fl.empId()) && fl.isPotentiallyArmed(pl);
+        };
+        MapMemory m = mem();
+        Surveyor.Survey s = surveyor.survey(GameMap.index(), m.east, m.north, hostile, null, 3);
+        if (s.total() == 0) {
+            speech.speak(Loc.get("ui", "survey.threat.none", "radius", s.radius()), true);
+            return;
+        }
+        List<String> items = new ArrayList<String>();
+        for (Surveyor.Hit h : s.nearest()) {
+            Ship sh = (Ship) ((Thing) h.entity()).ref();
+            float speed = sh.travelSpeed();
+            String reach = speed > 0 ? Loc.plural("ui", "survey.threat.turns", (int) Math.ceil(h.distance() / speed))
+                    : "";
+            items.add(Loc.get("ui", "survey.threat.item", "name", Glance.name((Thing) h.entity()),
+                    "offset", h.offsetText(false), "reach", reach));
+        }
+        speech.speak(Loc.plural("ui", "survey.threat", s.total(), "radius", s.radius(),
+                "items", String.join("; ", items)), true);
+    }
+
+    private void survey(String key, Predicate<MapEntity> include, Function<MapEntity, Object> groupBy) {
+        MapMemory m = mem();
+        Surveyor.Survey s = surveyor.survey(GameMap.index(), m.east, m.north, include, groupBy, 3);
+        if (s.total() == 0) {
+            speech.speak(Loc.get("ui", key + ".none", "radius", s.radius()), true);
+            return;
+        }
+        List<String> groups = new ArrayList<String>();
+        for (Surveyor.Group g : s.groups()) {
+            groups.add(Loc.get("ui", "survey.group", "group", String.valueOf(g.group()), "count", g.count()));
+        }
+        List<String> nearest = new ArrayList<String>();
+        for (Surveyor.Hit h : s.nearest()) {
+            nearest.add(Loc.get("ui", "survey.hit", "name", Glance.name((Thing) h.entity()),
+                    "offset", h.offsetText(false)));
+        }
+        String line = Loc.plural("ui", key, s.total(), "radius", s.radius());
+        if (!groups.isEmpty()) {
+            line = Loc.get("ui", "map.then", "first", line, "then", String.join(", ", groups));
+        }
+        line = Loc.get("ui", "survey.nearest", "line", line, "items", String.join("; ", nearest));
+        speech.speak(line, true);
+    }
+
+    // ---- selection ----
+
+    /** Enter: select the cell's thing (a picker when there are several). */
+    public void select() {
+        MapMemory m = mem();
+        String ended = endSweep();
+        List<Thing> here = new ArrayList<Thing>();
+        for (Thing t : Glance.sorted(GameMap.index().in(m.east, m.north, m.size))) {
+            if (t.pointLike()) {
+                here.add(t);
+            }
+        }
+        if (here.isEmpty()) {
+            speech.speak(join(ended, Loc.get("ui", "map.select.nothing")), true);
+            return;
+        }
+        if (here.size() == 1) {
+            if (ended != null) {
+                speech.speak(ended, true);
+            }
+            selectThing(here.get(0), ended == null);
+            return;
+        }
+        picker.show(here, ended);
+    }
+
+    /**
+     * Selects a thing through the game's own path, as its F-key cycling does:
+     * a star by hover-and-select (never a click, which would send a selected
+     * fleet there), a fleet or transport by the map's click path; then the
+     * hover is cleared so the side panel shows the selection.
+     */
+    void selectThing(Thing t, boolean interrupt) {
+        MainUI main = GameMap.mainUI();
+        if (main == null) {
+            return;
+        }
+        Sprite s = (Sprite) t.ref();
+        if (t.kind() == Thing.Kind.SYSTEM) {
+            main.clickedSprite(s);
+        } else if (s.persistOnClick()) {
+            main.clickingOnSprite(s, 1, false, true, false, null);
+        } else {
+            main.selectSprite(s, 1, false, true, false, null); // others' ships: shown, not ordered
+        }
+        MapView.clearHover();
+        selectionMade();
+        Sprite now = main.clickedSprite();
+        if (now != s) {
+            speech.speak(Loc.get("ui", "map.select.refused", "name", Glance.name(t)), interrupt);
+            return;
+        }
+        speech.speak(Loc.get("ui", "map.select.done", "name", Glance.name(t)), interrupt);
+    }
+
+    /** Tab: examine the selection (its side panel and action list). */
+    public void examine() {
+        String ended = endSweep();
+        if (ended != null) {
+            speech.speak(ended, true);
+        }
+        if (selectionObject() == null && alerts.count() == 0) {
+            speech.speak(Loc.get("ui", "map.selection.none"), ended == null);
+            return;
+        }
+        MapView.clearHover();
+        nav.blur();
+        screen.examine(true);
+    }
+
+    /** Shift+Tab / Escape in the side panel: back to the cursor. */
+    void leaveExamine() {
+        screen.examine(false);
+        nav.blur();
+        speech.speak(Loc.get("ui", "map.then", "first", Loc.get("ui", "map.back_to_map"), "then", glanceHere()),
+                true);
+    }
+
+    /** The cursor onto a game object (an alert's system) and say where it landed. */
+    void showOnMap(IMappedObject o) {
+        if (o == null) {
+            return;
+        }
+        if (screen.examining()) {
+            screen.examine(false);
+            nav.blur();
+        }
+        jumpToObject(o);
+    }
+
+    SpeechPipeline speech() {
+        return speech;
+    }
+
+    EventLog events() {
+        return events;
+    }
+
+    GraphNavigator nav() {
+        return nav;
+    }
+}

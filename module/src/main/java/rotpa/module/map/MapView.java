@@ -1,0 +1,140 @@
+package rotpa.module.map;
+
+import java.awt.BasicStroke;
+import java.awt.Color;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.Stroke;
+
+import rotp.model.galaxy.Location;
+import rotp.ui.main.GalaxyMapPanel;
+import rotp.ui.main.MainUI;
+import rotp.ui.main.SpriteDisplayPanel;
+import rotp.model.Sprite;
+import rotpa.core.map.Grid;
+import rotpa.core.map.MapFrame;
+
+/**
+ * What sighted onlookers see of the map cursor: the main map scrolls so the
+ * cursor cell stays on screen (only when it would leave the view), the cell is
+ * outlined, and the game's own hover follows the cursor, so its side panel
+ * shows what the cell's lead object would show under the mouse. The mod's
+ * cell size also sets the game's zoom to a comparable view (owner ruling: the
+ * game's zoom only declutters; speech ignores it).
+ */
+final class MapView {
+    private MapView() {
+    }
+
+    private static final Color OUTLINE = new Color(255, 255, 0);
+    private static final Color OUTLINE_SHADOW = new Color(0, 0, 0, 160);
+
+    /** Light-years shown top to bottom for each cell size. */
+    static float viewHeight(int size) {
+        return Math.max(8f, 16f * Grid.clamp(size));
+    }
+
+    /** Sets the game's zoom for this cell size (clamped to the galaxy) and keeps the cell in view. */
+    static void zoomFor(int size, MapFrame f, int east, int north) {
+        GalaxyMapPanel map = GameMap.mapPanel();
+        if (map == null || map.getHeight() <= 0) {
+            return;
+        }
+        float most = Math.max(GameMap.galaxy().width(), GameMap.galaxy().height()) * 1.2f;
+        map.setScale(Math.max(4f, Math.min(most, viewHeight(size))));
+        map.recenterMapOn(new Location((float) f.gameX(east), (float) f.gameY(north)));
+        map.repaint();
+    }
+
+    /** Scrolls the map only when the cursor cell would be off the visible part of it. */
+    static void keepVisible(MapFrame f, int east, int north, int size) {
+        GalaxyMapPanel map = GameMap.mapPanel();
+        MainUI main = GameMap.mainUI();
+        if (map == null || main == null || map.getWidth() <= 0) {
+            return;
+        }
+        float[] box = GameMap.box(f, east, north, size);
+        int x0 = map.mapX(box[0]);
+        int x1 = map.mapX(box[2]);
+        int y0 = map.mapY(box[1]);
+        int y1 = map.mapY(box[3]);
+        int right = map.getWidth();
+        SpriteDisplayPanel panel = main.displayPanel();
+        if (panel != null && panel.isVisible() && panel.getX() > 0) {
+            right = Math.min(right, panel.getX()); // the side panel covers the map's right part
+        }
+        int margin = Math.max(8, map.getHeight() / 20);
+        boolean inside = x0 >= margin && x1 <= right - margin && y0 >= margin && y1 <= map.getHeight() - margin;
+        if (!inside) {
+            map.recenterMapOn(new Location((float) f.gameX(east), (float) f.gameY(north)));
+        }
+        map.repaint();
+    }
+
+    /** The outline over the main map (GalaxyMapPanel.paintComponent's end). */
+    static void paint(Object component, Graphics g, MapFrame f, int east, int north, int size) {
+        GalaxyMapPanel map = GameMap.mapPanel();
+        if (map == null || component != map) {
+            return; // the Fleets, Systems and History maps get their own cursor later
+        }
+        float[] box = GameMap.box(f, east, north, size);
+        int x0 = map.mapX(box[0]);
+        int x1 = map.mapX(box[2]);
+        int y0 = map.mapY(box[1]);
+        int y1 = map.mapY(box[3]);
+        int w = Math.max(6, x1 - x0);
+        int h = Math.max(6, y1 - y0);
+        Graphics2D g2 = (Graphics2D) g.create();
+        try {
+            Stroke stroke = new BasicStroke(3f);
+            g2.setStroke(stroke);
+            g2.setColor(OUTLINE_SHADOW);
+            g2.drawRect(x0 + 1, y0 + 1, w, h);
+            g2.setStroke(new BasicStroke(2f));
+            g2.setColor(OUTLINE);
+            g2.drawRect(x0, y0, w, h);
+        } finally {
+            g2.dispose();
+        }
+    }
+
+    /**
+     * The game's hover, as a mouse resting on the cell's lead object would set
+     * it (null clears it): the side panel follows, and a fleet being sent
+     * previews the star under it. Through the game's own hover path, with the
+     * mouse-position check bypassed (the real pointer is elsewhere).
+     */
+    static void hover(Sprite lead) {
+        MainUI main = GameMap.mainUI();
+        if (main == null) {
+            return;
+        }
+        if (main.hoveringSprite() == lead) {
+            return;
+        }
+        main.hoveringOverSprite(lead, true);
+        if (lead == null) {
+            GalaxyMapPanel map = main.map();
+            if (map != null) {
+                map.clearHoverSprite();
+            }
+            main.hoveringSprite(null);
+        }
+        main.repaint();
+    }
+
+    /** Clears the hover so the side panel shows the selection (hover wins over it). */
+    static void clearHover() {
+        MainUI main = GameMap.mainUI();
+        if (main == null) {
+            return;
+        }
+        if (main.lastHoveringSprite() != null) {
+            main.lastHoveringSprite().mouseExit(main.map());
+        }
+        main.lastHoveringSprite(null);
+        main.hoveringSprite(null);
+        main.map().clearHoverSprite();
+        main.repaint();
+    }
+}
