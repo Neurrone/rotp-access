@@ -96,13 +96,17 @@ final class TurnWatch {
     }
 
     // A seat's planning: its baseline refreshed while it plans; the summary
-    // when it plans again on a later turn. Never while the turn thread or the
-    // report replay runs (GameSession.performingTurn), nor under the cover.
+    // when it plans again on a later turn. Only while that seat may plan
+    // (HotSeatController.canEdit: no cover, no turn or report replay running,
+    // the match not closed): after "Return to menu" a play-by-email game
+    // stays loaded on the last viewer, who must not hear the turn resolved
+    // for the others.
     private void seatTick(Galaxy g) {
-        if (GameSession.performingTurn() || rotpa.module.multiplayer.HotSeatScreen.covered()) {
+        rotp.multiplayer.hotseat.HotSeatController c = GameSession.instance().hotSeatController();
+        int seat = GameMap.player().id;
+        if (GameSession.performingTurn() || c == null || !c.canEdit(seat)) {
             return;
         }
-        int seat = GameMap.player().id;
         int turn = g.currentTurn();
         Snapshot was = seats.get(seat);
         Integer at = seatTurns.get(seat);

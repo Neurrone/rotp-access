@@ -263,6 +263,15 @@ public final class HotSeatScreen extends AccessScreen {
         return null;
     }
 
+    // A label naming a field or a question, without the colon the game writes after it.
+    private static String label(JLabel l) {
+        String t = HtmlLines.flat(l.getText()).trim();
+        while (t.endsWith(":")) {
+            t = t.substring(0, t.length() - 1).trim();
+        }
+        return t;
+    }
+
     private static String text(Component c) {
         if (c instanceof JLabel) {
             return HtmlLines.flat(((JLabel) c).getText());
@@ -483,7 +492,7 @@ public final class HotSeatScreen extends AccessScreen {
         }
         final JLabel named = label;
         NodeVtable vt = SwingNodes.base(ControlTypes.TEXT_FIELD,
-                () -> named == null ? Loc.get("ui", "dialog.field") : HtmlLines.flat(named.getText()));
+                () -> named == null ? Loc.get("ui", "dialog.field") : label(named));
         vt.announcements.add(new NodeAnnouncement(() -> {
             int n = field.getPassword().length;
             return n == 0 ? Loc.get("ui", "text.blank") : Loc.plural("ui", "hotseat.pin.count", n);
@@ -580,7 +589,7 @@ public final class HotSeatScreen extends AccessScreen {
 
     private void options(GraphBuilder b, Container row) {
         JLabel q = question(row);
-        String name = q == null ? "" : HtmlLines.flat(q.getText());
+        String name = q == null ? "" : label(q);
         b.pushContext(CompositeKey.of("hot-seat", "question", row), () -> name);
         for (Component child : row.getComponents()) {
             if (!child.isShowing()) {
@@ -589,14 +598,12 @@ public final class HotSeatScreen extends AccessScreen {
             final AbstractButton button = (AbstractButton) child;
             NodeVtable vt = SwingNodes.base(ControlTypes.RADIO, () -> SwingNodes.name(button));
             vt.selected = () -> Boolean.TRUE.equals(button.getClientProperty(HotSeatStyle.SELECTED));
+            vt.announcements.add(new NodeAnnouncement(() -> vt.selected.getAsBoolean() ? Loc.get("ui", "state.selected") : null,
+                    true, AnnouncementKinds.SELECTED));
             vt.announcements.add(new NodeAnnouncement(() -> button.isEnabled() ? null
                     : Loc.get("ui", "state.unavailable"), true, AnnouncementKinds.ENABLED));
-            vt.onActivate = () -> {
-                SwingNodes.press(button);
-                SwingUtilities.invokeLater(() -> nav.speakState(
-                        Boolean.TRUE.equals(button.getClientProperty(HotSeatStyle.SELECTED))
-                                ? Loc.get("ui", "state.selected") : SwingNodes.name(button)));
-            };
+            // The game draws the choice selected; its live "selected" says so.
+            vt.onActivate = () -> SwingNodes.press(button);
             swing.common(vt, button);
             b.addItem(SwingNodes.id(button), vt);
         }
