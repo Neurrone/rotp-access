@@ -9,7 +9,6 @@ Loose ends found while building and merging, with where they came from. Remove a
 - Spy report overlay: the map's bottom buttons and range areas under it are flagged; if the game still accepts clicks on them while the report is up, the mod must offer them.
 - Combat: narration during the game's Auto-Play runs on its thread and is caught by the per-frame check, so it can lag. (phase 5)
 - Front end (audit): the main menu's restart-only state (canRestart) is untested; it needs a display change, and Restart relaunches the JVM.
-- Species setup: returning from its help overlay lands on the species list, not on Help.
 - Map warnings (memory low, autosave failed): coverage lists the map's own panels underneath; check whether those still take clicks while a warning is up.
 - Map prompts not seen live: bombard prompt (and its result page), ground battle; fleet redirect in flight (needs hyperspace communications) and retreat destination; the colony naming screen's own OK button (the game's field Enter was used). (phase 3)
 - Fleets screen (phase 6): a real mass deployment, rally to stargates, stop rallies, cancel transports and undeploy not seen live (need the orders or techs).

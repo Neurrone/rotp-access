@@ -99,6 +99,10 @@ public final class SetupRaceScreen extends GameScreen {
 
     @Override
     public Object initialFocusStop() {
+        if (returnToHelp) {
+            returnToHelp = false;
+            return null; // the start node set in build: Help
+        }
         return "species";
     }
 
@@ -337,8 +341,34 @@ public final class SetupRaceScreen extends GameScreen {
         if (!ModBoxes.shown(box)) {
             return;
         }
-        b.addItem(ControlId.structural(CompositeKey.of("setup-race", key)), ModBoxes.button(ui, box, label, hints));
+        NodeVtable vt = ModBoxes.button(ui, box, label, hints);
+        ControlId id = ControlId.structural(CompositeKey.of("setup-race", key));
+        if ("help".equals(key)) {
+            // The help overlay (and the hot-key list) replaces this screen; coming
+            // back from it, focus returns to Help rather than to the species list.
+            if (returnToHelp) {
+                b.setStart(id);
+            }
+            final Runnable act = vt.onActivate;
+            vt.onActivate = () -> {
+                returnToHelp = true;
+                if (act != null) {
+                    act.run();
+                }
+            };
+            final NodeVtable.Click click = vt.onClick;
+            if (click != null) {
+                vt.onClick = (button, mods) -> {
+                    returnToHelp = true;
+                    click.click(button, mods);
+                };
+            }
+        }
+        b.addItem(id, vt);
     }
+
+    // Set when Help opens its overlay; the next landing on this screen is Help.
+    private boolean returnToHelp;
 
     // The standard buttons whose action and label follow the modifier held
     // (BaseModPanel: Shift, Ctrl, Ctrl+Shift), each variant named in the
