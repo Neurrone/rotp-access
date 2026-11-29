@@ -156,6 +156,9 @@ final class Glance {
     /** A thing in full, as the glance says it. */
     static String line(Thing t) {
         String extra = MapHosts.extra(t.ref());
+        if (extra == null && t.kind() == Thing.Kind.SYSTEM && MapHosts.shown() == null) {
+            extra = starLabels((StarSystem) t.ref());
+        }
         String base = baseLine(t);
         return extra == null || extra.isEmpty() ? base : base + ". " + extra;
     }
@@ -173,6 +176,42 @@ final class Glance {
             default:
                 return nebulaName();
         }
+    }
+
+    /**
+     * What the main map writes under a colonized star in its "Data" star display
+     * (StarSystem.drawName): the factories and bases of its "P: F: B:" box (the
+     * population is already in the line), or the game's "No Data"; then the
+     * player's shipyard project. Null where the map writes only the name.
+     */
+    static String starLabels(StarSystem sys) {
+        rotp.ui.main.MainUI main = GameMap.mainUI();
+        Empire pl = GameMap.player();
+        int id = sys.id;
+        if (main == null || !pl.sv.isColonized(id) || main.showSystemName(sys) || !main.showSystemData(sys)) {
+            return null;
+        }
+        List<String> parts = new ArrayList<String>();
+        int pop = pl.sv.isSpied(id) ? pl.sv.population(id) : 0;
+        if (pop == 0) {
+            parts.add(GameText.t("MAIN_SYSTEM_DETAIL_NO_DATA"));
+        } else {
+            parts.add(Loc.get("ui", "map.glance.population", "label", GameText.t("MAIN_COLONY_FACTORIES"),
+                    "value", pl.sv.factories(id)));
+            if (pl.sv.bases(id) > 0) {
+                parts.add(Loc.get("ui", "map.glance.population", "label", GameText.t("MAIN_COLONY_BASES"),
+                        "value", pl.sv.bases(id)));
+            }
+        }
+        Colony c = sys.colony();
+        if (c != null && c.empire() == pl && !main.map().showGridCircular()) {
+            String project = c.shipyardProject();
+            if (project != null && !project.isEmpty()) {
+                parts.add(Loc.get("ui", "map.glance.labelled",
+                        "label", GameText.t("MAIN_COLONY_SHIPYARD_CONSTRUCTION"), "value", project));
+            }
+        }
+        return String.join(", ", parts);
     }
 
     /** A thing's short name, for lists (scanner, sweep, picker). */

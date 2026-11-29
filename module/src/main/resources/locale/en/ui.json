@@ -315,6 +315,7 @@
   "map.range.join": "{glance}. {range}",
   "map.glance.nebula": "nebula",
   "map.glance.population": "{label} {value}",
+  "map.glance.labelled": "{label}: {value}",
   "map.nebula": "Nebula",
   "map.star.unnamed": "{colour} star",
   "map.star.unexplored": "unexplored {colour} star",

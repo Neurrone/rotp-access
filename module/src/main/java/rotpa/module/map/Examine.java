@@ -196,6 +196,20 @@ final class Examine {
         if (!sv.isScouted(id) && sys.inNebula()) {
             text(b, id("sys", "nebula"), () -> GameText.t("MAIN_NEBULA_DESC"));
         }
+        // The grey description the panel draws at its foot: the planet's (an explored or
+        // spied-on planet: ExploredSystemPanel, AlienSystemPanel), else the star's
+        // (UnexploredSystemPanel, UnexploredAlienSystemPanel).
+        text(b, id("sys", "desc"), () -> {
+            String key;
+            if (sv.isColonized(id)) {
+                key = sv.isScouted(id) ? sv.planetType(id).description(pl) : sys.starType().description();
+            } else if (sv.isScouted(id)) {
+                key = sys.planet().type().description(pl);
+            } else {
+                key = sys.starType().description();
+            }
+            return rotpa.module.game.GameControls.clean(GameText.t(key));
+        });
         // SystemRangePane: the distance from the nearest colony and the range it is in.
         text(b, id("sys", "range"), () -> rangeLine(sys));
     }
@@ -799,6 +813,15 @@ final class Examine {
             races.onActivate = () -> SidePanes.click(() -> SidePanes.find("EmpireColonyFoundedPane"), "nameBox", 1, 0);
             races.hotspot = SidePanes.spot(() -> SidePanes.find("EmpireColonyFoundedPane"), "nameBox");
             b.addItem(id("action", "empire_view"), races);
+        } else if (sv.isColonized(id) && !GalaxyMapPanel.isWarView()) {
+            // Another empire's colony: its name's click (DetailBasePane.nameBox) opens
+            // the Races screen's diplomacy tab on that empire.
+            NodeVtable races = rotpa.module.game.GameControls.button(() -> Loc.get("ui", "action.empire_view"),
+                    null, null);
+            races.onActivate = () -> SidePanes.click(() -> SidePanes.find("DetailBasePane", x -> true),
+                    "nameBox", 1, 0);
+            races.hotspot = SidePanes.spot(() -> SidePanes.find("DetailBasePane", x -> true), "nameBox");
+            b.addItem(id("action", "empire_view"), races);
         }
         if (sv.isColonized(id)) {
             final boolean on = GalaxyMapPanel.isWarView();
@@ -963,6 +986,15 @@ final class Examine {
     // place "Out of Range" / "Invalid Retreat" while such a destination is shown.
     // Deploy and Undeploy are the fleet's actions (Move, Undeploy).
     private static void fleetButtons(GraphBuilder b, final ShipFleet fl) {
+        // Only while the pane draws it (it draws nothing when the game has no adjusted
+        // fleet for the selection, as for some fleets of other empires in flight).
+        // (FleetButtonPane.paintButtonPane returns before drawing when FleetPanel.adjustedFleet
+        // is null; its boxes keep their last bounds then, so they cannot tell.)
+        MainUI main = GameMap.mainUI();
+        FleetPanel panel = main == null ? null : main.displayPanel().fleetPane();
+        if (panel == null || Reflect.call(panel, "adjustedFleet") == null) {
+            return;
+        }
         StarSystem dest = displayedDestination();
         String key = "MAIN_FLEET_CANCEL";
         if (fl.empire().isPlayer() && dest != null) {

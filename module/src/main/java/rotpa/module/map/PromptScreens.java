@@ -571,10 +571,11 @@ public final class PromptScreens {
         void choices(GraphBuilder b, MapOverlaySystemsScouted o) {
             List<StarSystem> list = Reflect.get(o, "orderedSystems");
             if (list != null && list.size() > 1) {
-                button(b, "next", () -> GameText.t("MAIN_SCOUT_NEXT_SYSTEM"), sprite(o, "nextSystemButton"),
-                        () -> key(o, KeyEvent.VK_N));
+                // In screen order: Previous, "1 of 3", Next.
                 button(b, "prev", () -> GameText.t("MAIN_SCOUT_PREV_SYSTEM"), sprite(o, "prevSystemButton"),
                         () -> key(o, KeyEvent.VK_P));
+                button(b, "next", () -> GameText.t("MAIN_SCOUT_NEXT_SYSTEM"), sprite(o, "nextSystemButton"),
+                        () -> key(o, KeyEvent.VK_N));
             }
             answer(b, "close", () -> GameText.t("MAIN_SCOUT_CLOSE"), sprite(o, "continueButton"), o::advanceMap);
             StarSystem sys = current(o);
