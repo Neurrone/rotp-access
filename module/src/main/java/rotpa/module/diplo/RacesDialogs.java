@@ -301,11 +301,8 @@ final class RacesDialogs {
                 NodeVtable vt = Ctl.shapeButton(() -> colorName(c), pane(), () -> {
                     List<Shape> now = Reflect.get(pane(), "hoverShapes");
                     return now != null && c < now.size() ? now.get(c) : null;
-                }, () -> {
-                    // Read live: before the dialog's first paint its shapes are not there yet.
-                    List<Shape> now = Reflect.get(pane(), "hoverShapes");
-                    return now != null && c < now.size();
-                });
+                }, null); // every colour the game offers is drawn; its shape exists once the dialog painted
+                // (a click before that says unavailable, as for any undrawn shape)
                 vt.announcements = new ArrayList<NodeAnnouncement>(vt.announcements);
                 vt.announcements.add(new NodeAnnouncement(() -> iconEmpire().colorId() == c
                         ? Loc.get("ui", "state.selected") : null, true, rotpa.core.graph.AnnouncementKinds.SELECTED));
