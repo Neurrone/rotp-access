@@ -117,7 +117,7 @@ final class TransferReserveScreen extends AccessScreen {
         boolean gov = Boolean.TRUE.equals(Reflect.get(p, "hasGovernor"));
         if (gov) {
             b.beginStop("transfer.governor");
-            b.addItem(W.id("transfer", "gov.desc"), W.line(() -> W.clean(W.t("PLANETS_BUTTON_DO_CLEAR_DESC")), p, () -> null));
+            b.addItem(W.id("transfer", "gov.desc"), W.line(() -> W.clean(W.t("PLANETS_BUTTON_DO_CLEAR_DESC").replace("<br>", " ")), p, () -> null));
             for (int r = 0; r < GOV_ROWS.length; r++) {
                 if (r == 0) {
                     b.addItem(W.id("transfer", "all.desc"), W.line(() -> W.t("PLANETS_BUTTON_ALL_DESC"), p, () -> null));
@@ -171,6 +171,35 @@ final class TransferReserveScreen extends AccessScreen {
         button(b, p, "cancelButton", () -> false);
         button(b, p, "budgetButton", () -> false);
         b.endRow();
+
+        // The dialog's own help page (its Ctrl+F1, Ctrl+Enter or Ctrl+Space): drawn over it while on.
+        b.beginStop("transfer.help");
+        NodeVtable help = GameControls.check(() -> Loc.get("ui", "races.help"), () -> showingHelp(pane()));
+        help.onActivate = () -> {
+            BasePanel now = pane();
+            if (now != null) {
+                GameControls.key(now, java.awt.event.KeyEvent.VK_F1, java.awt.event.InputEvent.CTRL_DOWN_MASK);
+            }
+        };
+        b.addItem(W.id("transfer", "help"), help);
+        if (showingHelp(p)) {
+            rotp.ui.game.HelpUI h = Reflect.get(p, "helpUI");
+            List<Object> specs = h == null ? new ArrayList<Object>() : rotpa.module.screens.HelpOverlayScreen.specs(h);
+            for (int i = 0; i < specs.size(); i++) {
+                final Object spec = specs.get(i);
+                b.addItem(W.id("transfer", "help", i), W.line(() -> rotpa.module.screens.HelpOverlayScreen.text(spec),
+                        p, () -> spec instanceof rotp.ui.game.HelpUI.HelpSpec
+                                ? new java.awt.Rectangle(((rotp.ui.game.HelpUI.HelpSpec) spec).x(),
+                                        ((rotp.ui.game.HelpUI.HelpSpec) spec).y(),
+                                        ((rotp.ui.game.HelpUI.HelpSpec) spec).xe() - ((rotp.ui.game.HelpUI.HelpSpec) spec).x(),
+                                        ((rotp.ui.game.HelpUI.HelpSpec) spec).ye() - ((rotp.ui.game.HelpUI.HelpSpec) spec).y())
+                                : null));
+            }
+        }
+    }
+
+    private static boolean showingHelp(BasePanel p) {
+        return p != null && Boolean.TRUE.equals(Reflect.get(p, "showHelp"));
     }
 
     // TransferReserveUI.drawInfo: the current budget, and the governor's suggestion for one colony.
@@ -222,10 +251,7 @@ final class TransferReserveScreen extends AccessScreen {
                 Speech.say(info(now));
             }
         });
-        String desc = W.clean(W.t(labelKey + "_HELP"));
-        if (!desc.isEmpty() && !desc.equals(labelKey + "_HELP")) {
-            W.details(vt, () -> Arrays.asList(desc));
-        }
+        // The button's help (labelKey_HELP) is the On-demand Advisor's: spoken by AdvisorWatch while it is on.
         b.addItem(W.id("transfer", field), vt);
     }
 
@@ -239,6 +265,9 @@ final class TransferReserveScreen extends AccessScreen {
             return Boolean.TRUE.equals(v);
         });
         W.painted(vt, p, () -> (Shape) box, null);
+        if (param instanceof rotp.ui.util.IParam) {
+            W.hints(vt, () -> rotpa.module.game.ParamNodes.hints((rotp.ui.util.IParam<?>) param));
+        }
         return vt;
     }
 
@@ -256,6 +285,9 @@ final class TransferReserveScreen extends AccessScreen {
         vt.stateText = text;
         W.painted(vt, p, () -> (Shape) box, null);
         W.wheel(vt, p, () -> (Shape) box, true, null);
+        if (param instanceof rotp.ui.util.IParam) {
+            W.hints(vt, () -> rotpa.module.game.ParamNodes.hints((rotp.ui.util.IParam<?>) param));
+        }
         return vt;
     }
 
@@ -288,7 +320,6 @@ final class TransferReserveScreen extends AccessScreen {
         };
         vt.hotspot = GameControls.spot(p, () -> W.field(p, "reserveSlider"), () -> W.field(p, "leftArrow"),
                 () -> W.field(p, "rightArrow"));
-        W.details(vt, () -> Arrays.asList(W.clean(W.t("PLANETS_TRANSFER_DESC_HELP"))));
         return vt;
     }
 }

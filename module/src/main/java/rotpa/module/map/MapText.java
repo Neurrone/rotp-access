@@ -39,6 +39,16 @@ public final class MapText {
         return Examine.subLine(c, cat);
     }
 
+    /** The planet size line the system panels draw ("Size 90+"), or null for asteroids. */
+    public static String planetSize(StarSystem sys) {
+        return Glance.planetSize(sys);
+    }
+
+    /** The governor's subsidy coin's meaning, in the game's legend words. */
+    public static String subsidy(rotp.model.colony.Colony c) {
+        return Examine.subsidy(c);
+    }
+
     /** "Alkari Fleet", or "Unknown Fleet" before contact. */
     public static String fleetTitle(ShipFleet fl) {
         return Glance.fleetTitle(fl);

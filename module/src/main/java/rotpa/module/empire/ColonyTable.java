@@ -101,8 +101,9 @@ final class ColonyTable {
             case "RowNumColumn":
                 return String.valueOf(systems(ui).indexOf(sys) + 1);
             case "SystemFlagColumn": {
+                // The column always draws the flag image: the grey one when there is no flag.
                 List<String> f = MapText.flags(sys);
-                return f.isEmpty() ? "" : String.join(", ", f);
+                return f.isEmpty() ? Loc.get("ui", "empire.flag.none") : String.join(", ", f);
             }
             case "SystemStargateColumn": {
                 float raw = sys.colony().starGateTimeToComplete();
@@ -134,6 +135,14 @@ final class ColonyTable {
             }
             case "SystemSetTransportsColumn":
                 return "";
+            case "PlanetTypeColumn": {
+                // The type's colour (maroon hostile, green fertile or gaia), in the game's planet words.
+                String type = sys.getAttribute(Reflect.get(col, "attributeKey"));
+                String env = pl.isEnvironmentHostile(sys) ? W.t("PLANET_HOSTILE")
+                        : pl.isEnvironmentFertile(sys) ? W.t("PLANET_FERTILE")
+                        : pl.isEnvironmentGaia(sys) ? W.t("PLANET_GAIA") : null;
+                return env == null ? type : W.join(type, env);
+            }
             default: {
                 String attr = Reflect.get(col, "attributeKey");
                 if (attr == null || attr.isEmpty()) {
@@ -267,19 +276,9 @@ final class ColonyTable {
                 new NodeAnnouncement(() -> first ? Loc.get("ui", "empire.sort_by", "column", header(col))
                         : Loc.get("ui", "empire.sort"), false, AnnouncementKinds.LABEL),
                 new NodeAnnouncement(state, true, AnnouncementKinds.STATE)));
-        String key = Reflect.get(col, "headerKey");
         vt.searchText = () -> header(col);
-        vt.details = () -> {
-            List<String> lines = new ArrayList<String>();
-            lines.add(header(col));
-            if (key != null) {
-                String help = W.clean(W.t(key + "_HELP"));
-                if (!help.isEmpty() && !help.equals(key + "_HELP")) {
-                    lines.add(help);
-                }
-            }
-            return lines;
-        };
+        // The header's help (headerKey_HELP) is the On-demand Advisor's, shown only while it is on.
+        vt.details = () -> new ArrayList<String>(Arrays.asList(header(col)));
         vt.onActivate = () -> {
             if (W.busy()) {
                 return;
