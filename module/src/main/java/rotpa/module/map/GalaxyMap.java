@@ -61,6 +61,7 @@ public final class GalaxyMap {
     private final Surveyor surveyor = new Surveyor();
 
     private Object game; // the Galaxy the positions belong to
+    private int seat = Integer.MIN_VALUE; // the empire whose map it is (hot seat: the seat)
     private boolean backSet;
     private int backEast;
     private int backNorth;
@@ -136,7 +137,11 @@ public final class GalaxyMap {
             return;
         }
         Object g = GameMap.galaxy();
-        if (g != game) {
+        // A hot-seat hand-off is a new player at the map: the seat's own cursor
+        // (its MapMemory), and no sweep, scanner or targeting of the seat before.
+        int pid = GameMap.player() == null ? Integer.MIN_VALUE : GameMap.player().id;
+        if (g != game || pid != seat) {
+            seat = pid;
             newGame(g);
         }
         alerts.tick();
@@ -169,6 +174,7 @@ public final class GalaxyMap {
         screen.reset();
         picker.close();
         targeting = null;
+        wasActive = false; // a new game or seat at the map: its cursor is said when the map shows
         MapMemory m = mem();
         if (!m.placed) {
             m.placed = true;

@@ -32,6 +32,10 @@ import rotpa.module.settings.Events;
  * the choice through the game's own path (the prompt's console entry, which
  * is its click handler's selectTech) and the turn resumes; the field's new
  * project is read back.
+ *
+ * <p>In hot seat the research choice is this same prompt, shown on the
+ * hot-seat cover (HotSeatDecisionPanels.research) with the decision's Save
+ * checkpoint under it; read the same way, the checkpoint a stop of its own.</p>
  */
 final class SelectTechScreen extends GameScreen {
     private Object announced;
@@ -47,7 +51,12 @@ final class SelectTechScreen extends GameScreen {
 
     @Override
     public int layer() {
-        return 10;
+        // On the hot-seat cover: over the cover's own screen.
+        return onCover() ? 56 : 10;
+    }
+
+    private boolean onCover() {
+        return !(panel() instanceof SelectNewTechUI) && rotpa.module.multiplayer.HotSeatScreen.research() != null;
     }
 
     @Override
@@ -56,7 +65,8 @@ final class SelectTechScreen extends GameScreen {
     }
 
     private SelectNewTechUI ui() {
-        return (SelectNewTechUI) panel();
+        rotp.ui.BasePanel p = panel();
+        return p instanceof SelectNewTechUI ? (SelectNewTechUI) p : rotpa.module.multiplayer.HotSeatScreen.research();
     }
 
     @Override
@@ -66,7 +76,7 @@ final class SelectTechScreen extends GameScreen {
             return false;
         }
         Boolean finished = Reflect.get(ui, "finished");
-        return (finished == null || !finished) && super.isActive();
+        return (finished == null || !finished) && (onCover() || super.isActive());
     }
 
     private List<String> offered() {
@@ -108,6 +118,10 @@ final class SelectTechScreen extends GameScreen {
             if (tech != null) {
                 b.addItem(ControlId.referenced(tech, CompositeKey.of("select-tech", tech.id())), node(cat, tech, i));
             }
+        }
+        if (onCover()) {
+            b.beginStop("checkpoint");
+            rotpa.module.multiplayer.HotSeatScreen.footer(b, ui);
         }
     }
 

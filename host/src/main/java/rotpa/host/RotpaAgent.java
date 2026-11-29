@@ -53,6 +53,8 @@ public final class RotpaAgent {
     private static final String[][] EXIT = {
             {"rotp.model.game.GameSession", "writeSessionAtomically"},
             {"rotp.model.game.GameSession", "loadSession"},
+            // Every hot-seat and play-by-email load (also the restore of the last safe checkpoint).
+            {"rotp.model.game.GameSession", "restoreHotSeatEnvelope"},
             {"rotp.model.game.GameSession", "addAlert"},
             {"rotp.model.game.GameSession", "addAlertForEmpire"},
             {"rotp.model.game.GameSession", "dismissAlert"},

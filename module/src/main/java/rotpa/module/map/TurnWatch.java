@@ -34,6 +34,12 @@ import rotpa.module.settings.Events;
  * <p>The baseline is taken while the player's turn is on (refreshed at most
  * every second, and never while the turn thread runs, which mutates the
  * model), so it is what the player last saw.</p>
+ *
+ * <p>Hot seat and play by email (plan 3.5): each seat has its own baseline,
+ * taken while that seat plans, and its summary is said when its planning
+ * opens again on a later turn (after the hand-off and its reports), diffed
+ * against what that seat's empire sees now. The shared turn runs under the
+ * hot-seat cover, so "turn processing" is not said (the cover says it).</p>
  */
 final class TurnWatch {
     private static final long REFRESH_MS = 1000;
@@ -44,6 +50,9 @@ final class TurnWatch {
     private long takenAt;
     private boolean running;
     private Object game;
+    // Hot seat: each seat's baseline and the turn it was taken on, by empire id.
+    private final Map<Integer, Snapshot> seats = new HashMap<Integer, Snapshot>();
+    private final Map<Integer, Integer> seatTurns = new HashMap<Integer, Integer>();
 
     TurnWatch(EventLog events) {
         this.events = events;
@@ -54,7 +63,13 @@ final class TurnWatch {
         if (g != game) {
             game = g;
             before = null;
+            seats.clear();
+            seatTurns.clear();
             running = GameSession.performingTurn();
+        }
+        if (GameSession.instance().isHotSeat()) {
+            seatTick(g);
+            return;
         }
         boolean now = GameSession.performingTurn();
         if (now && !running) {
@@ -79,6 +94,39 @@ final class TurnWatch {
             }
         }
     }
+
+    // A seat's planning: its baseline refreshed while it plans; the summary
+    // when it plans again on a later turn. Never while the turn thread or the
+    // report replay runs (GameSession.performingTurn), nor under the cover.
+    private void seatTick(Galaxy g) {
+        if (GameSession.performingTurn() || rotpa.module.multiplayer.HotSeatScreen.covered()) {
+            return;
+        }
+        int seat = GameMap.player().id;
+        int turn = g.currentTurn();
+        Snapshot was = seats.get(seat);
+        Integer at = seatTurns.get(seat);
+        long t = System.currentTimeMillis();
+        if (was != null && at != null && at < turn) {
+            before = was;
+            summarize();
+            seats.put(seat, before);
+            seatTurns.put(seat, turn);
+            return;
+        }
+        if (was == null || seat != lastSeat || t - takenAt >= REFRESH_MS) {
+            try {
+                seats.put(seat, Snapshot.take());
+                seatTurns.put(seat, turn);
+                takenAt = t;
+                lastSeat = seat;
+            } catch (RuntimeException e) {
+                ModLog.error("turn watch: snapshot failed", e);
+            }
+        }
+    }
+
+    private int lastSeat = Integer.MIN_VALUE;
 
     private void summarize() {
         Snapshot after;

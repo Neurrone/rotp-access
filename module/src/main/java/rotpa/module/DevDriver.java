@@ -167,6 +167,15 @@ final class DevDriver {
     // Returns whether the mod consumed it.
     private static boolean send(RotpaInput input, int id, int mods, int code, char ch) {
         Component target = RotpaInput.focusedTextField();
+        // Under the hot-seat cover the event goes where a real one would: the
+        // focused control on the cover's panel (or the panel), through the
+        // focus manager, so the hot-seat desktop's own dispatcher sees it
+        // (the hand-off's fresh-Enter acknowledgement, its blocking).
+        Component cover = rotpa.module.multiplayer.HotSeatScreen.pane();
+        if (target == null && cover != null) {
+            Component owner = java.awt.KeyboardFocusManager.getCurrentKeyboardFocusManager().getFocusOwner();
+            target = owner != null && javax.swing.SwingUtilities.isDescendingFrom(owner, cover) ? owner : cover;
+        }
         if (target == null) {
             target = RotPUI.instance();
         }
@@ -176,7 +185,7 @@ final class DevDriver {
         }
         injecting = true;
         try {
-            if (target instanceof JTextComponent) {
+            if (target instanceof JTextComponent || hotSeatDesktop()) {
                 target.dispatchEvent(e);
             } else {
                 RotPUI ui = RotPUI.instance();
@@ -195,6 +204,14 @@ final class DevDriver {
             injecting = false;
         }
         return false;
+    }
+
+    // A hot-seat or play-by-email game: its desktop's dispatcher tracks every
+    // press and release (a lost release makes the next Enter not fresh), so
+    // every key goes through the focus manager as a real one does.
+    private static boolean hotSeatDesktop() {
+        rotp.model.game.GameSession s = rotp.model.game.GameSession.instance();
+        return s != null && s.hotSeatController() != null;
     }
 
     /** Paints the game's main window (with its glass pane) into a PNG at path; returns the path. */

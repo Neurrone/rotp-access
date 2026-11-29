@@ -898,5 +898,9 @@
   "colony_view.exit": "Back to the map",
   "colony_view.key.z": "Show the landscape alone, or everything again",
   "dna.animate": "start or stop the animation",
-  "governor.title": "Governor options"
+  "governor.title": "Governor options",
+  "hotseat.pin.count": "{count} characters",
+  "hotseat.pin.count.one": "1 character",
+  "hotseat.pin.hint": "Type the PIN; it is never read aloud. Enter continues, Tab moves to the next field",
+  "hotseat.handoff.hint": "Enter: continue, once the named player has the computer"
 }
