@@ -170,7 +170,7 @@ final class RacesDiplomacyTab {
         order.sort((a, c) -> DiplomaticIncident.DATE.compare(incidents.get(a), incidents.get(c)));
         List<String> out = new ArrayList<String>();
         for (int i : order) {
-            out.add(incident(incidents.get(i), who.get(i)));
+            out.add(incident(incidents.get(i), who.get(i), true));
         }
         if (out.isEmpty()) {
             out.add(Loc.get("ui", "races.no_events"));
@@ -178,7 +178,9 @@ final class RacesDiplomacyTab {
         return out;
     }
 
-    private static String incident(DiplomaticIncident inc, Empire other) {
+    // One row as drawn: the turn (or year), the empire (the player's table
+    // only: drawAIDiplomaticEvents has no empire column), the incident, its effect.
+    private static String incident(DiplomaticIncident inc, Empire other, boolean raceColumn) {
         boolean year = GameSession.instance().options().displayYear();
         String when = Game.t(year ? "RACES_DIPLOMACY_EVENT_YEAR" : "RACES_DIPLOMACY_EVENT_TURN") + " "
                 + (year ? inc.dateOccurred() : inc.turnOccurred());
@@ -187,7 +189,7 @@ final class RacesDiplomacyTab {
                         rotp.ui.RotPUI.instance().fmt(inc.currentSeverity(), 1));
         List<String> parts = new ArrayList<String>();
         parts.add(when);
-        if (other != null && !other.isPlayer()) {
+        if (raceColumn && other != null) {
             parts.add(other.raceName());
         }
         parts.add(inc.title() + ": " + inc.description());
@@ -292,7 +294,7 @@ final class RacesDiplomacyTab {
         Collections.sort(incidents, DiplomaticIncident.DATE);
         List<String> out = new ArrayList<String>();
         for (DiplomaticIncident inc : incidents) {
-            out.add(incident(inc, emp));
+            out.add(incident(inc, emp, false));
         }
         if (out.isEmpty()) {
             out.add(Loc.get("ui", "races.no_events"));

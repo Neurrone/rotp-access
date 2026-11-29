@@ -67,11 +67,13 @@ public final class RacesMilitaryTab {
                             large ? InputEvent.SHIFT_DOWN_MASK : 0));
             Ctl.atFields(bases, this::panel, "maxBasesDecr", "maxBasesIncr", "maxBasesBox");
             Decl.item(b, "mil-bases", Ctl.hinted(bases, () -> Hints.of()
-                    .add("races.hint.shift_arrows", Loc.get("ui", "races.hint.bases_shift")).lines()));
+                    .add("races.hint.shift_arrows", Loc.get("ui", "races.hint.step5")).lines()));
         }
         Decl.end(b);
 
-        Decl.section(b, "mil-designs", () -> Loc.get("ui", "races.designs"));
+        // The listing's column titles (drawShipDesignTitle) head the designs.
+        Decl.section(b, "mil-designs", () -> String.join(", ", Game.t("RACES_MILITARY_TACTICAL"),
+                Game.t("RACES_MILITARY_WEAPONS"), Game.t("RACES_MILITARY_SPECIALS")));
         List<ShipView> ships = ships(emp);
         if (ships.isEmpty()) {
             Decl.line(b, "mil-none", () -> Game.t("RACES_MILITARY_NO_SHIPS"));

@@ -96,6 +96,11 @@ final class SabotageScreen extends NoticeScreen {
         return state() == SHOW_RESULTS ? result() : null;
     }
 
+    // A target as the sabotage map labels its star.
+    private static String mapName(StarSystem sys) {
+        return rotpa.module.map.MapText.systemName(sys);
+    }
+
     private static String systemName(StarSystem sys) {
         return Game.player().sv.descriptiveName(sys.id);
     }
@@ -164,7 +169,7 @@ final class SabotageScreen extends NoticeScreen {
                 out.add(sys);
             }
         }
-        out.sort((a, b) -> systemName(a).compareToIgnoreCase(systemName(b)));
+        out.sort((a, b) -> mapName(a).compareToIgnoreCase(mapName(b)));
         return out;
     }
 
@@ -231,7 +236,7 @@ final class SabotageScreen extends NoticeScreen {
         b.beginStop("targets");
         b.pushContext(Game.t("SABOTAGE_SELECT_TARGET"), Loc.get("ui", "role.list"));
         for (final StarSystem sys : targets()) {
-            rotpa.core.graph.NodeVtable vt = Ctl.button(() -> systemName(sys), null, () -> pick(sys));
+            rotpa.core.graph.NodeVtable vt = Ctl.button(() -> mapName(sys), null, () -> pick(sys));
             vt.announcements = new ArrayList<rotpa.core.graph.NodeAnnouncement>(vt.announcements);
             vt.announcements.add(new rotpa.core.graph.NodeAnnouncement(
                     () -> ui().systemToDisplay() == sys ? Loc.get("ui", "state.selected") : null, true,

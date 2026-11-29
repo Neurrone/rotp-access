@@ -87,6 +87,7 @@ final class CouncilScreen extends NoticeScreen {
         GalacticCouncil c = council();
         List<String> out = new ArrayList<String>();
         if (summary()) {
+            out.add(Game.yearOrTurn()); // drawn at the summary's top left
             out.add(Game.t("COUNCIL_SUMMARY_TITLE"));
             out.add(c.isForcedEndOfGame() ? Game.t("COUNCIL_SUMMARY_END_BY_TURN")
                     : Game.t("COUNCIL_SUMMARY", c.votesToElect()));

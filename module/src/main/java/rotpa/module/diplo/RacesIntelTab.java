@@ -78,7 +78,8 @@ final class RacesIntelTab {
                     Game.t("RACES_INTEL_SPENDING_ANNUAL", cost == null ? 0 : (int) (float) cost));
         });
         Decl.item(b, "int-tax", bar(() -> Game.t("RACES_INTEL_SECURITY_TAX"),
-                () -> Game.t("RACES_INTEL_PERCENT_AMT", pl.internalSecurity())));
+                () -> Loc.get("ui", "races.bar", "value", Game.t("RACES_INTEL_PERCENT_AMT", pl.internalSecurity()),
+                        "fill", Math.round(pl.internalSecurityPct() * 100))));
         Decl.line(b, "int-tax-desc", () -> {
             String desc = Game.t("RACES_INTEL_TAX_DESC");
             return pl.inRangeOfAnyEmpire() ? desc : desc + " " + Game.t("RACES_INTEL_TAX_OUT_OF_RANGE");
@@ -234,8 +235,68 @@ final class RacesIntelTab {
         for (int i = 0; i < rotp.model.tech.TechTree.NUM_CATEGORIES; i++) {
             final int cat = i;
             Decl.section(b, "int-cat-" + i, () -> Game.t(TechCategory.id(cat)));
-            Decl.lines(b, "int-cat-" + i, () -> techLines(screen.selected(), cat), Scroll.arrays(this::panel, "techY", "techYMax", cat), panel(), "techBoxes[" + cat + "]");
+            List<String> now = techLines(screen.selected(), cat);
+            final int count = now.size();
+            Scroll.To scroll = Scroll.arrays(this::panel, "techY", "techYMax", cat);
+            for (int n = 0; n < count; n++) {
+                final int row = n;
+                NodeVtable vt = Ctl.line(() -> {
+                    List<String> live = techLines(screen.selected(), cat);
+                    return row < live.size() ? live.get(row) : "";
+                });
+                // Focus scrolls the row into view and hovers it, as the mouse
+                // would: with the game's tech tips on (H) it draws the tech's
+                // description, which is then the line's tooltip.
+                vt.onFocus = () -> {
+                    scroll.to(row, count);
+                    hoverTech(cat, row);
+                };
+                vt.tooltip = () -> {
+                    Boolean tips = Reflect.get(panel(), "showTips");
+                    String id = techId(screen.selected(), cat, row);
+                    if (tips == null || !tips || id == null) {
+                        return Collections.<String>emptyList();
+                    }
+                    return Collections.singletonList(TechLibrary.current().tech(id).detail());
+                };
+                Ctl.at(vt, panel(), () -> Decl.area(panel(), "techBoxes[" + cat + "]"));
+                b.addItem(rotpa.core.graph.ControlId.structural(rotpa.core.graph.CompositeKey.of(
+                        "int-cat-" + cat, "line", n)), vt);
+            }
             Decl.end(b);
+        }
+    }
+
+    // The tech on row n of a field's list, as RacesIntelligenceUI.updateTips
+    // counts rows: unknown techs, then (another empire) known ones.
+    private String techId(Empire emp, int cat, int n) {
+        Map<Integer, List<String>> unknown = Reflect.get(panel(), "unknownTechs");
+        Map<Integer, List<String>> known = Reflect.get(panel(), "knownTechs");
+        List<String> u = unknown == null ? null : unknown.get(cat);
+        if (u == null) {
+            return null;
+        }
+        if (n < u.size()) {
+            return u.get(n);
+        }
+        List<String> k = emp.isPlayer() || known == null ? null : known.get(cat);
+        int i = n - u.size();
+        return k != null && i < k.size() ? k.get(i) : null;
+    }
+
+    // The mouse over row n of the field's list (updateTips: row = (y - box.y
+    // - s4 + techY) / rowH), after the list was scrolled to it.
+    private void hoverTech(int cat, int n) {
+        java.awt.Shape box = Decl.area(panel(), "techBoxes[" + cat + "]");
+        int[] techY = Reflect.get(panel(), "techY");
+        if (!Ctl.drawn(box) || techY == null || techId(screen.selected(), cat, n) == null) {
+            return;
+        }
+        java.awt.Rectangle r = box.getBounds();
+        int rowH = rotp.ui.RotPUI.scaledSize(16);
+        int y = r.y + rotp.ui.RotPUI.scaledSize(4) + n * rowH - techY[cat] + rowH / 2;
+        if (y > r.y && y < r.y + r.height) {
+            rotpa.module.game.Mouse.hover(panel(), new java.awt.Point(r.x + r.width / 2, y));
         }
     }
 

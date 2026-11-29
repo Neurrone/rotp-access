@@ -67,7 +67,11 @@ public final class PromptScreens {
     static boolean reads(Object overlay) {
         return overlay instanceof MapOverlayColonizePrompt || overlay instanceof MapOverlayBombardPrompt
                 || overlay instanceof MapOverlayBombardedNotice || overlay instanceof MapOverlaySystemsScouted
-                || overlay instanceof MapOverlayShipsConstructed || overlay instanceof MapOverlayAllocateSystems;
+                || overlay instanceof MapOverlayShipsConstructed || overlay instanceof MapOverlayAllocateSystems
+                // read by the diplomacy screens (EspionageMissionScreen, SpyReportScreen): their
+                // notice already says the title, and a second one cut off the focus readout
+                || overlay instanceof rotp.ui.main.overlay.MapOverlayEspionageMission
+                || overlay instanceof rotp.ui.main.overlay.MapOverlaySpies;
     }
 
     // ---- the shared base ----
