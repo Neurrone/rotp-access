@@ -9,4 +9,4 @@ Loose ends found while building and merging, with where they came from. Remove a
 - Error page (phase 9): the different-build message is its fifth line; focus lands on "OS = WINDOWS".
 
 - The Find key (Ctrl+Shift+F, keymap.md) is not implemented; the player docs list it as missing.
-- Hot seat (phase 9): not seen live in a real match: an auto-resolved battle and invasion report (the panel was walked with the game's own report texts appended by /eval), the council vote and ruling, diplomatic offers between humans, bombard/espionage/sabotage missions with their native screens, the research decision reached by a finished tech, a seat eliminated mid-match.
+- Hot seat (phase 9): not yet seen live in a real match (each needs several shared turns of staging that this session did not reach): an invasion report, the council vote and ruling under hot seat, diplomatic offers between the two humans, espionage and sabotage missions with their native screens, a seat eliminated mid-match. Walked live in a real two-human match on 2026-11-29: the research decision from a finished field, the auto-resolved battle report, the bombard prompt (screen-audit.md).

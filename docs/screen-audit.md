@@ -314,3 +314,13 @@ Turn-16 game with three known empires (Meklar at war, Psilon and Klackon in cont
 - Redirect: the player given Hyperspace Communications (`tech().learnTech("HyperspaceComm:0")`), a fleet sent with the game's `ships.deployFleet`, one turn played. Found by the scanner ("Fleets, yours"), Enter, Tab: the action list reads "Redirect" (plus Rallying and "Automatically retreat upon arrival"); Redirect entered targeting ("Select destination for Bulrathi Fleet, 6 ships"), the scanner opened on valid destinations ("Durzol: 1 turn"), Alt+Home, Enter: "redirected to Durzol, arrives in 1 turn"; `/eval`: destination Durzol (was 32 Serpens). The screenshot shows the new flight path.
 - Retreat destination: an armed fleet retreated with the game's `ships.retreatFleet` (so it is retreating this turn); its action list reads "Choose retreat destination"; targeting offered the game's allowed retreat systems (8, nearest "32 Serpens: 2 turns"), Enter: "to 32 Serpens, arrives in 2 turns", `/eval` destination 32 Serpens (was Ursa).
 - Also seen on the way: the council's Reject Ruling (Final war: the Psilon leader's message followed, `/eval` finalWar true).
+
+## Hot seat in a real match (follow-up), 2026-11-29
+
+A two-human hot-seat match started from galaxy setup (Players: Use Hot Seat, both default humans, Start), hand-offs answered with Enter. Staged with the game's model between hand-offs: war between Player 1 and the Alkari with six Alkari ships at Player 1's homeworld (`startAlwaysAtWar`, `ships.buildShips`), later thirty Player 1 bombers at the Alkari homeworld.
+
+- Research decision: after both players ended turn 1 ("Resolving the shared turn..."), Player 1's hand-off led to "Select the next computer technology our researchers should focus on." with two techs and the cover's Save checkpoint (2 areas, 0 uncovered; screenshot matched); Enter chose Deep Space Scanner (`/eval` current tech Scanner:1), the other fields followed.
+- Auto-resolved battle report (HotSeatReportsPanel): "Player 1 - Reports": two "Space battle" entries at Ursa ("Your forces lost or withdrew from the battle.", "Scout lost: 2", "Colony Ship lost: 1"), the Empire report alert, Continue: line for line as the screenshot.
+- Bombard prompt in the match (the game's native prompt during the resolved turn): turn, "Our forces are orbiting an enemy Alkari colony.", the estimates, Yes/No/flag; Yes applied it (`/eval` Altair population 55 to 36, factories 33 to 0) and the next research decision followed.
+
+Not reached in this session (followups.md): an invasion report, the council under hot seat, offers between the humans, espionage and sabotage missions there, a seat eliminated.
