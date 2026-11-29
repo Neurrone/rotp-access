@@ -297,6 +297,141 @@ final class Glance {
         return String.join(", ", parts);
     }
 
+    /**
+     * The side panel's picture pane (SystemGraphicPane, SystemPanel.drawPlanetInfo)
+     * for an explored system, top-down as drawn, after the name and the heading of
+     * the pane below it: treaty status, planet type, environment, resources and
+     * artifacts, the event, the size (or "Pop 50/100" where the pane shows the
+     * population), the incoming and outgoing transports, other empires' factories.
+     * An unexplored system's pane is the cell's line.
+     */
+    static String panelLine(StarSystem sys, boolean showPopulation) {
+        return panelLine(sys, showPopulation, true);
+    }
+
+    /** As above; heading: with the heading of the pane under the picture ("Mrrshan World"), where one is drawn. */
+    static String panelLine(StarSystem sys, boolean showPopulation, boolean heading) {
+        Empire pl = GameMap.player();
+        int id = sys.id;
+        if (!pl.sv.isScouted(id)) {
+            return system(sys);
+        }
+        List<String> parts = new ArrayList<String>();
+        String name = pl.sv.knownName(id);
+        parts.add(name != null && !name.isEmpty() ? name : Loc.get("ui", "map.star.unnamed", "colour", colour(sys)));
+        if (heading) {
+            parts.add(pl.sv.descriptiveName(id));
+        }
+        int empId = pl.sv.empId(id);
+        if (pl.sv.isColonized(id) && empId != pl.id) {
+            if (pl.alliedWith(empId)) {
+                parts.add(GameText.t("MAIN_FLEET_ALLY"));
+            } else if (pl.atWarWith(empId)) {
+                parts.add(GameText.t("MAIN_FLEET_ENEMY"));
+            }
+        }
+        PlanetType pt = sys.planet().type();
+        if (!pt.isAsteroids()) {
+            String type = GameText.t(pt.key());
+            if (!pl.sv.isColonized(id) && pl.canColonize(pt)) {
+                type = Loc.get("ui", "map.planet.colonizable", "type", type);
+            }
+            parts.add(type);
+        }
+        if (pl.isEnvironmentHostile(sys)) {
+            parts.add(GameText.t("PLANET_HOSTILE"));
+        } else if (pl.isEnvironmentFertile(sys)) {
+            parts.add(GameText.t("PLANET_FERTILE"));
+        } else if (pl.isEnvironmentGaia(sys)) {
+            parts.add(GameText.t("PLANET_GAIA"));
+        }
+        String res = resources(sys);
+        if (!res.isEmpty()) {
+            parts.add(res);
+        }
+        if (sys.hasEvent()) {
+            parts.add(GameText.t(sys.eventKey()));
+        }
+        rotp.model.planet.Planet planet = sys.planet();
+        if (showPopulation) {
+            if (planet.maxSize() > 0) {
+                int size = pl.sv.currentSize(id);
+                int pop = pl.sv.population(id);
+                if (pl.sv.isColonized(id) && pl.sv.colony(id).inRebellion()) {
+                    parts.add(GameText.t("MAIN_PLANET_REBELLION"));
+                } else if (size == pop) {
+                    parts.add(GameText.t("MAIN_PLANET_POP", String.valueOf(pop)));
+                } else {
+                    parts.add(GameText.t("MAIN_PLANET_POP_SIZE", String.valueOf(pop), String.valueOf(size)));
+                }
+            }
+        } else {
+            String size = planetSize(sys);
+            if (size != null) {
+                parts.add(size);
+            }
+        }
+        if (sys.canShowIncomingTransports()) {
+            Colony c = sys.colony();
+            if (c != null) {
+                if (sys.empire() != pl) {
+                    parts.add(GameText.t("MAIN_TRANSPORT_INCOMING_TROOP",
+                            String.valueOf(c.playerPopApproachingSystem())));
+                } else {
+                    int sent = (int) c.inTransport();
+                    int friend = c.playerPopApproachingSystem();
+                    int enemy = c.enemyPopApproachingPlayerSystem();
+                    if (friend > 0) {
+                        String s = GameText.t("MAIN_TRANSPORT_INCOMING_POP", String.valueOf(friend));
+                        if (sent > 0) {
+                            s += GameText.t("MAIN_TRANSPORT_OUTGOING_POP", String.valueOf(-sent));
+                        }
+                        parts.add(s);
+                    } else if (sent > 0) {
+                        parts.add(GameText.t("MAIN_TRANSPORT_INCOMING_POP", String.valueOf(-sent)));
+                    }
+                    if (enemy > 0) {
+                        parts.add(GameText.t("MAIN_TRANSPORT_INCOMING_TROOP", String.valueOf(enemy)));
+                    }
+                }
+            }
+        }
+        if (sys.empire() == pl) {
+            for (int e = 0; e < GameMap.galaxy().numEmpires(); e++) {
+                if (planet.alienFactories(e) > 0) {
+                    Empire emp = GameMap.galaxy().empire(e);
+                    parts.add(emp.replaceTokens(GameText.t("MAIN_COLONY_ALIEN_FACTORIES",
+                            String.valueOf(planet.alienFactories(e))), "alien"));
+                }
+            }
+        }
+        if (pl.sv.isColonized(id) && pl.sv.hasStargate(id)) {
+            parts.add(Loc.get("ui", "map.stargate"));
+        }
+        parts.addAll(flags(sys));
+        return String.join(", ", parts);
+    }
+
+    // SystemPanel.drawSystemResources: resources, artifacts, or both as "Artifacts + Rich".
+    private static String resources(StarSystem sys) {
+        rotp.model.planet.Planet planet = sys.planet();
+        String res = "";
+        if (planet.isResourceUltraPoor()) {
+            res = GameText.t("PLANET_ULTRA_POOR");
+        } else if (planet.isResourcePoor()) {
+            res = GameText.t("PLANET_POOR");
+        } else if (planet.isResourceUltraRich()) {
+            res = GameText.t("PLANET_ULTRA_RICH");
+        } else if (planet.isResourceRich()) {
+            res = GameText.t("PLANET_RICH");
+        }
+        if (planet.isArtifact()) {
+            String art = GameText.t(planet.isOrionArtifact() ? "PLANET_VESTIGES" : "PLANET_ARTIFACTS");
+            res = res.isEmpty() ? art : art + " + " + res;
+        }
+        return res;
+    }
+
     /** The planet size line of the system panel (SystemPanel.drawSystemSize). */
     static String planetSize(StarSystem sys) {
         Empire pl = GameMap.player();

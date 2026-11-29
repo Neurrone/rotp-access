@@ -140,7 +140,7 @@ final class Examine {
         boolean own = pl.sv.empId(id) == pl.id && sys.colony() != null && sys.colony().empire() == pl;
         b.beginStop("info");
         b.pushContext(CompositeKey.of("system", id), () -> Glance.systemName(sys));
-        text(b, id("sys", "line"), () -> Glance.system(sys)).hotspot = SidePanes.spot(
+        text(b, id("sys", "line"), () -> Glance.panelLine(sys, false)).hotspot = SidePanes.spot(
                 () -> SidePanes.find("SystemGraphicPane"), "starCircle", "planetCircle");
         if (own) {
             colonyInfo(b, sys);
@@ -167,7 +167,7 @@ final class Examine {
     static void colonyPanel(GraphBuilder b, GalaxyMap map, final StarSystem sys) {
         b.beginStop("info");
         b.pushContext(CompositeKey.of("system", sys.id), () -> Glance.systemName(sys));
-        text(b, id("sys", "line"), () -> Glance.system(sys)).hotspot = SidePanes.spot(
+        text(b, id("sys", "line"), () -> Glance.panelLine(sys, false)).hotspot = SidePanes.spot(
                 () -> SidePanes.find("SystemGraphicPane"), "starCircle", "planetCircle");
         colonyInfo(b, sys);
         b.popContext();
