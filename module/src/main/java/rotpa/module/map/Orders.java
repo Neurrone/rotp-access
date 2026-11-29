@@ -121,7 +121,8 @@ final class Orders {
     /** The fleet's ship counts are controls (the fleet panel shows its adjust arrows). */
     static boolean countsShown(ShipFleet fl) {
         Empire pl = GameMap.player();
-        return fl.empId() == pl.id && fl.canBeAdjustedBy(pl) && !fl.isDeployed() && panelHolds(fl);
+        // As FleetPanel: the arrows show whenever the fleet can be adjusted, deployed or in orbit.
+        return fl.empId() == pl.id && fl.canBeAdjustedBy(pl) && panelHolds(fl);
     }
 
     static void fleetCounts(GraphBuilder b, final ShipFleet fl) {
