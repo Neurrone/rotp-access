@@ -1,0 +1,12 @@
+# Gradle
+.gradle/
+build/
+*/build/
+# Dev game folder: built ROTP jar, its Remnants.cfg and saves (never commit)
+devgame/
+releases/
+installer/target/
+# Vendored tools are fetched; Prism is committed (players must not need to fetch it)
+third_party/*
+!third_party/prism/
+__pycache__/
