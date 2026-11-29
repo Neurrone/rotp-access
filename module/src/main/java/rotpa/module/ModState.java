@@ -24,6 +24,7 @@ import rotpa.core.loc.FlatJson;
  *
  * <p>Saved in a sidecar next to every save the game writes, autosaves
  * included ({@code <save>.rotpa.json}), and restored when that save loads.
+ * A sidecar whose save is gone is recycled after the next save.
  * A new game starts every player fresh. Before any game (the front end) one
  * default player holds the state.</p>
  */
@@ -139,6 +140,34 @@ final class ModState {
                     StandardCopyOption.ATOMIC_MOVE);
         } catch (IOException e) {
             ModLog.error("sidecar: writing " + sidecar + " failed", e);
+        }
+        recycleOrphans(save.getParentFile());
+        recycleOrphans(new File(GameSession.backupDir()));
+    }
+
+    // A sidecar whose save is gone (the game's backup rotation moves old
+    // backups to the recycle bin; a player may delete saves by hand) goes the
+    // same way, so a save restored from the bin can get its sidecar back too.
+    private static void recycleOrphans(File dir) {
+        File[] sidecars = dir == null ? null
+                : dir.listFiles((d, name) -> name.endsWith(SIDECAR_SUFFIX));
+        if (sidecars == null) {
+            return;
+        }
+        List<File> orphans = new ArrayList<File>();
+        for (File sidecar : sidecars) {
+            String path = sidecar.getPath();
+            if (!new File(path.substring(0, path.length() - SIDECAR_SUFFIX.length())).exists()) {
+                orphans.add(sidecar);
+            }
+        }
+        if (orphans.isEmpty()) {
+            return;
+        }
+        if (rotp.util.MoveToTrash.moveToTrash(orphans.toArray(new File[0]))) {
+            ModLog.info("sidecar: recycled " + orphans.size() + " whose save is gone, in " + dir);
+        } else {
+            ModLog.error("sidecar: could not recycle " + orphans + " (their saves are gone)", null);
         }
     }
 
