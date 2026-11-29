@@ -179,7 +179,7 @@ final class ShipBattleScreen extends GameScreen {
         Actions.checkParity(ui, m);
     }
 
-    // On the player's stack's turn: which stack, where, its moves and the weapons it can still use.
+    // On the player's stack's turn: the cursor to it, then which stack, where, its moves and the weapons it can still use.
     private void announceTurn(boolean again) {
         ShipBattleUI ui = ui();
         ShipCombatManager m = mgr();
@@ -193,6 +193,14 @@ final class ShipBattleScreen extends GameScreen {
         }
         boolean fresh = !key.equals(turnKey);
         turnKey = key;
+        if (fresh) {
+            // Owner ruling: each of the player's stacks' turns starts with the
+            // cursor on that stack. The announcement below names it and its
+            // square, so the landing itself is not read.
+            cursorX = cur.x;
+            cursorY = cur.y;
+            nav.focusNode(cellId(cur.x, cur.y), false);
+        }
         List<String> parts = new ArrayList<String>();
         parts.add(Loc.get("ui", fresh ? "combat.your_turn" : "combat.still_turn", "name", Battle.name(cur),
                 "count", Battle.count(cur), "position", Battle.position(cur.x, cur.y)));
