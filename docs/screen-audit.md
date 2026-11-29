@@ -213,3 +213,7 @@ From the game's code: an overlay that takes the map's clicks (`IMapOverlay.consu
 
 - History: the replay draws no fleets (`HistoryUI`'s map handler has `drawShips` false), so there is no fleet summary to read; the mod reads what the replay draws (stars, owners, nebulae).
 - Choose research (SelectNewTechUI): the game's own Up/Down can overrun its list when more than 10 techs are offered (a game bug); the mod moves through the list itself and never sends the game those keys, so its players do not meet it.
+
+## Tech news, reallocate mode (follow-up), 2026-11-29
+
+Reached through the game's own path: `/eval` `player().learnTech("RoboticControls:2")` (the game's DiscoverTechNotification), then the game's N. The prompt read "Bulrathi Scientists Achieve a Computers Breakthrough", the tech and its description, Continue; then the reallocate page: "Should we increase the industry ratios of all of our colonies to upgrade our factory controls?" and No, +25%, +50%, +75% (screenshot: the same question and the four buttons). Coverage: 4 areas, 0 uncovered (5 controls). +25% read back "+25%"; `/eval` showed the homeworld with an industry order; the turn went on (the bombarded notice followed). The frame-empire mode is still not seen live (followups.md).
