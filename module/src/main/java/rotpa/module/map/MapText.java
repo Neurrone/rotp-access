@@ -34,6 +34,11 @@ public final class MapText {
         return Glance.fleet(fl);
     }
 
+    /** The line a spending bar paints inside it (factories needed, population growth), or null. */
+    public static String spendingSubLine(rotp.model.colony.Colony c, int cat) {
+        return Examine.subLine(c, cat);
+    }
+
     /** "Alkari Fleet", or "Unknown Fleet" before contact. */
     public static String fleetTitle(ShipFleet fl) {
         return Glance.fleetTitle(fl);
