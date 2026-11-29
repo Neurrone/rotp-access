@@ -32,7 +32,7 @@ public class RotpaModule implements ModModule {
     private HelpScreen help;
     private Buffers buffers;
     private EventLog events;
-    private final ModState state = new ModState();
+    private ModState state;
     private boolean greeted;
 
     @Override
@@ -54,6 +54,7 @@ public class RotpaModule implements ModModule {
         help = new HelpScreen(h, nav);
         screens.register(help);
         events = new EventLog(h.speech(), settings.announcements);
+        state = new ModState(events);
         buffers = new Buffers(nav, events, h.speech());
         InputRegistry keys = RotpaKeys.build(help, buffers, nav, h.speech());
         help.setKeys(keys);
@@ -77,6 +78,7 @@ public class RotpaModule implements ModModule {
             greeted = true;
             host.speech().speak(Loc.get("ui", "greeting", "version", ModVersion.current()), false);
         }
+        state.tick();
         drainGameEvents();
         if (!state.enabled()) {
             return;
@@ -100,7 +102,32 @@ public class RotpaModule implements ModModule {
     private void drainGameEvents() {
         GameEvent e;
         while ((e = Dispatcher.pollGameEvent()) != null) {
-            ModLog.info("game event: " + e);
+            try {
+                gameEvent(e);
+            } catch (Throwable t) {
+                ModLog.error("handling game event " + e + " failed", t);
+            }
+        }
+    }
+
+    private void gameEvent(GameEvent e) {
+        switch (e.method) {
+            case "rotp.model.game.GameSession.writeSessionAtomically":
+                if (e.exit) {
+                    state.saved((java.io.File) e.arg(0));
+                }
+                return;
+            case "rotp.model.game.GameSession.loadSession":
+                // The file overload (dir, name, startUp); the session overload
+                // restarts a game in memory and has no file.
+                if (e.exit && e.args.length == 3) {
+                    String dir = (String) e.arg(0);
+                    String name = (String) e.arg(1);
+                    state.loaded(dir.isEmpty() ? new java.io.File(name) : new java.io.File(dir, name));
+                }
+                return;
+            default:
+                ModLog.info("game event: " + e);
         }
     }
 

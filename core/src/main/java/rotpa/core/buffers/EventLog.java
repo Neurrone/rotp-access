@@ -57,4 +57,11 @@ public final class EventLog {
     public void clear() {
         lines.clear();
     }
+
+    /** Replace the kept lines (oldest first): another player's log, or one restored from a save. */
+    public void restore(List<String> saved) {
+        lines.clear();
+        int from = Math.max(0, saved.size() - CAPACITY);
+        lines.addAll(saved.subList(from, saved.size()));
+    }
 }
