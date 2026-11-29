@@ -8,8 +8,6 @@ Loose ends found while building and merging, with where they came from. Remove a
 - Races (phase 7): not reached live yet: the council's accept/reject ruling, the sabotage result screen, the frame-an-empire choice (DiscoverTechUI steal mode), Manage Spies and the Manage Diplomats rows with empires in range, Status charts with many turns of data.
 - Races: /coverage flags fields the game leaves stale when switching between the player and another empire (Intelligence: spyMaxIncr/Decr, maxSpyBox; Military: shipListBox, maxBases*; Intelligence other: manageSpiesBox; Diplomacy other: buttonSlider). Confirm each against a screenshot of that view and teach Coverage to skip areas the current view does not draw. The empty contacts list (contactsListBox, no known empires yet) is flagged too.
 - Spy report overlay: the map's bottom buttons and range areas under it are flagged; if the game still accepts clicks on them while the report is up, the mod must offer them.
-- Combat prompt: its info pane also draws an empire panel (ships by hull size, planetary shields) that is not read; only the design rows are. (phase 5)
-- Combat results: the "Click or Escape to Continue" line is not read. Flag colour changes say "changed" without the colour's name. (phase 5)
 - Combat: narration during the game's Auto-Play runs on its thread and is caught by the per-frame check, so it can lag. (phase 5)
 - Front end (audit): the main menu's restart-only state (canRestart) is untested; it needs a display change, and Restart relaunches the JVM.
 - Error page: the mod reads every stack line, though the game stops drawing them at the window's bottom edge.

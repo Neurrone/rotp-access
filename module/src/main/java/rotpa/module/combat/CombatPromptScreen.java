@@ -364,9 +364,27 @@ final class CombatPromptScreen extends AccessScreen {
             return out;
         }
         SpyNetwork spies = null;
+        // The empire panel above the designs (RacesMilitaryUI.paintAlienData /
+        // paintPlayerData): ships by hull size, the report's age, the defences.
+        Empire shown = null;
         if (show == 1 && !m.results().isMonsterAttack()) {
             Empire alien = m.results().attacker() == pl ? m.results().defender() : m.results().attacker();
             spies = pl.viewForEmpire(alien).spies();
+            shown = alien;
+        } else if (show == 2) {
+            shown = pl;
+        }
+        if (shown != null) {
+            out.add(GameText.t("RACES_MILITARY_SUBTITLE"));
+            out.addAll(rotpa.module.diplo.RacesMilitaryTab.sizes(shown));
+            if (shown != pl) {
+                SpyNetwork.FleetView fv = spies.fleetView();
+                int age = fv.reportAge();
+                out.add(fv.noReport() ? GameText.t("RACES_MILITARY_REPORT_NONE")
+                        : age == 0 ? GameText.t("RACES_MILITARY_REPORT_CURRENT")
+                        : GameText.t("RACES_MILITARY_REPORT_OLD", String.valueOf(age)));
+            }
+            out.addAll(rotpa.module.diplo.RacesMilitaryTab.defense(shown));
         }
         for (CombatStack st : m.activeStacks()) {
             boolean theirs = st.empire() != pl;
@@ -426,6 +444,12 @@ final class CombatPromptScreen extends AccessScreen {
         return String.join(", ", parts);
     }
 
+    // The system's flag colour(s) as the flag shows it, by the game's colour names.
+    private static String flagText(StarSystem sys) {
+        List<String> f = rotpa.module.map.MapText.flags(sys);
+        return f.isEmpty() ? Loc.get("ui", "empire.flag.none") : String.join(", ", f);
+    }
+
     private static String mil(String key, String value) {
         return Loc.get("ui", "combat.labelled", "label", GameText.t(key), "value", value);
     }
@@ -452,8 +476,10 @@ final class CombatPromptScreen extends AccessScreen {
             int pass = ctrl ? 0 : mods & InputEvent.SHIFT_DOWN_MASK;
             o.handleKeyPress(new KeyEvent(RotPUI.instance(), KeyEvent.KEY_PRESSED, System.currentTimeMillis(), pass,
                     code, KeyEvent.CHAR_UNDEFINED));
-            Speech.say(Loc.get("ui", "combat.prompt.flag_changed"));
+            Speech.say(flagText(m.system()));
         };
+        vt.announcements = new ArrayList<NodeAnnouncement>(vt.announcements);
+        vt.announcements.add(1, NodeAnnouncement.kinded(() -> flagText(m.system()), AnnouncementKinds.VALUE));
         b.addItem(ControlId.structural(CompositeKey.of("combat-prompt", "flag")), vt);
     }
 }

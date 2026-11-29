@@ -29,7 +29,7 @@ import rotpa.module.game.Reflect;
  * known, with what the game shows of each (unscanned parts say so). A design
  * row opens the game's rename dialog, as a click on its name does.
  */
-final class RacesMilitaryTab {
+public final class RacesMilitaryTab {
     private final RacesScreen screen;
 
     RacesMilitaryTab(RacesScreen screen) {
@@ -105,7 +105,7 @@ final class RacesMilitaryTab {
         Speech.say(Loc.get("ui", "state.unavailable"));
     }
 
-    private static List<String> sizes(Empire emp) {
+    public static List<String> sizes(Empire emp) {
         List<String> out = new ArrayList<String>();
         String[] keys = {"RACES_MILITARY_SMALL", "RACES_MILITARY_MEDIUM", "RACES_MILITARY_LARGE",
                 "RACES_MILITARY_HUGE"};
@@ -124,7 +124,7 @@ final class RacesMilitaryTab {
         return out;
     }
 
-    private static List<String> defense(Empire emp) {
+    public static List<String> defense(Empire emp) {
         TechTree tech;
         if (emp.isPlayer()) {
             tech = Game.player().tech();

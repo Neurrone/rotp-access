@@ -598,6 +598,22 @@ final class ShipBattleScreen extends GameScreen {
             b.addItem(ControlId.structural(CompositeKey.of("combat-result", i)), vt);
         }
         barButton(b, ui, "exitBox", () -> GameText.t("SHIP_COMBAT_EXIT"), () -> !Reflect.is(ui, "blockExit"), null);
+        // The line under the page (BasePanel.drawSkipText): Escape continues, as Exit does.
+        NodeVtable cont = new NodeVtable();
+        cont.controlType = ControlTypes.TEXT;
+        cont.announcements = Arrays.asList(NodeAnnouncement.kinded(() -> GameText.t("CLICK_CONTINUE"),
+                AnnouncementKinds.LABEL));
+        cont.hotspot = new rotpa.module.game.Hotspot(ui, () -> skipTextBox(ui));
+        b.addItem(ControlId.structural("combat-result:continue"), cont);
+    }
+
+    // Where BasePanel.drawSkipText writes its line: centred, its baseline s8 above the bottom.
+    private static java.awt.Rectangle skipTextBox(ShipBattleUI ui) {
+        java.awt.FontMetrics fm = ui.getFontMetrics(ui.narrowFont(20));
+        String s = GameText.t("CLICK_CONTINUE");
+        int w = fm.stringWidth(s);
+        int base = ui.getHeight() - rotp.ui.BasePanel.s8;
+        return new java.awt.Rectangle((ui.getWidth() - w) / 2, base - fm.getAscent(), w, fm.getAscent() + fm.getDescent());
     }
 
     /** The results page, line by line: title, then each side's name, ships and planet. */

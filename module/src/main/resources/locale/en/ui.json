@@ -758,7 +758,6 @@
   "combat.prompt.flag": "Flag colour",
   "combat.prompt.flag_back": "previous colour",
   "combat.prompt.flag_auto": "automatic colour",
-  "combat.prompt.flag_changed": "Flag colour changed",
   "help.adjust.large.down": "Large step down",
   "help.adjust.large.up": "Large step up",
   "hint.enter_backslash": "Enter or Backslash",

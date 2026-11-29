@@ -183,3 +183,11 @@ Home/End on a slider with ends take it to its minimum / maximum (`NodeVtable.onE
 | Systems, panels | 11 areas, 0 uncovered | 10 map controls. |
 
 Operated: Ship Display (Enter: "Transports and armed ships", Backslash back: "Every moving things", /eval `shipDisplay` All), zoom in, the year display (Enter twice: "Year 14215", "Turn 1"; /eval `displayYear` restored), main bar Fleets (opened the Fleets screen). Screenshots of the main map and the Fleets map matched the lists (hover highlight on the focused sprite; the Fleets map draws no research bar, so none is offered).
+
+## Combat follow-ups (unread texts), 2026-11-29
+
+Staged on the dev game (port 8775): war with the Meklar by `/eval`, 8 of their ships built at the homeworld, the game's N.
+
+- Combat prompt, fleet information: the pane's empire panel is now read before the designs, as drawn (RacesMilitaryUI.paintAlienData / paintPlayerData): "Ships by Hull Size", the four sizes (with counts when the report has them), the report line ("No data. Need additional spies to infiltrate."), then Planetary Shields, Deflector Shields, Armor, Missile Base, Ground Troop Bonus. The lines come from the Races Military tab's own readers (`RacesMilitaryTab.sizes`, `defense`, now public). Compared with a screenshot of the enemy pane: same lines and values (blank Armor and Missile Base as drawn), then "8 Calculator, Hull Medium, Armor 18, ...".
+- Combat prompt, flag: the control now says the flag's colour as its value ("No flag"), and a change speaks the new colour by the game's name ("flag White", Shift+Enter back to "No flag").
+- Results page: the game's bottom line "Click or Escape to Continue..." (BasePanel.drawSkipText) is read after Exit, with a hotspot on the text; Escape continued the turn (the scouted-systems notice followed). Coverage on the results page: 1 area, 0 uncovered (10 controls). The screenshot also showed the game's "Advancing to Turn 2... Ship Combat" notice over the dimmed page.
