@@ -201,7 +201,6 @@ public final class SetupRaceScreen extends GameScreen {
             NodeVtable vt = ModBoxes.control(ui, shipSet, ControlTypes.SLIDER,
                     () -> label("SETUP_SHIP_SET_LABEL"),
                     () -> Hints.of()
-                            .add("hint.arrows", Loc.get("ui", "setup.next_previous"))
                             .add("hint.backslash", Loc.get("ui", "setup.previous"))
                             .add("hint.delete", Loc.get("ui", "setup.default"))
                             .lines());
@@ -285,35 +284,25 @@ public final class SetupRaceScreen extends GameScreen {
         field.dispatchEvent(new MouseEvent(field, id, System.currentTimeMillis(), 0, 1, 1, 0, false));
     }
 
-    // The empire colour: one control over the game's colour squares, Left and
-    // Right clicking the next or previous square.
+    // The empire colour: the game's colour squares (colorBox), each clicked
+    // on its own. A "Colour" group with one choice per square, named by its
+    // closest common colour, the current one selected; Enter clicks it.
     private void color(GraphBuilder b, final BasePanel ui, final IGameOptions opts) {
         final Rectangle[] boxes = Reflect.get(ui, COLOR_FIELD[0]);
         if (boxes == null || boxes.length == 0 || !ModBoxes.shown(boxes[0])) {
             return;
         }
         final int n = Math.min(boxes.length, opts.numColors());
-        NodeVtable vt = new NodeVtable();
-        vt.controlType = ControlTypes.SLIDER;
-        vt.announcements = Arrays.asList(
-                NodeAnnouncement.kinded(() -> label("SETUP_RACE_COLOR"), AnnouncementKinds.LABEL),
-                new NodeAnnouncement(() -> EmpireColors.name(opts.color(opts.selectedPlayerColor())), true,
-                        AnnouncementKinds.VALUE));
-        vt.onFocus = () -> ModBoxes.hover(ui, boxes[Math.max(0, Math.min(n - 1, opts.selectedPlayerColor()))]);
-        vt.onAdjust = (sign, large) -> {
-            int next = Math.max(0, Math.min(n - 1, opts.selectedPlayerColor() + sign));
-            ModBoxes.click(ui, boxes[next], 1, 0);
-        };
-        vt.stateText = () -> EmpireColors.name(opts.color(opts.selectedPlayerColor()));
-        vt.details = () -> Hints.of().add("hint.arrows", Loc.get("ui", "setup.next_previous")).lines();
-        // The selected square; every square is the picker's.
-        Hotspot h = new Hotspot(ui, () -> boxes[Math.max(0, Math.min(n - 1, opts.selectedPlayerColor()))]);
+        b.pushContext(label("SETUP_RACE_COLOR"));
         for (int i = 0; i < n; i++) {
-            final Rectangle square = boxes[i];
-            h = h.with(() -> square);
+            final int c = i;
+            NodeVtable vt = ModBoxes.button(ui, boxes[c], () -> EmpireColors.name(opts.color(c)), null);
+            vt.announcements = new ArrayList<NodeAnnouncement>(vt.announcements);
+            vt.announcements.add(new NodeAnnouncement(() -> opts.selectedPlayerColor() == c
+                    ? Loc.get("ui", "state.selected") : null, true, AnnouncementKinds.SELECTED));
+            b.addItem(ControlId.structural(CompositeKey.of("setup-race", "color", c)), vt);
         }
-        vt.hotspot = h;
-        b.addItem(ControlId.structural(CompositeKey.of("setup-race", "color")), vt);
+        b.popContext();
     }
 
     // ---- the buttons ----

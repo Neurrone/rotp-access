@@ -209,7 +209,6 @@ public final class GalaxySetupScreen extends GameScreen {
                 .value(value)
                 .hints(() -> Hints.of()
                         .add("hint.enter", Loc.get("ui", "hint.act.grid"))
-                        .add("hint.arrows", Loc.get("ui", "hint.act.spread_step"))
                         .add("hint.delete", Loc.get("ui", "hint.act.spread")).lines())
                 .details(() -> {
                     List<String> lines = new ArrayList<String>(

@@ -299,7 +299,6 @@ final class FleetsScreen extends MapHostScreen {
             dvt.hotspot = GameControls.spot(pane, () -> W.field(pane, "shipNameBox"),
                     () -> W.field(pane, "shipDesignBox"), () -> W.field(pane, "prevDesign"),
                     () -> W.field(pane, "nextDesign"));
-            W.hints(dvt, () -> Hints.of().add("hint.arrows", Loc.get("ui", "empire.design.cycle")).lines());
             b.addItem(W.id("fleets", "sa.design"), dvt);
             button(b, "sa.rally", pane, "rallyPointBox", () -> W.t("FLEETS_RELOCATE_LABEL"), this::title);
             button(b, "sa.spending", pane, "spendingBox", () -> W.t("FLEETS_SPENDING_LABEL"), this::title);

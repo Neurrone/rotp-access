@@ -115,8 +115,7 @@ final class ColonyPanes {
         W.wheel(vt, pane, () -> W.field(pane, field), false, after);
         vt.controlType = ControlTypes.BUTTON;
         return W.hints(vt, () -> Hints.of().add("hint.backslash", Loc.get("ui", "empire.flag.previous"))
-                .add("hint.delete", Loc.get("ui", "empire.flag.reset"))
-                .add("hint.arrows", Loc.get("ui", "empire.flag.cycle")).lines());
+                .add("hint.delete", Loc.get("ui", "empire.flag.reset")).lines());
     }
 
     // ---- EmpireColonyInfoPane: its data panes, read through their own methods ----
@@ -610,8 +609,7 @@ final class ColonyPanes {
                 () -> W.field(pane, "shipDesignBox"), () -> W.field(pane, "prevDesign"),
                 () -> W.field(pane, "nextDesign"));
         W.details(dvt, () -> Arrays.asList(W.clean(W.t("MAIN_HELP_2E"))));
-        W.hints(dvt, () -> Hints.of().add("hint.arrows", Loc.get("ui", "empire.design.cycle"))
-                .add("hint.backslash", Loc.get("ui", "hint.act.previous")).lines());
+        W.hints(dvt, () -> Hints.of().add("hint.backslash", Loc.get("ui", "hint.act.previous")).lines());
         b.addItem(W.id(prefix, "ship.design"), dvt);
 
         Supplier<String> limit = () -> {

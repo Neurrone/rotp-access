@@ -242,8 +242,7 @@ final class SystemsScreen extends MapHostScreen {
         W.wheel(vt, summary, () -> W.field(summary, "flagBox"), false, after);
         vt.controlType = ControlTypes.BUTTON;
         return W.hints(vt, () -> Hints.of().add("hint.backslash", Loc.get("ui", "empire.flag.previous"))
-                .add("hint.delete", Loc.get("ui", "empire.flag.reset"))
-                .add("hint.arrows", Loc.get("ui", "empire.flag.cycle")).lines());
+                .add("hint.delete", Loc.get("ui", "empire.flag.reset")).lines());
     }
 
     // SystemHistoryPane: the shown system's events, newest first, those up to its last report.

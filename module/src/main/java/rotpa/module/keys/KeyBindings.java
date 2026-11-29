@@ -74,7 +74,6 @@ public final class KeyBindings {
             {"hint.enter_backslash", "or", "click.left", false, false, "click.right", false, false},
             {"hint.ctrl_click", "or", "click.left", false, true, "click.right", false, true},
             {"hint.ctrl_shift_click", "or", "click.left", true, true, "click.right", true, true},
-            {"hint.arrows", "and", "nav.LEFT", false, false, "nav.RIGHT", false, false},
             {"hint.shift_arrows", "or", "adjust.large.down", false, false, "adjust.large.up", false, false},
     };
 

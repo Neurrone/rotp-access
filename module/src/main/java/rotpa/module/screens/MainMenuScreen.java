@@ -78,51 +78,56 @@ public final class MainMenuScreen extends GameScreen {
         }
     }
 
-    // The language flag (GameUI.languageBox): the game offers it only as a
-    // list shown on hover, picked by mouse. Here Left and Right pick the
-    // previous or next language through the game's own selectLanguage; the
-    // mod's own words follow (Locales.tick). Focus shows the game's list.
+    // The language flag (GameUI.languageBox): hovering it shows the game's
+    // list of languages (GameLanguagePane, one box a language), and a click
+    // on one picks it. Here: a "Language" group with one choice per
+    // language, the current one selected. Focus on a choice hovers the flag
+    // (the list opens) and then that language; Enter clicks it, as the mouse
+    // does. Leaving the group moves the hover off the list, which closes it.
     private static void language(GraphBuilder b, final BasePanel ui) {
         final java.awt.Rectangle box = rotpa.module.game.Reflect.get(ui, "languageBox");
         final rotp.util.LanguageManager lm = rotp.util.LanguageManager.current();
-        if (box == null || lm == null) {
-            return;
-        }
-        rotpa.core.graph.NodeVtable vt = new rotpa.core.graph.NodeVtable();
-        vt.controlType = rotpa.core.graph.ControlTypes.SLIDER;
-        Supplier<String> value = lm::selectedLanguageName;
-        vt.announcements = java.util.Arrays.asList(
-                rotpa.core.graph.NodeAnnouncement.kinded(() -> Loc.get("ui", "menu.language"),
-                        rotpa.core.graph.AnnouncementKinds.LABEL),
-                rotpa.core.graph.NodeAnnouncement.kinded(value, rotpa.core.graph.AnnouncementKinds.VALUE),
-                rotpa.core.graph.NodeAnnouncement.kinded(() -> String.join(". ", languageHints()), Hints.KIND));
-        vt.details = MainMenuScreen::languageHints;
-        vt.onFocus = () -> {
-            if (box.width > 0) {
-                rotpa.module.game.Mouse.hover(ui, rotpa.module.game.Mouse.center(box));
-            }
-        };
-        vt.onAdjust = (sign, large) -> {
-            int n = lm.languageNames().size();
-            int next = rotp.util.LanguageManager.selectedLanguage() + sign;
-            if (next < 0 || next >= n) {
-                return; // the edge: stateText re-reads the current one
-            }
-            rotpa.module.game.Reflect.call(ui, "selectLanguage", new Class<?>[] {int.class}, next);
-        };
-        vt.stateText = value;
-        rotpa.module.game.Hotspot spot = new rotpa.module.game.Hotspot(ui, () -> box);
-        // The list the game shows while the flag is hovered (GameLanguagePane.lang, one box a
-        // language, in the pane's own coordinates): Left and Right pick from it.
         final java.awt.Component pane = rotpa.module.game.Reflect.get(ui, "languagePanel");
         final java.awt.Rectangle[] langs = pane == null ? null : rotpa.module.game.Reflect.get(pane, "lang");
-        if (langs != null) {
-            for (final java.awt.Rectangle r : langs) {
-                spot = spot.with(() -> pane.isShowing() ? paneToPanel(pane, ui, r) : null);
-            }
+        if (box == null || box.width <= 0 || lm == null || langs == null) {
+            return;
         }
-        vt.hotspot = spot;
-        b.addItem(ControlId.structural(CompositeKey.of("main-menu", "language")), vt);
+        int n = Math.min(langs.length, lm.languageNames().size());
+        b.pushContext(Loc.get("ui", "menu.language"));
+        for (int i = 0; i < n; i++) {
+            final int lang = i;
+            final java.awt.Rectangle r = langs[i];
+            rotpa.core.graph.NodeVtable vt = new rotpa.core.graph.NodeVtable();
+            vt.controlType = rotpa.core.graph.ControlTypes.BUTTON;
+            vt.announcements = java.util.Arrays.asList(
+                    rotpa.core.graph.NodeAnnouncement.kinded(() -> lm.languageNames().get(lang),
+                            rotpa.core.graph.AnnouncementKinds.LABEL),
+                    new rotpa.core.graph.NodeAnnouncement(() -> rotp.util.LanguageManager.selectedLanguage() == lang
+                            ? Loc.get("ui", "state.selected") : null, true,
+                            rotpa.core.graph.AnnouncementKinds.SELECTED));
+            vt.searchText = () -> lm.languageNames().get(lang);
+            vt.onFocus = () -> {
+                rotpa.module.game.Mouse.hover(ui, rotpa.module.game.Mouse.center(box));
+                if (pane.isShowing()) {
+                    rotpa.module.game.Mouse.hover(pane, rotpa.module.game.Mouse.center(r));
+                }
+            };
+            vt.onClick = (button, mods) -> {
+                rotpa.module.game.Mouse.hover(ui, rotpa.module.game.Mouse.center(box));
+                if (!pane.isShowing()) {
+                    rotpa.contracts.ModLog.error("language: the game's list did not open on the flag", null);
+                    rotpa.module.Speech.say(Loc.get("ui", "state.unavailable"));
+                    return;
+                }
+                rotpa.module.game.Modifiers.around(mods,
+                        () -> rotpa.module.game.Mouse.click(pane, rotpa.module.game.Mouse.center(r), button, mods));
+            };
+            // Its line in the list while the list is open, and the flag that opens it.
+            vt.hotspot = new rotpa.module.game.Hotspot(ui,
+                    () -> pane.isShowing() ? paneToPanel(pane, ui, r) : box).with(() -> box);
+            b.addItem(ControlId.structural(CompositeKey.of("main-menu", "language", lang)), vt);
+        }
+        b.popContext();
     }
 
     // A rectangle of the language pane, in the menu panel's coordinates (the hotspot's owner).
@@ -131,9 +136,6 @@ public final class MainMenuScreen extends GameScreen {
         return javax.swing.SwingUtilities.convertRectangle(pane, new java.awt.Rectangle(r), panel);
     }
 
-    private static List<String> languageHints() {
-        return Hints.of().add("hint.arrows", Loc.get("ui", "menu.language_change")).lines();
-    }
 
     private static void add(GraphBuilder b, BasePanel ui, String field) {
         BaseText t = rotpa.module.game.Reflect.get(ui, field);
