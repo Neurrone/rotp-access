@@ -23,6 +23,10 @@ Examples:
 
 In lists, you can also just type the first letters of an item to jump to it, where the game does not use those letters itself.
 
+## Dropdowns
+
+A dropdown says its name and current choice, for example "Empire Color, dropdown, green, collapsed". `Enter` (or `Right`) opens it on the current choice; `Up` and `Down` move through the choices; `Enter` picks one, closes the list and comes back to the dropdown; `Escape` (or `Left`) closes it unchanged. Moving out of the open list closes it too. The main menu's language is one: while it is open, the game's language list is shown on screen.
+
 ## Mouse wheel
 
 Where the game uses the mouse wheel to step a value, such as a slider or a ship count, `Left` and `Right` do the same. `Shift+Left` and `Shift+Right` take larger steps, and on a slider `Home` and `End` go to its minimum and maximum.

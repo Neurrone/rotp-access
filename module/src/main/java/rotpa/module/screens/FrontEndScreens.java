@@ -11,8 +11,8 @@ public final class FrontEndScreens {
     private FrontEndScreens() {
     }
 
-    public static void register(ScreenManager screens) {
-        screens.register(new SetupRaceScreen());
+    public static void register(ScreenManager screens, rotpa.core.nav.GraphNavigator nav) {
+        screens.register(new SetupRaceScreen(nav));
         screens.register(new LoadGameScreen());
         screens.register(new SaveGameScreen());
         screens.register(new RestartEmpireScreen());
