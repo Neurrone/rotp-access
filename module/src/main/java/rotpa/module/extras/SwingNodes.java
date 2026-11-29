@@ -312,8 +312,17 @@ public final class SwingNodes {
 
     public void common(NodeVtable vt, Component c) {
         vt.hotspot = GameControls.spot(c);
-        if (vt.details == null) {
-            vt.details = tooltip(c);
+        if (vt.tooltip == null) {
+            // The Swing tooltip the game shows on hover is the control's tooltip
+            // (owner ruling: read after the readout), unless it is the name it went by.
+            final Supplier<List<String>> tip = tooltip(c);
+            final Supplier<String> name = vt.searchText;
+            vt.tooltip = () -> {
+                List<String> t = tip.get();
+                String n = name == null ? null : name.get();
+                return n != null && t.size() == 1 && t.get(0).trim().equals(n.trim())
+                        ? Collections.<String>emptyList() : t;
+            };
         }
         Runnable more = vt.onFocus;
         vt.onFocus = () -> {

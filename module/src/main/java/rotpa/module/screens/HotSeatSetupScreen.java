@@ -87,7 +87,8 @@ public final class HotSeatSetupScreen extends AccessScreen {
             for (int i = 0; i < humans.size() && i < names.size(); i++) {
                 final JCheckBox human = humans.get(i);
                 final JTextField name = names.get(i);
-                final String empire = empireLabel(human);
+                // The row's slot under the column heading the game draws over it ("Empire slot").
+                final String empire = GameText.t("HOTSEAT_EMPIRE") + " " + empireLabel(human);
                 b.pushContext(CompositeKey.of("slot", i), () -> empire);
                 b.addItem(ControlId.referenced(human, CompositeKey.of("hot-seat-setup", "human", i)), check(human));
                 b.addItem(ControlId.referenced(name, CompositeKey.of("hot-seat-setup", "name", i)), field(name));
