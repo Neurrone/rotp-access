@@ -30,6 +30,7 @@ public final class EmpireScreens {
         FleetsScreen fleets = new FleetsScreen(nav, map);
         MAP_SCREENS.add(fleets);
         screens.register(fleets);
+        screens.register(new MassTransportsScreen(fleets));
         screens.register(new PlanetsScreen());
         screens.register(new TransferReserveScreen());
     }

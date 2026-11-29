@@ -60,6 +60,14 @@ final class ColonyTable {
         return s == null ? new ArrayList<StarSystem>() : s;
     }
 
+    private static String attributeKey(SystemListingUI.Column c) {
+        String cls = c.getClass().getSimpleName();
+        if (cls.equals("SystemFlagColumn") || cls.endsWith("DataColumn") || cls.equals("SystemNameColumn")) {
+            return Reflect.get(c, "attributeKey");
+        }
+        return null;
+    }
+
     /** The column's header as the game draws it, or the mod's word for an icon header. */
     static String header(SystemListingUI.Column col) {
         String key = Reflect.get(col, "headerKey");
@@ -144,22 +152,22 @@ final class ColonyTable {
      */
     static void build(GraphBuilder b, Object prefix, String title, SystemListingUI ui, RowClick click,
             RowState state, Supplier<List<String>> rowHints, Function<StarSystem, List<GraphSheet.CellAt>> extraCells) {
-        build(b, prefix, title, ui, click, state, rowHints, extraCells, null);
+        build(b, prefix, title, ui, click, state, rowHints, null, extraCells, null);
     }
 
     /** As above; start is the row focus lands on when the table's stop is entered fresh (the anchor row). */
     static void build(GraphBuilder b, Object prefix, String title, SystemListingUI ui, RowClick click,
-            RowState state, Supplier<List<String>> rowHints, Function<StarSystem, List<GraphSheet.CellAt>> extraCells,
-            StarSystem start) {
+            RowState state, Supplier<List<String>> rowHints, String[] extraHeaders,
+            Function<StarSystem, List<GraphSheet.CellAt>> extraCells, StarSystem start) {
         List<SystemListingUI.Column> cols = columns(ui);
         List<SystemListingUI.Column> shown = new ArrayList<SystemListingUI.Column>();
         SystemListingUI.Column nameCol = null;
         for (SystemListingUI.Column c : cols) {
             String cls = c.getClass().getSimpleName();
-            if (cls.equals("RowNumColumn")) {
+            if (cls.equals("RowNumColumn") || cls.equals("SystemSetTransportsColumn")) {
                 continue; // the row's position says it
             }
-            if (nameCol == null && cls.equals("SystemNameColumn")) {
+            if (nameCol == null && (cls.equals("SystemNameColumn") || "NAME".equals(attributeKey(c)))) {
                 nameCol = c;
                 continue;
             }
@@ -169,9 +177,12 @@ final class ColonyTable {
             nameCol = shown.remove(0);
         }
         final SystemListingUI.Column primaryCol = nameCol;
-        String[] headers = new String[shown.size()];
+        String[] headers = new String[shown.size() + (extraHeaders == null ? 0 : extraHeaders.length)];
         for (int i = 0; i < shown.size(); i++) {
             headers[i] = header(shown.get(i));
+        }
+        for (int i = 0; extraHeaders != null && i < extraHeaders.length; i++) {
+            headers[shown.size() + i] = extraHeaders[i];
         }
         GraphSheet sheet = new GraphSheet(b, CompositeKey.of(prefix, "table"));
         sheet.region(title, headers);
@@ -233,6 +244,7 @@ final class ColonyTable {
             }
             if (extraCells != null) {
                 for (GraphSheet.CellAt extra : extraCells.apply(sys)) {
+                    extra.vtable.column = shown.size() + extra.col;
                     cells.add(new GraphSheet.CellAt(shown.size() + extra.col, extra.vtable));
                 }
             }

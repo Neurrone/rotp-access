@@ -194,7 +194,7 @@ final class FleetsScreen extends MapHostScreen {
     // ---- the panels ----
 
     @Override
-    void buildPanels(GraphBuilder b) {
+    public void buildPanels(GraphBuilder b) {
         FleetUI ui = ui();
         Container data = Reflect.get(ui, "dataPanel");
         Component sysQuery = showing(data, "SystemQuery");
@@ -391,7 +391,7 @@ final class FleetsScreen extends MapHostScreen {
                 StarSystem t = ui().targetSystem;
                 return Loc.get("ui", "empire.fleets.target", "name", t == null ? Loc.get("ui", "empire.none")
                         : MapText.system(t));
-            }, head.getParent(), () -> null));
+            }, head.getParent()));
         }
         Component foot = deployFoot != null ? deployFoot : rallyFoot != null ? rallyFoot : transFoot;
         if (foot != null) {

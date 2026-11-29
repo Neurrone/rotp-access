@@ -128,7 +128,7 @@ final class PlanetsScreen extends GameScreen {
         b.beginStop("planets.table");
         SystemListingUI listing = listing();
         ColonyTable.build(b, "planets", W.t(TAB_LABELS[modeIndex()]), listing, this::rowClick, this::rowState,
-                () -> rowHints(), null, anchor());
+                () -> rowHints(), null, null, anchor());
 
         b.beginStop("planets.colony");
         fields(b, listing);
