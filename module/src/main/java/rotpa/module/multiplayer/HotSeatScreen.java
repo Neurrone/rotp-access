@@ -44,7 +44,6 @@ import rotpa.core.text.TextField;
 import rotpa.module.Speech;
 import rotpa.module.extras.SwingNodes;
 import rotpa.module.game.GameControls;
-import rotpa.module.game.Hints;
 import rotpa.module.game.Hotspot;
 
 /**
@@ -166,7 +165,8 @@ public final class HotSeatScreen extends AccessScreen {
                 vt.announcements.add(new NodeAnnouncement(() -> button.isEnabled() ? null
                         : Loc.get("ui", "state.unavailable"), true, AnnouncementKinds.ENABLED));
                 vt.onActivate = () -> SwingNodes.press(button);
-                vt.details = () -> button.getToolTipText() == null ? new ArrayList<String>()
+                // Its Swing tooltip ("Save this pending choice as ...") is what the game shows on hover.
+                vt.tooltip = () -> button.getToolTipText() == null ? new ArrayList<String>()
                         : HtmlLines.lines(button.getToolTipText());
             } else {
                 vt = GameControls.text(() -> text(c));
@@ -438,7 +438,6 @@ public final class HotSeatScreen extends AccessScreen {
         NodeVtable vt = SwingNodes.base(ControlTypes.DROPDOWN, value);
         vt.announcements.add(new NodeAnnouncement(() -> Loc.get("ui", "hotseat.choice.position",
                 "index", box.getSelectedIndex() + 1, "count", box.getItemCount()), true, AnnouncementKinds.VALUE));
-        vt.announcements.add(NodeAnnouncement.kinded(() -> Loc.get("ui", "hotseat.choice.hint"), Hints.KIND));
         vt.onAdjust = (sign, large) -> {
             int n = box.getItemCount();
             int i = Math.max(0, Math.min(n - 1, box.getSelectedIndex() + sign));
@@ -560,7 +559,6 @@ public final class HotSeatScreen extends AccessScreen {
             }
         };
         vt.onActivate = vt.onFocus;
-        vt.details = () -> Arrays.asList(Loc.get("ui", "hotseat.pin.hint"));
         vt.hotspot = GameControls.spot(field);
         b.addItem(SwingNodes.id(field), vt);
     }
@@ -568,14 +566,8 @@ public final class HotSeatScreen extends AccessScreen {
     // The hand-off's Continue: the game takes a fresh Enter press, which the mod leaves to it.
     private void handoffButton(GraphBuilder b, AbstractButton button) {
         NodeVtable vt = SwingNodes.base(ControlTypes.BUTTON, () -> SwingNodes.name(button));
-        vt.announcements.add(NodeAnnouncement.kinded(() -> String.join(". ", handoffHints()), Hints.KIND));
-        vt.details = HotSeatScreen::handoffHints;
         swing.common(vt, button);
         b.addItem(SwingNodes.id(button), vt);
-    }
-
-    private static List<String> handoffHints() {
-        return Arrays.asList(Loc.get("ui", "hotseat.handoff.hint"));
     }
 
     // A standing-order question (PlayByEmailFinishPanel): a row of option

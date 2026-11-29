@@ -4,7 +4,6 @@ import java.awt.event.InputEvent;
 import java.awt.event.KeyEvent;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
@@ -126,14 +125,14 @@ final class CombatPromptScreen extends AccessScreen {
         Empire attacker = m.results().attacker();
         boolean harmless = attacker != null && attacker.isPlayer();
         button(b, "enter", () -> GameText.t("SHIP_COMBAT_ENTER_BATTLE"), KeyEvent.VK_E, harmless, null, true,
-                sprite(o, "battleButton"));
+                "battleButton");
         button(b, "auto", () -> GameText.t("SHIP_COMBAT_AUTO_RESOLVE"), KeyEvent.VK_A, harmless, null, true,
-                sprite(o, "resolveButton"));
+                "resolveButton");
         button(b, "smart", () -> GameText.t("SHIP_COMBAT_SMART_RESOLVE"), KeyEvent.VK_S, harmless,
-                this::smartComments, true, sprite(o, "smartResolveButton"));
+                this::smartComments, true, "smartResolveButton");
         if (m.playerCanRetreat()) {
             button(b, "retreat", () -> GameText.t("SHIP_COMBAT_RETREAT_ALL"), KeyEvent.VK_R, false, null, true,
-                    sprite(o, "retreatButton"));
+                    "retreatButton");
         }
         info(b, o);
         boolean scouted = Battle.player().sv.isScouted(m.system().id);
@@ -143,7 +142,7 @@ final class CombatPromptScreen extends AccessScreen {
             war(b, m, sprite(o, "warButton"));
         }
         if (scouted) {
-            flag(b, m, sprite(o, "flagButton"));
+            flag(b, m, o);
         }
     }
 
@@ -157,6 +156,19 @@ final class CombatPromptScreen extends AccessScreen {
         });
     }
 
+    // Focus rests the mouse on the sprite, as the game's hover: its highlight
+    // and any hover box it draws (Smart-Resolve's comments, the flag's treaty box).
+    private static Runnable hover(MapOverlayShipCombatPrompt o, String field) {
+        return () -> {
+            rotp.ui.sprites.MapSprite s = Reflect.get(o, field);
+            RotPUI ui = RotPUI.instance();
+            if (s != null && s.getBox() != null && ui.selectedPanel() instanceof MainUI) {
+                rotpa.module.game.Mouse.hover(((MainUI) ui.selectedPanel()).map(),
+                        rotpa.module.game.Mouse.center(new java.awt.Rectangle(s.getBox())));
+            }
+        };
+    }
+
     private void war(GraphBuilder b, final ShipCombatManager m, rotpa.module.game.Hotspot spot) {
         NodeVtable vt = new NodeVtable();
         vt.controlType = ControlTypes.BUTTON;
@@ -167,6 +179,9 @@ final class CombatPromptScreen extends AccessScreen {
                 NodeAnnouncement.kinded(() -> canStartWar(m) ? null : Loc.get("ui", "state.unavailable"),
                         AnnouncementKinds.ENABLED));
         vt.hotspot = spot;
+        vt.onFocus = hover(overlay(), "warButton");
+        // The rest of the box the hovered flag draws (StartWarBattleSprite.draw); its first line is the treaty.
+        vt.tooltip = () -> warBox(m);
         vt.stateText = treaty;
         vt.onActivate = () -> {
             if (!canStartWar(m)) {
@@ -176,6 +191,47 @@ final class CombatPromptScreen extends AccessScreen {
             press(KeyEvent.VK_W, 0, false);
         };
         b.addItem(ControlId.structural(CompositeKey.of("combat-prompt", "war")), vt);
+    }
+
+    // StartWarBattleSprite's hover box when not at war: trade treaty, current
+    // trade, the two power ratios (with the report's age), and the click line
+    // when war may be declared. At war it shows only the treaty status.
+    private static List<String> warBox(ShipCombatManager m) {
+        List<String> out = new ArrayList<String>();
+        Empire pl = Battle.player();
+        Empire alien = m.results().aiEmpire();
+        if (alien == null) {
+            return out;
+        }
+        rotp.model.empires.EmpireView view = pl.viewForEmpire(alien);
+        if (view.embassy().anyWar()) {
+            return out;
+        }
+        out.add(mil("RACES_DIPLOMACY_TRADE_TREATY", GameText.t("RACES_DIPLOMACY_TRADE_AMT",
+                String.valueOf(view.trade().level()))));
+        out.add(mil("RACES_DIPLOMACY_CURRENT_TRADE", GameText.t("RACES_DIPLOMACY_TRADE_AMT",
+                String.valueOf((int) view.trade().profit()))));
+        int age = alien.status().age(pl);
+        int turns = rotp.model.game.GameSession.instance().galaxy().numberTurns();
+        out.add(mil("RACES_DIPLOMACY_FLEETS_POWER_RATIO", ratio(pl, alien, rotp.model.empires.EmpireStatus.FLEET, age, turns)));
+        out.add(mil("RACES_DIPLOMACY_EMPIRES_POWER_RATIO", ratio(pl, alien, rotp.model.empires.EmpireStatus.POWER, age, turns)));
+        if (RotPUI.instance().options().canStartWar(pl, alien)) {
+            out.add(GameText.t("SHIP_COMBAT_START_WAR"));
+        }
+        return out;
+    }
+
+    private static String ratio(Empire pl, Empire alien, int cat, int age, int turns) {
+        if (age > turns) {
+            return "?" + GameText.t("RACES_DIPLOMACY_AGE", "-");
+        }
+        float alienPower = alien.status().ageViewValue(pl, cat, age + 1);
+        float playerPower = pl.status().ageViewValue(pl, cat, 1);
+        String s = rotp.util.Base.df1.format(playerPower / alienPower);
+        if (age > 1) {
+            s += GameText.t("RACES_DIPLOMACY_AGE", String.valueOf(-(age - 1)));
+        }
+        return s;
     }
 
     private static boolean canStartWar(ShipCombatManager m) {
@@ -193,8 +249,9 @@ final class CombatPromptScreen extends AccessScreen {
         out.add(title());
         out.add(prompt());
         out.add(RotPUI.instance().displayYearOrTurn().replaceAll("\\s+", " ").trim());
-        Map<String, Integer> mine = new LinkedHashMap<String, Integer>();
-        Map<String, Integer> theirs = new LinkedHashMap<String, Integer>();
+        // HashMap, as paintOverMap: its order is the order the lines are drawn in.
+        Map<String, Integer> mine = new java.util.HashMap<String, Integer>();
+        Map<String, Integer> theirs = new java.util.HashMap<String, Integer>();
         for (CombatStack st : m.activeStacks()) {
             Map<String, Integer> side = st.empire() == pl ? mine : theirs;
             if (st.isShip()) {
@@ -289,14 +346,11 @@ final class CombatPromptScreen extends AccessScreen {
 
     // A choice: the game's hotkey sent to the overlay with the modifiers held.
     private void button(GraphBuilder b, String id, Supplier<String> label, final int code, boolean harmless,
-            final Supplier<List<String>> comments, final boolean answers, rotpa.module.game.Hotspot spot) {
+            final Supplier<List<String>> comments, final boolean answers, String field) {
         NodeVtable vt = new NodeVtable();
         vt.controlType = ControlTypes.BUTTON;
         final Supplier<List<String>> lines = () -> {
             List<String> out = new ArrayList<String>();
-            if (comments != null) {
-                out.addAll(comments.get());
-            }
             if (harmless) {
                 out.addAll(Hints.of().add("hint.shift_enter", Loc.get("ui", "combat.hint.spare_harmless"))
                         .add("hint.ctrl_enter", Loc.get("ui", "combat.hint.target_harmless")).lines());
@@ -306,7 +360,11 @@ final class CombatPromptScreen extends AccessScreen {
         vt.announcements = Arrays.asList(NodeAnnouncement.kinded(label, AnnouncementKinds.LABEL),
                 NodeAnnouncement.kinded(() -> String.join(". ", lines.get()), Hints.KIND));
         vt.details = lines;
-        vt.hotspot = spot;
+        // The box the hovered button draws (Smart-Resolve's retreat comments) is its tooltip.
+        vt.tooltip = comments;
+        MapOverlayShipCombatPrompt o = overlay();
+        vt.hotspot = sprite(o, field);
+        vt.onFocus = hover(o, field);
         vt.onClick = (button, mods) -> {
             if (button != 1) {
                 return;
@@ -386,6 +444,9 @@ final class CombatPromptScreen extends AccessScreen {
             }
             out.addAll(rotpa.module.diplo.RacesMilitaryTab.defense(shown));
         }
+        // The design table's heading (drawShipDesignTitle), drawn for every pane.
+        out.add(String.join(", ", GameText.t("RACES_MILITARY_TACTICAL"), GameText.t("RACES_MILITARY_WEAPONS"),
+                GameText.t("RACES_MILITARY_SPECIALS")));
         for (CombatStack st : m.activeStacks()) {
             boolean theirs = st.empire() != pl;
             if ((show == 1) != theirs || !(st.isShip() || (show == 1 && st.isMonster()))) {
@@ -454,32 +515,42 @@ final class CombatPromptScreen extends AccessScreen {
         return Loc.get("ui", "combat.labelled", "label", GameText.t(key), "value", value);
     }
 
-    // F / Shift+F / Home / Alt+Home: the system's flag colour, as on the prompt's flag.
-    private void flag(GraphBuilder b, final ShipCombatManager m, rotpa.module.game.Hotspot spot) {
+    // The system's flag (SystemFlagSprite), clicked as the mouse does: left the
+    // next colour, right the previous one (a three-button mouse; else none),
+    // middle none. Ctrl+Enter is the prompt's Home key: the automatic colour.
+    private void flag(GraphBuilder b, final ShipCombatManager m, MapOverlayShipCombatPrompt o) {
         NodeVtable vt = new NodeVtable();
         vt.controlType = ControlTypes.BUTTON;
         Supplier<List<String>> hints = () -> Hints.of()
-                .add("hint.shift_enter", Loc.get("ui", "combat.prompt.flag_back"))
+                .add("hint.backslash", Loc.get("ui", "empire.flag.previous"))
+                .add("hint.delete", Loc.get("ui", "empire.flag.reset"))
                 .add("hint.ctrl_enter", Loc.get("ui", "combat.prompt.flag_auto")).lines();
         vt.announcements = Arrays.asList(
                 NodeAnnouncement.kinded(() -> Loc.get("ui", "combat.prompt.flag"), AnnouncementKinds.LABEL),
+                NodeAnnouncement.kinded(() -> flagText(m.system()), AnnouncementKinds.VALUE),
                 NodeAnnouncement.kinded(() -> String.join(". ", hints.get()), Hints.KIND));
         vt.details = hints;
-        vt.hotspot = spot;
+        vt.hotspot = sprite(o, "flagButton");
+        vt.onFocus = hover(o, "flagButton");
         vt.onClick = (button, mods) -> {
-            MapOverlayShipCombatPrompt o = overlay();
-            if (o == null) {
+            MapOverlayShipCombatPrompt now = overlay();
+            if (now == null) {
                 return;
             }
-            boolean ctrl = (mods & InputEvent.CTRL_DOWN_MASK) != 0;
-            int code = ctrl ? KeyEvent.VK_HOME : KeyEvent.VK_F;
-            int pass = ctrl ? 0 : mods & InputEvent.SHIFT_DOWN_MASK;
-            o.handleKeyPress(new KeyEvent(RotPUI.instance(), KeyEvent.KEY_PRESSED, System.currentTimeMillis(), pass,
-                    code, KeyEvent.CHAR_UNDEFINED));
+            if (button == 1 && (mods & InputEvent.CTRL_DOWN_MASK) != 0) {
+                now.handleKeyPress(new KeyEvent(RotPUI.instance(), KeyEvent.KEY_PRESSED, System.currentTimeMillis(),
+                        0, KeyEvent.VK_HOME, KeyEvent.CHAR_UNDEFINED));
+            } else {
+                rotp.ui.sprites.MapSprite s = Reflect.get(now, "flagButton");
+                RotPUI ui = RotPUI.instance();
+                if (s == null || !(ui.selectedPanel() instanceof MainUI)) {
+                    return;
+                }
+                rotpa.module.game.Mouse.click(((MainUI) ui.selectedPanel()).map(),
+                        rotpa.module.game.Mouse.center(new java.awt.Rectangle(s.getBox())), button, 0);
+            }
             Speech.say(flagText(m.system()));
         };
-        vt.announcements = new ArrayList<NodeAnnouncement>(vt.announcements);
-        vt.announcements.add(1, NodeAnnouncement.kinded(() -> flagText(m.system()), AnnouncementKinds.VALUE));
         b.addItem(ControlId.structural(CompositeKey.of("combat-prompt", "flag")), vt);
     }
 }

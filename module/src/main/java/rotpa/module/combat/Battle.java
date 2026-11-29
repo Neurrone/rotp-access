@@ -224,7 +224,21 @@ final class Battle {
         return pl == null || st.design() == null ? null : pl.shipViewFor(st.design());
     }
 
-    /** A stack's readout: name, count, hit points, shield, then its states. */
+    /** Whether the game draws each stack's figures in its square: Combat Stats on, or Shift held. */
+    static boolean stats() {
+        ShipBattleUI ui = ui();
+        return ui != null && ui.showTacticalInfo();
+    }
+
+    /**
+     * A stack's readout: what the game draws in its square. Always its name
+     * and count (CombatStackShip/Colony/Missile.drawStack); with Combat Stats
+     * on, also the figures drawn over it: hit points and, for a ship, the
+     * shield, attack, beam and missile defence circles (blank, "unknown", until
+     * scanned); for a planet its shield, population and factories. Then
+     * stasis, and for the player's acting stack (owner ruling) its moves and
+     * the weapons it has left.
+     */
     static String describe(ShipCombatManager mgr, CombatStack st) {
         List<String> parts = new ArrayList<String>();
         boolean acting = st == mgr.currentStack() && !finished(mgr);
@@ -239,19 +253,43 @@ final class Battle {
             }
             return String.join(", ", parts);
         }
-        if (count(st) != null) {
-            parts.add(count(st));
-        }
+        boolean stats = stats();
         if (st.isColony()) {
             CombatStackColony c = (CombatStackColony) st;
-            parts.add(labelled("SHIP_COMBAT_COLONY_POPULATION",
-                    String.valueOf((int) Math.ceil(c.colony.population()))));
-            parts.add(labelled("SHIP_COMBAT_COLONY_FACTORIES",
-                    String.valueOf((int) Math.ceil(c.colony.industry().factories()))));
+            if (st.num > 0) {
+                parts.add(count(st));
+            }
+            if (stats) {
+                if (st.num > 0) {
+                    parts.add(hits(st));
+                }
+                parts.add(shield(st));
+                parts.add(labelled("SHIP_COMBAT_COLONY_POPULATION",
+                        String.valueOf(c.colony == null ? 0 : (int) Math.ceil(c.colony.population()))));
+                parts.add(labelled("SHIP_COMBAT_COLONY_FACTORIES",
+                        String.valueOf(c.colony == null ? 0 : (int) Math.ceil(c.colony.industry().factories()))));
+            }
+        } else if (st.isMonster()) {
+            if (stats) {
+                if (st.num > 1) {
+                    parts.add(Loc.plural("ui", "combat.ships", st.num));
+                }
+                parts.add(hits(st));
+            }
         } else {
-            parts.add(hits(st));
+            parts.add(count(st));
+            ShipView view = view(st);
+            if (stats && view != null) {
+                parts.add(hits(st));
+                parts.add(shield(st));
+                parts.add(labelled("SHIP_COMBAT_SCAN_ATTACK_LEVEL", known(view.attackLevelKnown(), up(st.attackLevel()))));
+                parts.add(labelled("SHIP_COMBAT_SCAN_BEAM_DEF", known(view.beamDefenseKnown(), up(st.beamDefense()))));
+                parts.add(labelled("SHIP_COMBAT_SCAN_MISSILE_DEF",
+                        known(view.missileDefenseKnown(), up(st.missileDefense()))));
+            } else if (stats) {
+                parts.add(hits(st));
+            }
         }
-        parts.add(shield(st));
         if (st.inStasis) {
             parts.add(GameText.t("SHIP_COMBAT_STASIS"));
         }
@@ -267,37 +305,135 @@ final class Battle {
         return String.join(", ", parts);
     }
 
-    /** The scan lines of a stack's overlay (the control buffer of a cell): each label with its value. */
-    static List<String> scan(CombatStack st) {
+    // The grid's circles round up (CombatStackShip.drawStack: Math.ceil).
+    private static float up(float v) {
+        return (float) Math.ceil(v);
+    }
+
+    /**
+     * The box the game draws beside the hovered stack on the player's turn
+     * (ShipBattleUI.drawShipButtonOverlay / drawColonyButtonOverlay), line by
+     * line: its title, the action prompt and buttons ("1 - Turn done"; a
+     * greyed one says why, as its hover does), then the scan: each label with
+     * its value in the game's order, weapons, devices. Empty when the game
+     * draws no box there.
+     */
+    static List<String> overlay(ShipBattleUI ui, ShipCombatManager mgr, int x, int y) {
         List<String> out = new ArrayList<String>();
-        if (st.isMissile()) {
+        if (!playerTurn(ui, mgr)) {
             return out;
         }
-        out.add(hits(st));
-        out.add(shield(st));
-        if (st.isColony()) {
-            out.add(labelled("SHIP_COMBAT_COLONY_BASES", String.valueOf(st.num)));
-            out.add(labelled("SHIP_COMBAT_COLONY_BASE_ATTACK", String.valueOf((int) st.attackLevel())));
+        CombatStack target = occupant(mgr, x, y);
+        CombatStack cur = mgr.currentStack();
+        if (target == null) {
             return out;
         }
-        ShipView view = view(st);
+        List<String> buttons = buttons(cur, target);
+        if (target.isColony()) {
+            CombatStackColony c = (CombatStackColony) target;
+            boolean friendly = target.empire().isPlayer();
+            out.add(GameText.t(target.empire() == cur.empire() ? "SHIP_COMBAT_ALLY_COLONY" : "SHIP_COMBAT_ENEMY_COLONY"));
+            if (!buttons.isEmpty()) {
+                out.add(GameText.t(friendly ? "SHIP_COMBAT_SELECT_ACTION" : "SHIP_COMBAT_SELECT_WEAPON"));
+                out.addAll(buttons);
+            }
+            out.add(GameText.t(friendly ? "SHIP_COMBAT_COLONY_LABEL" : "SHIP_COMBAT_COLONY_SCAN_LABEL"));
+            out.add(labelled("SHIP_COMBAT_COLONY_SHIELD", ui.shortFmt((int) target.shieldLevel())));
+            out.add(labelled("SHIP_COMBAT_COLONY_BASES", String.valueOf(target.num)));
+            out.add(labelled("SHIP_COMBAT_COLONY_POPULATION",
+                    String.valueOf(c.colony == null ? 0 : (int) Math.ceil(c.colony.population()))));
+            out.add(labelled("SHIP_COMBAT_COLONY_BASE_HITS", String.valueOf((int) target.maxStackHits())));
+            out.add(labelled("SHIP_COMBAT_COLONY_FACTORIES",
+                    String.valueOf(c.colony == null ? 0 : (int) Math.ceil(c.colony.industry().factories()))));
+            out.add(labelled("SHIP_COMBAT_COLONY_BASE_ATTACK", String.valueOf((int) target.attackLevel())));
+            // One label, its values listed beside it, as drawn.
+            List<String> weapons = new ArrayList<String>();
+            for (int i = 0; i < target.numWeapons(); i++) {
+                weapons.add(target.wpnName(i));
+            }
+            if (!weapons.isEmpty()) {
+                out.add(labelled("SHIP_COMBAT_SCAN_WEAPONS", String.join(", ", weapons)));
+            }
+            List<String> devices = new ArrayList<String>();
+            devices.add(target.empire().shipLab().specialBattleScanner().name());
+            if (target.empire().tech().subspaceInterdiction()) {
+                devices.add(target.empire().tech().topSubspaceInterdictorTech().name());
+            }
+            out.add(labelled("SHIP_COMBAT_SCAN_DEVICES", String.join(", ", devices)));
+            return out;
+        }
+        boolean friendly = cur.empire() == target.empire();
+        out.add(GameText.t(target == cur ? "SHIP_COMBAT_CURRENT_TARGET"
+                : friendly ? "SHIP_COMBAT_ALLY_TARGET" : "SHIP_COMBAT_ENEMY_TARGET"));
+        if (!buttons.isEmpty()) {
+            out.add(GameText.t(friendly ? "SHIP_COMBAT_SELECT_ACTION"
+                    : buttons.size() == 1 ? "SHIP_COMBAT_FIRE_WEAPON" : "SHIP_COMBAT_SELECT_WEAPON"));
+            out.addAll(buttons);
+        }
+        ShipView view = target.design() == null ? null : player().shipViewFor(target.design());
         if (view == null) {
             return out;
         }
-        out.add(labelled("SHIP_COMBAT_SCAN_ATTACK_LEVEL", known(view.attackLevelKnown(), st.attackLevel())));
-        out.add(labelled("SHIP_COMBAT_SCAN_MISSILE_DEF", known(view.missileDefenseKnown(), st.missileDefense())));
-        out.add(labelled("SHIP_COMBAT_SCAN_BEAM_DEF", known(view.beamDefenseKnown(), st.beamDefense())));
-        out.add(labelled("SHIP_COMBAT_SCAN_SPEED", known(view.combatSpeedKnown(), st.maxMove())));
-        out.add(labelled("SHIP_COMBAT_SCAN_INITIATIVE", known(view.attackLevelKnown(), st.initiative())));
-        out.add(labelled("SHIP_COMBAT_SCAN_MANEUVRABILITY", known(view.maneuverKnown(), st.maneuverability())));
+        out.add(GameText.t(friendly ? "SHIP_COMBAT_INFO_LABEL" : "SHIP_COMBAT_SCAN_LABEL"));
+        out.add(hits(target));
+        out.add(shield(target));
+        out.add(labelled("SHIP_COMBAT_SCAN_MISSILE_DEF", known(view.missileDefenseKnown(), target.missileDefense())));
+        out.add(labelled("SHIP_COMBAT_SCAN_ATTACK_LEVEL", known(view.attackLevelKnown(), target.attackLevel())));
+        out.add(labelled("SHIP_COMBAT_SCAN_BEAM_DEF", known(view.beamDefenseKnown(), target.beamDefense())));
+        out.add(labelled("SHIP_COMBAT_SCAN_SPEED", known(view.combatSpeedKnown(), target.maxMove())));
+        out.add(labelled("SHIP_COMBAT_SCAN_INITIATIVE", known(view.attackLevelKnown(), target.initiative())));
+        out.add(labelled("SHIP_COMBAT_SCAN_MANEUVRABILITY", known(view.maneuverKnown(), target.maneuverability())));
+        // One label, its values listed beside it, as drawn.
+        List<String> weapons = new ArrayList<String>();
         for (int i = 0; i < rotp.model.ships.ShipDesign.maxWeapons(); i++) {
             if (view.wpnCount(i) > 0 && view.weapon(i) != null) {
-                out.add(labelled("SHIP_COMBAT_SCAN_WEAPONS", GameText.t("SHIP_COMBAT_SCAN_WEAPON_CNT",
-                        String.valueOf(view.wpnCount(i)), view.weapon(i).name())));
+                weapons.add(GameText.t("SHIP_COMBAT_SCAN_WEAPON_CNT", String.valueOf(view.wpnCount(i)),
+                        view.weapon(i).name()));
             }
         }
-        for (rotp.model.ships.ShipSpecial s : view.specials()) {
-            out.add(labelled("SHIP_COMBAT_SCAN_DEVICES", s.name()));
+        if (!weapons.isEmpty()) {
+            out.add(labelled("SHIP_COMBAT_SCAN_WEAPONS", String.join(", ", weapons)));
+        }
+        List<String> devices = new ArrayList<String>();
+        for (rotp.model.ships.ShipSpecial sp : view.specials()) {
+            devices.add(sp.name());
+        }
+        if (!devices.isEmpty()) {
+            out.add(labelled("SHIP_COMBAT_SCAN_DEVICES", String.join(", ", devices)));
+        }
+        return out;
+    }
+
+    // The action buttons the box draws for the target (ShipBattleUI.paintStackActions), in its
+    // order and numbering: "1 - Turn done"; a greyed button adds what its hover says.
+    private static List<String> buttons(CombatStack cur, CombatStack target) {
+        List<String> labels = new ArrayList<String>();
+        List<String> blocks = new ArrayList<String>();
+        if (target == cur) {
+            labels.add(GameText.t("SHIP_COMBAT_ACTION_TURN_DONE"));
+            blocks.add(null);
+            if (target.canRetreat()) {
+                labels.add(GameText.t("SHIP_COMBAT_ACTION_RETREAT"));
+                blocks.add(null);
+            }
+        } else if (!target.inStasis && (target.isMonster() || target.empire() != cur.empire())) {
+            if (cur.numWeapons() > 0 && !cur.isColony()) {
+                labels.add(GameText.t(cur.canFireWeaponAtTarget(target) ? "SHIP_COMBAT_ACTION_FIRE_ALL"
+                        : "SHIP_COMBAT_ACTION_TURN_DONE"));
+                blocks.add(null);
+            }
+            for (int i = 0; i < cur.numWeapons(); i++) {
+                labels.add(cur.weapon(i).isSpecial() ? cur.wpnName(i) : weaponLabel(cur, i));
+                blocks.add(weaponBlock(cur, i, target));
+            }
+        }
+        List<String> out = new ArrayList<String>();
+        for (int i = 0; i < labels.size(); i++) {
+            String line = GameText.t("SHIP_COMBAT_ACTION_FMT", String.valueOf(i + 1), labels.get(i));
+            if (blocks.get(i) != null) {
+                line = Loc.get("ui", "combat.button_blocked", "button", line, "reason", blocks.get(i));
+            }
+            out.add(line);
         }
         return out;
     }
@@ -310,7 +446,6 @@ final class Battle {
         return Loc.get("ui", "combat.labelled", "label", GameText.t(gameKey), "value", value);
     }
 
-    /** "column 3, row 2", counted from 1 at the top left as the grid is drawn. */
     /**
      * A square as coordinates "(x, y)": x from 0 at the left, y from 0 at the
      * bottom (the game counts rows from the top).

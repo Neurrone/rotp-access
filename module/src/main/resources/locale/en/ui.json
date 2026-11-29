@@ -839,6 +839,7 @@
   "combat.option.move.one": "move here, 1 square",
   "combat.option.fire": "can fire {weapons}",
   "combat.option.no_fire": "no weapon can fire",
+  "combat.button_blocked": "{button}, {reason}",
   "combat.actions_of": "Actions of {name}",
   "combat.target.move": "Select square to move to",
   "combat.target.teleport": "Select square to teleport to",
@@ -881,6 +882,7 @@
   "combat.scan.item": "{stack}, {index} of {count}, {offset}",
   "combat.scan.scope": "{category}: {item}",
   "combat.hint.spare_harmless": "don't target harmless colonies",
+  "combat.hint.quiet_fire": "fire without the animation",
   "combat.hint.target_harmless": "target harmless colonies",
   "combat.result.victor": "{name}, {victorious}",
   "combat.result.ships": "{name}: {from} to {to}",
@@ -895,7 +897,6 @@
   "combat.prompt.info_off": "off",
   "combat.prompt.design": "{count} {name}",
   "combat.prompt.flag": "Flag colour",
-  "combat.prompt.flag_back": "previous colour",
   "combat.prompt.flag_auto": "automatic colour",
   "help.adjust.large.down": "Large step down",
   "help.adjust.large.up": "Large step up",
@@ -1047,8 +1048,5 @@
   "governor.title": "Governor options",
   "hotseat.pin.count": "{count} characters",
   "hotseat.pin.count.one": "1 character",
-  "hotseat.pin.hint": "Type the PIN; it is never read aloud. Enter continues, Tab moves to the next field",
-  "hotseat.handoff.hint": "Enter: continue, once the named player has the computer",
-  "hotseat.choice.position": "choice {index} of {count}",
-  "hotseat.choice.hint": "Left and Right arrows: change"
+  "hotseat.choice.position": "choice {index} of {count}"
 }
