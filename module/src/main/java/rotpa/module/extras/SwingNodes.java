@@ -60,21 +60,21 @@ import rotpa.module.game.TextEdit;
  * control (the game's description line and guide popup follow it), and its
  * tooltip is the control's review-buffer text.
  */
-final class SwingNodes {
+public final class SwingNodes {
     /** A component a screen reads its own way: true when it declared it (its children are not walked). */
-    interface Custom {
+    public interface Custom {
         boolean build(Component c, GraphBuilder b);
     }
 
     private final GraphNavigator nav;
     private Component hovered;
 
-    SwingNodes(GraphNavigator nav) {
+    public SwingNodes(GraphNavigator nav) {
         this.nav = nav;
     }
 
     /** Declares root's controls in the order the game adds them; isStop says which containers start a Tab stop. */
-    void walk(Container root, GraphBuilder b, Custom custom, Predicate<Container> isStop) {
+    public void walk(Container root, GraphBuilder b, Custom custom, Predicate<Container> isStop) {
         walk(root, b, custom, isStop, false);
     }
 
@@ -83,7 +83,7 @@ final class SwingNodes {
      * within a row), for a window whose layout adds its parts in no reading
      * order (the governor's GroupLayout).
      */
-    void walk(Container root, GraphBuilder b, Custom custom, Predicate<Container> isStop, boolean byPosition) {
+    public void walk(Container root, GraphBuilder b, Custom custom, Predicate<Container> isStop, boolean byPosition) {
         Map<String, JLabel> named = new HashMap<String, JLabel>();
         collectNamedLabels(root, named);
         walk(root, b, custom, isStop, named, byPosition);
@@ -289,11 +289,11 @@ final class SwingNodes {
 
     // ---- nodes ----
 
-    static ControlId id(Component c) {
+    public static ControlId id(Component c) {
         return ControlId.forObject(c);
     }
 
-    static NodeVtable base(rotpa.core.graph.ControlType type, Supplier<String> label) {
+    public static NodeVtable base(rotpa.core.graph.ControlType type, Supplier<String> label) {
         NodeVtable vt = new NodeVtable();
         vt.controlType = type;
         vt.announcements = new ArrayList<NodeAnnouncement>();
@@ -310,7 +310,7 @@ final class SwingNodes {
         };
     }
 
-    void common(NodeVtable vt, Component c) {
+    public void common(NodeVtable vt, Component c) {
         vt.hotspot = GameControls.spot(c);
         if (vt.details == null) {
             vt.details = tooltip(c);
@@ -346,7 +346,7 @@ final class SwingNodes {
     }
 
     /** Forget the hover (the screen closed). */
-    void forget() {
+    public void forget() {
         hovered = null;
     }
 
@@ -465,7 +465,7 @@ final class SwingNodes {
     }
 
     /** The name a button goes by: its text, else its tooltip, else its accessible name. */
-    static String name(AbstractButton button) {
+    public static String name(AbstractButton button) {
         String t = HtmlLines.flat(button.getText());
         if (!t.isEmpty() && t.codePoints().anyMatch(Character::isLetterOrDigit)) {
             return t;
@@ -483,7 +483,7 @@ final class SwingNodes {
      * the mouse's release (their own listener), plain Swing buttons on their
      * action (doClick); both are run for the game's buttons.
      */
-    static void press(AbstractButton button) {
+    public static void press(AbstractButton button) {
         if (!button.isEnabled()) {
             Speech.say(Loc.get("ui", "state.unavailable"));
             return;
