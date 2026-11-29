@@ -26,3 +26,5 @@ Loose ends found while building and merging, with where they came from. Remove a
 - Colony panel Mandate opens the game's GovernorFrame (a separate window, phase 8); Shift and right click open its settings pages. (phase 3)
 - Fleets screen (phase 6): a real mass deployment, rally to stargates, stop rallies, cancel transports and undeploy not seen live (need the orders or techs). The map control sprites (zoom, range and flight-path toggles on the map's left edge) are unreachable on the main, Fleets and Systems maps.
 - Planets (phase 6): the Mandate button opens GovernorFrame (a separate window); its reading is not part of this screen. The game's hover highlight stays on the last control the mod hovered until the next hover.
+- Planets screen: the multi-colony pane's per-category lock keys (Ctrl/Shift+S, D, W, E, R) are offered only as game hotkeys in F1; every action must also be a control. (phase 6)
+- Governor: Mandate opens the GovernorFrame window (phase 8 agent).
