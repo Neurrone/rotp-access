@@ -57,6 +57,12 @@ final class DiscoverScreen extends GameScreen {
         return 10;
     }
 
+    // The page was just read out: land on its answers.
+    @Override
+    public Object initialFocusStop() {
+        return "choices";
+    }
+
     @Override
     public boolean holdsNavKeys() {
         return true;

@@ -199,17 +199,12 @@ final class DevDriver {
     /** Paints the game's frame into a PNG at path; returns the path. */
     static String screenshot(String path) throws Exception {
         JFrame frame = rotp.Rotp.getFrame();
-        Component content = frame.getContentPane();
+        Component content = frame.getRootPane();
         BufferedImage img = new BufferedImage(Math.max(1, content.getWidth()), Math.max(1, content.getHeight()),
                 BufferedImage.TYPE_INT_RGB);
         Graphics2D g = img.createGraphics();
         try {
             content.paint(g);
-            // A visible glass pane (pickers, dialogs, help) is drawn over the content, as on screen.
-            Component glass = frame.getGlassPane();
-            if (glass != null && glass.isVisible()) {
-                glass.paint(g);
-            }
         } finally {
             g.dispose();
         }
