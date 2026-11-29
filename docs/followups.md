@@ -7,7 +7,6 @@ Loose ends found while building and merging, with where they came from. Remove a
 - Design screen: the governor's auto-design count (Alt+wheel) and the Shift/Ctrl wheel steps on auto counts are not reachable. (phase 4)
 - Sliders: Home/End to minimum/maximum (keymap) is not implemented anywhere yet. (phases 1, 4)
 - Options search results: focus does not point the sighted view at the focused result. (phase 1 merge)
-- Hot seat: hot-seat saves go through HotSeatPersistence.save, which needs a hook so they get sidecars. (phase 9)
 - SelectNewTechUI: the game's own Up/Down may overrun its list with more than 10 techs (game bug; the mod never sends it those keys). (phase 4)
 - Races (phase 7): not reached live yet: the council's accept/reject ruling, the sabotage result screen, the frame-an-empire choice (DiscoverTechUI steal mode), Manage Spies and the Manage Diplomats rows with empires in range, Status charts with many turns of data.
 - Races: /coverage flags fields the game leaves stale when switching between the player and another empire (Intelligence: spyMaxIncr/Decr, maxSpyBox; Military: shipListBox, maxBases*; Intelligence other: manageSpiesBox; Diplomacy other: buttonSlider). Confirm each against a screenshot of that view and teach Coverage to skip areas the current view does not draw. The empty contacts list (contactsListBox, no known empires yet) is flagged too.
@@ -30,3 +29,6 @@ Loose ends found while building and merging, with where they came from. Remove a
 - Governor window (phase 8): changing "% Size" or "% Bright" restyles the window, which briefly loses the keyboard; focus lands back on its first control.
 - History (phase 8): the replay draws no fleets (its map handler's drawShips is false), so plan 3.4 item 36's "fleet summary" has nothing to read.
 - Game over (phase 8): Exit to the main menu (without "A few more turns") not walked live.
+- Hot seat (phase 9): not seen live in a real match: an auto-resolved battle and invasion report (the panel was walked with the game's own report texts appended by /eval), the council vote and ruling, diplomatic offers between humans, bombard/espionage/sabotage missions with their native screens, the research decision reached by a finished tech, a seat eliminated mid-match. The HotSeatReportsPanel lines are read on the cover but not kept in the seat's event log.
+- Dev environment (phase 9): the /eval JShell replaces the game's default uncaught-exception handler, so error pages (ErrorUI) never show in dev runs unless SwingExceptionHandler is put back; the different-build load error was verified that way.
+- Error page (phase 9): the different-build message is its fifth line; focus lands on "OS = WINDOWS".

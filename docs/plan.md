@@ -358,7 +358,7 @@ Every readout declares its parts once. The player can switch any part off and re
 - Each **player** (empire) has its own event log and turn summaries, bookmarks, last map cursor position and mod on/off state. Single player is the same model with one player.
 - It is saved in a mod sidecar file next to every save, including autosaves and the game's recent save (`<save name>.rotpa.json`), and loaded with that save. So after a reload a player can still review the previous turns' log and use their bookmarks. Writing happens when the game saves, through a hook on the game's save path.
 - Sidecars whose save is gone (the game's backup rotation recycles old backups; saves deleted by hand) go to the recycle bin after the next save, through the game's own MoveToTrash.
-- Hot-seat saves are written by `HotSeatPersistence.save`, not `writeSessionAtomically`: phase 9 adds a hook there so hot-seat saves get sidecars too.
+- Hot-seat saves are written by `HotSeatPersistence.save`, which ends in `writeSessionAtomically` (`GameSession.writeHotSeatEnvelope`), so they get sidecars through the same hook; hot-seat loads (Load Game and the restore of the last safe checkpoint) come through `GameSession.restoreHotSeatEnvelope`, hooked in phase 9.
 - Play by email: the sidecar stays on each player's own computer, keyed by match ID and seat, and is never put in the turn file.
 - The log kept in the sidecar is capped (e.g. the last 20 turns) so it can't grow without limit.
 - Global preferences (key bindings, announcement parts, verbosity) stay in `settings.json` and are shared by all players.

@@ -229,6 +229,20 @@ public final class HotSeatScreen extends AccessScreen {
         if (h == null || SwingNodes.id(h).equals(start(p, h))) {
             return null; // a panel that is its heading alone ("resolving"): the landing says it
         }
+        if (p instanceof HotSeatPrivacyPane && ((HotSeatPrivacyPane) p).asksForPin()) {
+            // Focus lands on the PIN field: what the panel says before its fields goes with the name.
+            List<String> parts = new ArrayList<String>();
+            parts.add(text(h));
+            List<JLabel> labels = new ArrayList<JLabel>();
+            labels(p, labels);
+            for (JLabel l : labels) {
+                String t = HtmlLines.flat(l.getText()).trim();
+                if (l != h && !t.isEmpty() && !namesField(l)) {
+                    parts.add(t);
+                }
+            }
+            return String.join(". ", parts);
+        }
         return text(h);
     }
 
@@ -261,6 +275,21 @@ public final class HotSeatScreen extends AccessScreen {
             }
         }
         return null;
+    }
+
+    // The label just before a PIN field (its name).
+    private static boolean namesField(JLabel l) {
+        Container parent = l.getParent();
+        if (parent == null) {
+            return false;
+        }
+        Component[] all = parent.getComponents();
+        for (int i = 0; i + 1 < all.length; i++) {
+            if (all[i] == l) {
+                return all[i + 1] instanceof JPasswordField;
+            }
+        }
+        return false;
     }
 
     // A label naming a field or a question, without the colon the game writes after it.
@@ -306,6 +335,12 @@ public final class HotSeatScreen extends AccessScreen {
         Component owner = KeyboardFocusManager.getCurrentKeyboardFocusManager().getFocusOwner();
         if (owner instanceof JTextComponent && SwingUtilities.isDescendingFrom(owner, p) && owner.isShowing()) {
             return SwingNodes.id(owner);
+        }
+        // The PIN panel gives its field the keyboard as it opens (a frame later).
+        JPasswordField pin = p instanceof HotSeatPrivacyPane && ((HotSeatPrivacyPane) p).asksForPin()
+                ? GameControls.find(p, JPasswordField.class) : null;
+        if (pin != null) {
+            return SwingNodes.id(pin);
         }
         List<Component> leaves = new ArrayList<Component>();
         leaves(p, leaves);

@@ -113,6 +113,9 @@ public final class MapScreen extends AccessScreen {
             if (GameSession.performingTurn() && keys.equals("N")) {
                 continue;
             }
+            if (keys.equals("N") && GameSession.instance().isHotSeat()) {
+                label = GameText.t("HOTSEAT_FINISH"); // the button's own label in hot seat (MainButtonPanel)
+            }
             out.add(new KeyOffer("game." + n++, keys, label, rotpa.module.game.GameKeys.chord(keys)));
         }
         return out;
