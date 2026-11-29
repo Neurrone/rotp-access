@@ -48,6 +48,9 @@ public final class LoadGameScreen extends GameScreen {
     @Override
     public void build(GraphBuilder b) {
         final LoadGameUI ui = (LoadGameUI) panel();
+        if (ui == null) {
+            return; // another panel took over since the screen was chosen
+        }
         if (Boolean.TRUE.equals(Reflect.get(ui, "loading"))) {
             b.beginStop("loading");
             NodeVtable vt = new NodeVtable();
@@ -59,8 +62,8 @@ public final class LoadGameScreen extends GameScreen {
         if (Boolean.TRUE.equals(Reflect.get(ui, "hasBackupDir"))) {
             b.beginStop("dirs");
             b.startRow();
-            dirTab(b, ui, "save", "saveDirInfo", false);
-            dirTab(b, ui, "backup", "backupDirInfo", true);
+            dirTab(b, ui, "save", "saveDirInfo", false, "saveDirBox");
+            dirTab(b, ui, "backup", "backupDirInfo", true, "backupDirBox");
             b.endRow();
         }
         SaveFileTable.sortButtons(b, ui, "load-game", "LOAD_GAME_FILENAME", "LOAD_GAME_SIZE", "LOAD_GAME_DATE");
@@ -75,9 +78,11 @@ public final class LoadGameScreen extends GameScreen {
         NodeVtable load = button(() -> GameText.t("LOAD_GAME_OK"), () -> load(ui));
         load.announcements = Arrays.asList(load.announcements.get(0), NodeAnnouncement.kinded(
                 () -> canLoad(ui) ? null : Loc.get("ui", "state.unavailable"), AnnouncementKinds.ENABLED));
+        load.hotspot = SaveFileTable.area(ui, "loadBox");
         b.addItem(ControlId.structural(CompositeKey.of("load-game", "load")), load);
-        b.addItem(ControlId.structural(CompositeKey.of("load-game", "cancel")),
-                button(() -> GameText.t("LOAD_GAME_CANCEL"), ui::cancelLoad));
+        NodeVtable cancel = button(() -> GameText.t("LOAD_GAME_CANCEL"), ui::cancelLoad);
+        cancel.hotspot = SaveFileTable.area(ui, "cancelBox");
+        b.addItem(ControlId.structural(CompositeKey.of("load-game", "cancel")), cancel);
         b.endRow();
     }
 
@@ -95,20 +100,22 @@ public final class LoadGameScreen extends GameScreen {
         ui.loadGame(file);
     }
 
-    // The game's directory tabs: each shows its file count; selecting the
+    // The game's directory tabs: each shows its file count; moving onto the
     // other one switches the listing (LoadGameUI.toggleSaveBackupListing).
     private static void dirTab(GraphBuilder b, final BasePanel ui, String key, final String infoField,
-            final boolean backups) {
+            final boolean backups, String boxField) {
         NodeVtable vt = new NodeVtable();
         vt.controlType = ControlTypes.TAB;
         vt.announcements = Arrays.asList(NodeAnnouncement.kinded(() -> Reflect.get(ui, infoField),
                 AnnouncementKinds.LABEL));
         vt.selected = () -> backups == Boolean.TRUE.equals(Reflect.get(ui, "showingBackups"));
+        // Moving onto a tab activates it (GraphNavigator.followSelection), as the game's click does.
         vt.onActivate = () -> {
             if (backups != Boolean.TRUE.equals(Reflect.get(ui, "showingBackups"))) {
                 Reflect.call(ui, "toggleSaveBackupListing");
             }
         };
+        vt.hotspot = SaveFileTable.area(ui, boxField);
         b.addItem(ControlId.structural(CompositeKey.of("load-game", "dir", key)), vt);
     }
 

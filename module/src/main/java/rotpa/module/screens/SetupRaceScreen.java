@@ -34,6 +34,7 @@ import rotpa.core.nav.KeyOffer;
 import rotpa.module.game.EmpireColors;
 import rotpa.module.game.GameText;
 import rotpa.module.game.Hints;
+import rotpa.module.game.Hotspot;
 import rotpa.module.game.ModBoxes;
 import rotpa.module.game.Reflect;
 import rotpa.module.game.TextEdit;
@@ -48,6 +49,8 @@ import rotpa.module.game.TextEdit;
  */
 public final class SetupRaceScreen extends GameScreen {
     private static final String[] COLOR_FIELD = {"colorBox"};
+    // The species the game shows in its two-column list (SetupRaceUI.paint: 5 rows of 2).
+    private static final int ORIGINAL_SPECIES = 10;
 
     public SetupRaceScreen() {
         super(SetupRaceUI.class);
@@ -75,7 +78,23 @@ public final class SetupRaceScreen extends GameScreen {
     @Override
     public boolean isActive() {
         BasePanel p = panel();
+        restoreAfterRename(p);
         return p != null && p.isShowing() && RotPUI.instance().glassPane() == null && p.glassPane() == null;
+    }
+
+    // Game bug (SetupRaceUI.goToRenameSpecies): opening the species-names
+    // page hides this panel, and closing the page re-inits it without showing
+    // it again, so the window shows the main menu's backdrop while this panel
+    // still takes the keys. As the page closes, the panel is opened again the
+    // way the game opens it (selectSetupRacePanel), which is all the game's
+    // close was missing.
+    private static void restoreAfterRename(BasePanel p) {
+        RotPUI ui = RotPUI.instance();
+        if (p != null && !p.isVisible() && ui.selectedPanel() == p && ui.glassPane() == null
+                && p.glassPane() == null) {
+            ModLog.info("species setup: reopened after the species-names page left it hidden (game bug)");
+            ui.selectSetupRacePanel();
+        }
     }
 
     @Override
@@ -103,7 +122,11 @@ public final class SetupRaceScreen extends GameScreen {
             b.popContext();
             return;
         }
-        for (int i = 0; i < races.size() && i < boxes.length; i++) {
+        // With original species only, the game paints its centre portrait over
+        // the column of the six newer ones (SetupRaceUI.w6Ext): only the first
+        // ten show, although all sixteen keep their hit boxes.
+        int shown = opts.originalSpeciesOnly() ? Math.min(ORIGINAL_SPECIES, races.size()) : races.size();
+        for (int i = 0; i < shown && i < boxes.length; i++) {
             final String id = races.get(i);
             final Rectangle box = boxes[i];
             if (!ModBoxes.shown(box)) {
@@ -115,7 +138,11 @@ public final class SetupRaceScreen extends GameScreen {
                     () -> id.equals(opts.selectedPlayerRace()) ? Loc.get("ui", "state.selected") : null, true,
                     AnnouncementKinds.SELECTED));
             vt.announcements = parts;
-            vt.details = () -> descriptions(new Species(id));
+            vt.details = () -> {
+                List<String> lines = descriptions(new Species(id));
+                lines.addAll(ModBoxes.help(box));
+                return lines;
+            };
             vt.stateText = () -> Loc.get("ui", "setup.species_selected", "species",
                     new Species(opts.selectedPlayerRace()).setupName());
             b.addItem(ControlId.referenced(id, CompositeKey.of("setup-race", "species", id)), vt);
@@ -151,6 +178,7 @@ public final class SetupRaceScreen extends GameScreen {
             return Loc.get("ui", "setup.your_species", "species", s == null ? "" : s.setupName());
         }, AnnouncementKinds.LABEL));
         chosen.details = () -> descriptions(Reflect.get(ui, "playerSpecies"));
+        chosen.hotspot = new Hotspot(ui, () -> chosenArea(ui));
         b.addItem(ControlId.structural(CompositeKey.of("setup-race", "chosen")), chosen);
 
         Rectangle check = ModBoxes.box(ui, "checkBox");
@@ -174,12 +202,22 @@ public final class SetupRaceScreen extends GameScreen {
                             .add("hint.delete", Loc.get("ui", "setup.default"))
                             .lines());
             addValue(vt, () -> shown == null ? null : shown.getText());
+            // The ship pictures under it show the set's ships (no click of their own; their hover is the set's).
+            final Rectangle[] ships = Reflect.get(ui, "shipBox");
+            if (ships != null && vt.hotspot instanceof Hotspot) {
+                Hotspot h = (Hotspot) vt.hotspot;
+                for (final Rectangle ship : ships) {
+                    h = h.with(() -> ship);
+                }
+                vt.hotspot = h;
+            }
             ModBoxes.wheelAdjust(vt, ui, shipSet);
             b.addItem(ControlId.structural(CompositeKey.of("setup-race", "shipset")), vt);
         }
 
-        nameField(b, ui, "homeWorld", "homeworld", "SETUP_HOMEWORLD_NAME_LABEL", "SETUP_RACE_HOMEWORLD_HELP");
-        nameField(b, ui, "leaderName", "leader", "SETUP_LEADER_NAME_LABEL", "SETUP_RACE_LEADER_HELP");
+        nameField(b, ui, "homeWorld", "homeworld", "SETUP_HOMEWORLD_NAME_LABEL", "SETUP_RACE_HOMEWORLD_HELP",
+                "homeWorldBox");
+        nameField(b, ui, "leaderName", "leader", "SETUP_LEADER_NAME_LABEL", "SETUP_RACE_LEADER_HELP", "leaderBox");
         color(b, ui, opts);
 
         // R and N: the game's hotkeys, which have no on-screen control.
@@ -208,7 +246,7 @@ public final class SetupRaceScreen extends GameScreen {
     }
 
     private void nameField(GraphBuilder b, final BasePanel ui, String field, String key, final String labelKey,
-            final String helpKey) {
+            final String helpKey, String boxField) {
         final JTextField tf = Reflect.get(ui, field);
         if (tf == null || !tf.isShowing()) {
             return;
@@ -222,7 +260,21 @@ public final class SetupRaceScreen extends GameScreen {
             String help = GameText.t(helpKey);
             return help == null || help.isEmpty() ? new ArrayList<String>() : Arrays.asList(help);
         });
+        final Rectangle box = ModBoxes.box(ui, boxField);
+        vt.hotspot = new Hotspot(ui, () -> box);
         b.addItem(ControlId.structural(CompositeKey.of("setup-race", key)), vt);
+    }
+
+    // The selected species' panel: its emblem at the frame's top down to the ship set's heading.
+    private static Rectangle chosenArea(BasePanel ui) {
+        Rectangle[] colors = Reflect.get(ui, COLOR_FIELD[0]);
+        Rectangle shipSet = ModBoxes.box(ui, "shipSetBox");
+        Integer top = Reflect.get(ui, "yIcon");
+        if (colors == null || colors.length == 0 || shipSet == null || top == null) {
+            return null;
+        }
+        int bottom = shipSet.y - ui.scaled(25);
+        return new Rectangle(colors[0].x, top, ui.scaled(200), bottom - top);
     }
 
     private static void fieldMouse(Component field, int id) {
@@ -250,6 +302,13 @@ public final class SetupRaceScreen extends GameScreen {
         };
         vt.stateText = () -> EmpireColors.name(opts.color(opts.selectedPlayerColor()));
         vt.details = () -> Hints.of().add("hint.arrows", Loc.get("ui", "setup.next_previous")).lines();
+        // The selected square; every square is the picker's.
+        Hotspot h = new Hotspot(ui, () -> boxes[Math.max(0, Math.min(n - 1, opts.selectedPlayerColor()))]);
+        for (int i = 0; i < n; i++) {
+            final Rectangle square = boxes[i];
+            h = h.with(() -> square);
+        }
+        vt.hotspot = h;
         b.addItem(ControlId.structural(CompositeKey.of("setup-race", "color")), vt);
     }
 

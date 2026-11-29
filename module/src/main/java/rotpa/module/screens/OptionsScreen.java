@@ -35,6 +35,7 @@ import rotpa.core.nav.AccessScreen;
 import rotpa.core.nav.GraphNavigator;
 import rotpa.module.Speech;
 import rotpa.module.game.GameText;
+import rotpa.module.game.Hotspot;
 import rotpa.module.game.Invoke;
 import rotpa.module.game.ModPanels;
 import rotpa.module.game.ParamNodes;
@@ -128,6 +129,7 @@ public final class OptionsScreen extends AccessScreen {
             b.setStart(remembered);
         }
         settings(b, p, gui);
+        tunePreview(b, p);
         b.beginStop("buttons");
         ModPanels.buttons(b, p, nav::speakState);
         if (p instanceof BaseCompactOptionsUI) {
@@ -188,6 +190,13 @@ public final class OptionsScreen extends AccessScreen {
             };
             ControlId id = ControlId.referenced(param, CompositeKey.of("param", gui, i, param.getLangLabel()));
             NodeVtable vt = ParamNodes.forParam(param, compact, p, where, nav::speakState);
+            if (label != null && vt.hotspot instanceof Hotspot) {
+                // A compact row is two painted texts, the label and the value: both are the control.
+                vt.hotspot = ((Hotspot) vt.hotspot).with(() -> {
+                    Rectangle r = label.bounds();
+                    return r == null ? null : new Rectangle(r);
+                });
+            }
             Runnable hover = vt.onFocus;
             vt.onFocus = () -> {
                 lastFocus.put(gui, id);
@@ -198,6 +207,29 @@ public final class OptionsScreen extends AccessScreen {
         if (inTitle) {
             b.popContext();
         }
+    }
+
+    // "Tune galaxy" opens its page over the left of galaxy setup, whose
+    // preview stays in view and follows every change (SetupGalaxyUI
+    // isTuneGalaxy, grid forced on): it is read here as it is there.
+    private static void tunePreview(GraphBuilder b, BaseModPanel p) {
+        final rotp.ui.game.SetupGalaxyUI g = RotPUI.setupGalaxyUI();
+        if (!(p instanceof BaseCompactOptionsUI) || g == null || Reflect.get(p, "parentUI") != g
+                || !Boolean.TRUE.equals(Reflect.get(g, "isTuneGalaxy"))) {
+            return;
+        }
+        final rotp.model.game.IGameOptions opts = Reflect.get(g, "opts");
+        if (opts == null) {
+            return;
+        }
+        b.beginStop("preview");
+        NodeVtable vt = new NodeVtable();
+        vt.controlType = ControlTypes.TEXT;
+        vt.announcements = java.util.Arrays.asList(
+                NodeAnnouncement.kinded(() -> Loc.get("ui", "galaxy.preview"), AnnouncementKinds.LABEL),
+                NodeAnnouncement.kinded(() -> GalaxySetupScreen.previewText(opts), AnnouncementKinds.VALUE));
+        vt.hotspot = new Hotspot(g, () -> Reflect.get(g, "galaxyBox"));
+        b.addItem(ControlId.structural(CompositeKey.of("tune-preview")), vt);
     }
 
     // ---- the search (compact pages): the game's own search field and results ----
@@ -226,6 +258,16 @@ public final class OptionsScreen extends AccessScreen {
                 field.setText(input.toString());
             }
         });
+        // The search box and its magnifier icon (searchBox, searchIconBox), the game's field over them.
+        vt.hotspot = new Hotspot(p, () -> Reflect.get(p, "searchBox"))
+                .with(() -> Reflect.<Rectangle>get(p, "searchIconBox"));
+        // The game shows its results while the mouse is over its field (mouseMoved from the field).
+        vt.onFocus = () -> {
+            if (field.isShowing()) {
+                rotpa.module.game.Mouse.hover(field,
+                        rotpa.module.game.Mouse.center(new Rectangle(0, 0, field.getWidth(), field.getHeight())));
+            }
+        };
         b.addItem(ControlId.structural(CompositeKey.of("search-field")), vt);
 
         Object results = Reflect.get(field, "resultField");

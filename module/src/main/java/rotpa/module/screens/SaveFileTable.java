@@ -1,5 +1,6 @@
 package rotpa.module.screens;
 
+import java.awt.Rectangle;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -18,6 +19,7 @@ import rotpa.core.graph.NodeAnnouncement;
 import rotpa.core.graph.NodeVtable;
 import rotpa.core.loc.Loc;
 import rotpa.module.game.GameText;
+import rotpa.module.game.Hotspot;
 import rotpa.module.game.Reflect;
 
 /**
@@ -42,14 +44,17 @@ final class SaveFileTable {
     static void sortButtons(GraphBuilder b, final BasePanel ui, String prefix, String nameKey, String sizeKey,
             String dateKey) {
         b.beginStop("sort");
-        sortButton(b, ui, prefix, "name", nameKey, "sortByFileName", FN_UP, FN_DN, "sort.name_up", "sort.name_down");
-        sortButton(b, ui, prefix, "size", sizeKey, "sortBySize", SZ_UP, SZ_DN, "sort.size_up", "sort.size_down");
-        sortButton(b, ui, prefix, "date", dateKey, "sortByDate", DT_UP, DT_DN, "sort.date_up", "sort.date_down");
+        sortButton(b, ui, prefix, "name", nameKey, "sortByFileName", FN_UP, FN_DN, "sort.name_up", "sort.name_down",
+                "fileNameBox");
+        sortButton(b, ui, prefix, "size", sizeKey, "sortBySize", SZ_UP, SZ_DN, "sort.size_up", "sort.size_down",
+                "fileSizeBox");
+        sortButton(b, ui, prefix, "date", dateKey, "sortByDate", DT_UP, DT_DN, "sort.date_up", "sort.date_down",
+                "fileDateBox");
     }
 
     private static void sortButton(GraphBuilder b, final BasePanel ui, String prefix, String key,
             final String labelKey, final String method, final int up, final int down, final String upWord,
-            final String downWord) {
+            final String downWord, final String boxField) {
         final Supplier<String> state = () -> {
             Integer order = Reflect.get(ui, "sortOrder");
             if (order == null) {
@@ -65,6 +70,7 @@ final class SaveFileTable {
                 NodeAnnouncement.kinded(state, AnnouncementKinds.VALUE));
         vt.onActivate = () -> Reflect.call(ui, method);
         vt.stateText = state;
+        vt.hotspot = area(ui, boxField);
         b.addItem(ControlId.structural(CompositeKey.of(prefix, "sort", key)), vt);
     }
 
@@ -105,14 +111,45 @@ final class SaveFileTable {
             primary.speaksOwnPosition = true;
             primary.onFocus = () -> onFocus.accept(index);
             primary.onActivate = () -> onActivate.accept(index);
+            primary.hotspot = row(ui, index);
             final String size = ui.shortFmt((float) sizes.get(i).longValue());
             final String date = dates.get(i);
             List<GraphSheet.CellAt> cells = new ArrayList<GraphSheet.CellAt>();
-            cells.add(new GraphSheet.CellAt(1, cell(() -> size, index, onFocus)));
-            cells.add(new GraphSheet.CellAt(2, cell(() -> date, index, onFocus)));
+            NodeVtable sizeCell = cell(() -> size, index, onFocus);
+            NodeVtable dateCell = cell(() -> date, index, onFocus);
+            sizeCell.hotspot = primary.hotspot;
+            dateCell.hotspot = primary.hotspot;
+            cells.add(new GraphSheet.CellAt(1, sizeCell));
+            cells.add(new GraphSheet.CellAt(2, dateCell));
             sheet.rowAt(primary, name, cells);
         }
         sheet.finish();
+    }
+
+    /** A shape field of the panel (a button, a tab), where the game last drew it. */
+    static Hotspot area(final BasePanel ui, final String field) {
+        return new Hotspot(ui, () -> {
+            java.awt.Shape s = Reflect.get(ui, field);
+            return s == null ? null : s.getBounds();
+        });
+    }
+
+    /**
+     * Where the game draws list entry index (LoadGameUI, SaveGameUI and
+     * SelectRestartEmpireUI alike): row index-start of its listing panel's
+     * 20-row window (gameBox), or nowhere while scrolled out of it.
+     */
+    static Hotspot row(final BasePanel ui, final int index) {
+        final java.awt.Component listing = Reflect.get(ui, "listingPanel");
+        return new Hotspot(listing, () -> {
+            Rectangle[] boxes = Reflect.get(listing, "gameBox");
+            Integer start = Reflect.get(ui, "start");
+            if (boxes == null || start == null) {
+                return null;
+            }
+            int k = index - start;
+            return k >= 0 && k < boxes.length ? boxes[k] : null;
+        });
     }
 
     private static NodeVtable cell(Supplier<String> text, final int index, final IntConsumer onFocus) {
@@ -122,6 +159,34 @@ final class SaveFileTable {
         vt.onFocus = () -> onFocus.accept(index);
         return vt;
     }
+
+    /**
+     * Brings file index into the save screen's window (rows start+1 to
+     * start+19 under the fixed new-file row) with the game's own Up/Down
+     * steps, which scroll the window (and move its highlight, if any).
+     */
+    static void reveal(BasePanel ui, int index) {
+        for (int guard = 0; guard < 10000; guard++) {
+            Integer start = Reflect.get(ui, "start");
+            if (start == null) {
+                return;
+            }
+            boolean above = index < start + 1;
+            boolean below = index > start + WINDOW - 1;
+            if (!above && !below) {
+                return;
+            }
+            Reflect.call(ui, above ? "scrollUp" : "scrollDown");
+            Integer after = Reflect.get(ui, "start");
+            if (start.equals(after)) {
+                ModLog.error("save list: the game's window stuck at " + start + " short of " + index, null);
+                return;
+            }
+        }
+    }
+
+    // The game's list window (SaveGameUI.MAX_FILES).
+    private static final int WINDOW = 20;
 
     /**
      * Moves the game's own selection to file index with its own Up/Down steps

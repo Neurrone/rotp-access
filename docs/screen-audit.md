@@ -13,3 +13,78 @@ Walked on a quick-start game with a Meklar fleet built at the player's homeworld
 | Results page | 1 area (Exit), 0 uncovered | On the results page only Exit is live (ShipBattleUI.mouseReleased); Coverage drops the stale grid and bar rectangles there. |
 
 Operated and confirmed: prompt Enter battle, Auto-Resolve, fleet information cycle (pane content matched the screenshot), the war button (disabled when already at war); battle: move, fire all, single weapon in targeting mode, Escape out of targeting, Turn done, Retreat All, Auto-Play, Exit (turn resumed once; the next turn prompt followed). Readouts compared with screenshots: prompt forces and planet lines, cell glances (stacks, hit points, shields, asteroids, planet population and factories), the stack scan overlay, the results page.
+
+## Front-end screens, 2026-11-29
+
+Method, per screen and state: `GET /coverage` (the game's drawn clickable areas against the mod controls' hotspots), every control driven by key through `POST /input` with the result checked by `/eval` and `/speech`, and `GET /gui` compared with a `/screenshot`. Dev game on port 8772, English, 1427x892 window.
+
+Coverage counts below are the final ones. "Without hotspot" means mod nodes that stand for nothing the game draws (a hotkey offered as a button, a "click anywhere" action).
+
+### What changed across screens
+- `Hotspot` can claim extra areas (`with(...)`); `Coverage` counts them. Coverage now scans a modal dialog when one is up, lists help bubbles, and skips what is not a control: the Guide popup's three panes and the compact pages' description pane (their text is in every control's details), options section titles and spacer rows (titles are spoken as the section's name, spacers draw nothing; neither reacts to a click), `BaseModPanel.boxHelpList` (help registry; a pooled page keeps stale entries), the file lists' `listBox` (drag area), the restart picker's column headings (never hit-tested), species boxes 10-15 while "original species only" (painted over by the centre portrait).
+- `ModBoxes` controls (species setup) declare their box; their details carry the box's full help (what the Guide popup and F1 show).
+- `ParamNodes`: a setting the compact page draws faded says "faded"; the description falls back to the tooltip as `Box.getDescription` does; the hover on focus waits for the page's first paint (it used to leave the previous page's guide popup up).
+
+### Main menu (GameUI)
+- Coverage: 0 uncovered (39 areas with the language list open).
+- Fixed: the language control now also claims the game's language list (`GameLanguagePane.lang`), which appears on focus.
+- Checked: entries match the screenshot in game and no-game states (Save unavailable without a game); Continue, New Game, Ctrl+Enter quick start, Settings, Save, H help overlay.
+- Not reached: the `canRestart()` state (Settings and Restart only) needs a display change; Restart relaunches the JVM.
+
+### Species setup (SetupRaceUI)
+- Coverage: 0 uncovered (2 without hotspot: Random species and Rename species, the game's R and N hotkeys).
+- Fixed: every control had no hotspot; the colour picker claims all 16 squares, the ship set its six ship pictures (no click of their own), the name fields their boxes, the chosen-species text its panel. With "original species only" the mod listed 16 species while the game shows 10 (the other 6 are under the portrait); it now lists the 10. The species boxes' guide text ("The graphical representation of the player species...") is now in each species' details.
+- Fixed (game bug, worked around): N (rename species) hides this panel and the names page's close never shows it again; the window showed the main menu's backdrop and the mod went silent. The mod now reopens the panel the game's way (`selectSetupRacePanel`) when the page closes; logged as a game bug.
+- Checked: species Enter/arrows, custom toggle, ship set, name fields (edit, commit), colour, Help (Enter: help overlay, 11 bubbles, 0 uncovered; Backslash: hot keys), Next, Cancel.
+- Open: the DNA Workshop (Customize) has no mod screen at all (plan phase 8; `DNAWorkshopUI` and `NameEditorUI`, about 2200 lines). Returning from the help overlay lands on the species list, not on Help.
+
+### Galaxy setup (SetupGalaxyUI)
+- Coverage: 0 uncovered in every state tried: all 15 shapes (2 to 4 shape options, text and bitmap shapes), fixed / dynamic / random size, fixed / random opponent count, AI "Selectable" (per-opponent AI), selectable abilities, classic options (B), hot-seat button.
+- Fixed: each value box claims its arrows (`shapeBoxL/R` ... `oppBoxU/D`); the hot-seat JButton has a hotspot. Readouts corrected against screenshots: stars per empire is "10 s/e" as painted (was "10"); each opponent's abilities slot reads what is painted ("From Abilities top box", was the raw "Selection"); the opponent boxes are named by the headings the game paints ("Play against", "Abilities", "Species List", "Selectable", and "Alkari vs. Rival Empires" for the count and the random range); the preview reads the game's own "Galaxy size: 58 ly x 58 ly" and "Minimum Empires Spacing: 100% (7.6 ly)" (were mod words and the spreading setting).
+- Checked: Left/Right on shape and size (state checked by /eval), list dialogs (Enter on a ListDialog option), opponent species Enter/Right, AI slot Right, Selectable toggle, Tune Galaxy, Setup, Rules, Advanced Options, hot seat, Help, Ctrl+Start (restart).
+- Open: the screen's "Click, Right-Click..." style mouse instructions are not read (the hints replace them).
+
+### Hot-seat roster (HotSeatSetupPanel, from galaxy setup's Players button)
+- Was: no access screen; the panel (12 check boxes, 12 name fields, 4 buttons) was silent. New `HotSeatSetupScreen`.
+- Coverage: 0 uncovered (28 areas).
+- Checked: Human toggle, name editing (typed text reached the field), unavailable name for a non-human slot, Escape = the panel's Cancel (the game binds no key there), focus returns to the Players button.
+
+### Option pages (compact: Setup, Rules, Tune Galaxy, sub-pages, in-game O, species names; classic: Game Settings from the main menu, Advanced Options)
+- Coverage: 0 uncovered on Tune Galaxy, Setup (Galaxy Configuration), Rules, Game Difficulty sub-page, species names page, in-game Rules, Game Settings, Advanced Options.
+- Fixed: a compact row's label text is part of its control (it was the value only); the search box and icon have a hotspot; Tune Galaxy adds the galaxy preview it leaves in view, read as galaxy setup reads it.
+- Checked: Left/Right/Shift+Right/Delete on an integer (Backup 5, 6, 11, back to 5 by /eval), sub-page open and Escape back to the same row, Ctrl+Enter list dialog, search (input box, 5 results).
+- Open: the compact page's search field and results are only shown by the game while the mouse is over the field; focusing the search node hovers the field, but the screenshot did not show it. A compact "Opponents Number" read 8 while the page painted a stale 5 (the game had not refreshed that text; the mod reads the value).
+
+### Dialog windows (ListDialogUI, JOptionPane, JFileChooser)
+- Coverage: 0 uncovered (list dialog 4 areas, input box 3, file chooser 11).
+- Fixed: dialog controls had no hotspots; the list dialog's description label (it labels the list) was never read; each list row now carries the game's guide for that value (`param.getGuide(index)`, what its Guide shows); the "?" button is named by the game's "Guide"; check/toggle state is spoken after the name.
+- Checked: list rows preview live and Enter sets, Escape cancels; search input box; file chooser (Save Directory) read and closed with Escape.
+
+### Load game (LoadGameUI), including restart mode
+- Coverage: 0 uncovered with 26 saves, both directory tabs (1 without hotspot: "no saved games" when empty).
+- Fixed: no control had a hotspot; rows claim the game's row while in its 20-row window.
+- Checked: End/Home scroll the game's window to the focused row (start 6, selection 19 at the last file), sort by name, tab switch on arrow (25 vs 1 files), Enter on a row in restart mode opens the restart picker.
+
+### Save game (SaveGameUI)
+- Coverage: 0 uncovered.
+- Fixed: hotspots; the "Turn: 1" and "Year: 299" the screen paints were not read; focus on a file row now scrolls the game's window to it (it stayed out of view).
+- Checked: typing a name and Enter saved `audit one.rotp`; Enter on a row copies its name into the field.
+
+### Restart picker (SelectRestartEmpireUI)
+- Coverage: 0 uncovered (15 empires).
+- Checked: table matches the screenshot; Down moves the game's selection (`selectedOpponent` 2 after two Downs); Escape returns to galaxy setup.
+
+### Race intro (RaceIntroUI)
+- Coverage: 0 uncovered; story and Begin have hotspots.
+- Checked: home system, title (screen name) and paragraphs match the screenshot; Begin starts the game (then the tutorial help overlay: 19 bubbles, 0 uncovered).
+
+### Help overlay (HelpUI)
+- Coverage: 0 uncovered on galaxy setup (14 bubbles), species setup, main menu (H), in-game tutorial. Bubbles now have hotspots; Next and Close stand for "click anywhere" and Escape.
+
+### Error screens and map warnings
+- Error page (ErrorUI): was read from the report file's text (with a junk last line and a Java version the screen does not show); now reads what the page paints, and its control is the game's "Click or Escape to Continue...". The page has no hit areas (coverage 0 areas). Escape returns to the main menu. Open: all stack lines are read; the game stops drawing them at the bottom of the window.
+- Error box (ErrorDialogPanel): message has a hotspot; OK stands for "click anywhere". Checked with `showError`.
+- Map warnings (autosave failed, memory low, 32-bit Java): read and dismissed (Skip, OK); their buttons have hotspots (map sprites). Open: while a warning is up, coverage lists the map's own panels (map work, not audited here); whether the game still takes clicks there was not checked.
+
+### Shared files touched
+`Coverage.java`, `game/Hotspot.java`, `game/ModBoxes.java`, `game/ParamNodes.java`, `screens/FrontEndScreens.java` (one registration), `locale/en/ui.json` (added `param.ghost`; removed the unused `galaxy.preview.size` and `error.back`). No change to RotpaModule, RotpaInput, RotpaKeys or core.

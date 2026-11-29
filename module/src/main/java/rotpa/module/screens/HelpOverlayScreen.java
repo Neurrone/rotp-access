@@ -98,6 +98,12 @@ public final class HelpOverlayScreen extends AccessScreen {
             NodeVtable vt = new NodeVtable();
             vt.controlType = ControlTypes.TEXT;
             vt.announcements = Arrays.asList(NodeAnnouncement.kinded(() -> text(spec), AnnouncementKinds.LABEL));
+            if (spec instanceof HelpUI.HelpSpec) {
+                // Where the game paints the bubble (HelpSpec: x, y to xe, ye).
+                final HelpUI.HelpSpec bubble = (HelpUI.HelpSpec) spec;
+                vt.hotspot = new rotpa.module.game.Hotspot(h, () -> new java.awt.Rectangle(bubble.x(), bubble.y(),
+                        bubble.xe() - bubble.x(), bubble.ye() - bubble.y()));
+            }
             b.addItem(ControlId.referenced(spec, CompositeKey.of("help-overlay", i)), vt);
         }
         final BasePanel parent = Reflect.get(h, "parent");

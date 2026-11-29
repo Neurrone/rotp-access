@@ -17,3 +17,8 @@ Loose ends found while building and merging, with where they came from. Remove a
 - Combat prompt: its info pane also draws an empire panel (ships by hull size, planetary shields) that is not read; only the design rows are. (phase 5)
 - Combat results: the "Click or Escape to Continue" line is not read. Flag colour changes say "changed" without the colour's name. (phase 5)
 - Combat: narration during the game's Auto-Play runs on its thread and is caught by the per-frame check, so it can lag. (phase 5)
+- Front end (audit): the main menu's restart-only state (canRestart) is untested; it needs a display change, and Restart relaunches the JVM.
+- Options search: focusing the search node hovers it, but no screenshot showed the field or its results drawn; confirm what the game shows. A compact page showed a stale "Opponents Number" text the game had not refreshed (the mod reads the real value).
+- Error page: the mod reads every stack line, though the game stops drawing them at the window's bottom edge.
+- Species setup: returning from its help overlay lands on the species list, not on Help.
+- Map warnings (memory low, autosave failed): coverage lists the map's own panels underneath; check whether those still take clicks while a warning is up.

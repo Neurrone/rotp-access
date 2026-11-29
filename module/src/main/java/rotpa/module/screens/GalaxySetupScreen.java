@@ -31,6 +31,7 @@ import rotpa.core.nav.GraphNavigator;
 import rotpa.core.text.HtmlLines;
 import rotpa.module.game.GameText;
 import rotpa.module.game.Hints;
+import rotpa.module.game.Hotspot;
 import rotpa.module.game.ModPanels;
 import rotpa.module.game.ParamNodes;
 import rotpa.module.game.Reflect;
@@ -131,7 +132,8 @@ public final class GalaxySetupScreen extends GameScreen {
             param(b, g, "mapOption" + n + "Box", () -> shapeOption(opts, option));
         }
         param(b, g, "sizeBox", () -> GameText.t(opts.selectedGalaxySize()));
-        param(b, g, "sizeOptionBox", () -> opts.dynStarsPerEmpire().guideValue());
+        param(b, g, "sizeOptionBox",
+                () -> GameText.t("SETUP_GALAXY_SIZE_STAR_PER_EMPIRE", opts.dynStarsPerEmpire().guideValue()));
         param(b, g, "sizeMinBox", () -> sizeLimit(opts, true));
         param(b, g, "sizeMaxBox", () -> sizeLimit(opts, false));
         param(b, g, "diffBox", () -> difficulty(opts));
@@ -201,15 +203,7 @@ public final class GalaxySetupScreen extends GameScreen {
     // The preview, in words: the shape, its size in light years, the systems
     // and opponents the game prints under it, the empires' spread.
     private void preview(GraphBuilder b, SetupGalaxyUI g, IGameOptions opts) {
-        Supplier<String> value = () -> {
-            GalaxyShape shape = opts.galaxyShape();
-            List<String> parts = new ArrayList<String>();
-            parts.add(GameText.t("SETUP_GALAXY_NUMBER_SYSTEMS", shape.numberOfStarSystem()));
-            parts.add(GameText.t("SETUP_GALAXY_MAX_OPPONENTS", String.valueOf(opts.maximumOpponentsOptions())));
-            parts.add(Loc.get("ui", "galaxy.preview.size", "width", shape.width(), "height", shape.height()));
-            parts.add(HtmlLines.flat(IPreGameOptions.empiresSpreadingFactor.getGuiDisplay()));
-            return String.join(", ", parts);
-        };
+        Supplier<String> value = () -> previewText(opts);
         NodeVtable vt = spec(g, "galaxyBox")
                 .label(() -> Loc.get("ui", "galaxy.preview"))
                 .value(value)
@@ -229,22 +223,46 @@ public final class GalaxySetupScreen extends GameScreen {
         add(b, g, "galaxyBox", vt);
     }
 
+    /**
+     * The preview's words, as the game paints them: the systems and opponents
+     * under it, and the galaxy's size and the empires' spacing it writes on
+     * it while the grid shows or the mouse is over it (drawGalaxy), which is
+     * while focus is on it or the "tune galaxy" page is open.
+     */
+    public static String previewText(IGameOptions opts) {
+        GalaxyShape shape = opts.galaxyShape();
+        List<String> parts = new ArrayList<String>();
+        parts.add(GameText.t("SETUP_GALAXY_NUMBER_SYSTEMS", shape.numberOfStarSystem()));
+        parts.add(GameText.t("SETUP_GALAXY_MAX_OPPONENTS", String.valueOf(opts.maximumOpponentsOptions())));
+        parts.add(GameText.t("SETTINGS_MOD_GALAXY_SIZE", String.valueOf(shape.width()),
+                String.valueOf(shape.height())));
+        parts.add(GameText.t(opts.empireSpreadingFactorMapKey(), String.valueOf(opts.selectedEmpireSpreadingPct()),
+                String.format("%.01f", shape.empireBuffer())));
+        return String.join(", ", parts);
+    }
+
     // ---- the opponents ----
 
     private void opponents(GraphBuilder b, SetupGalaxyUI g, IGameOptions opts) {
         b.beginStop("opponents");
         b.pushContext("opponents", () -> GameText.t("SETUP_SELECT_OPPONENTS"));
-        param(b, g, "oppBox", () -> String.valueOf(opts.selectedNumberOpponents()));
+        // The count sits inside the heading the game paints: "<species> vs. 3 Rival Empires".
+        param(b, g, "oppBox", () -> String.valueOf(opts.selectedNumberOpponents()), null,
+                () -> GameText.t("SETUP_OPPONENTS_HEADER_1", playerSpecies(opts)) + " "
+                        + GameText.t("SETUP_OPPONENTS_HEADER_2"));
         param(b, g, "oppRandomBox", null);
         param(b, g, "oppMinBox", () -> String.valueOf(opts.randomNumAliensLim1()));
         param(b, g, "oppMaxBox", () -> String.valueOf(opts.randomNumAliensLim2()));
-        param(b, g, "aiBox", null);
-        param(b, g, "abilitiesBox", null);
+        // Named by the headings the game paints beside them (drawOpponentsOptions).
+        param(b, g, "aiBox", null, null, () -> noColon(GameText.t("SETUP_OPPONENT_AI")));
+        param(b, g, "abilitiesBox", null, null, () -> noColon(GameText.t("SETUP_OPPONENT_CR")));
         // toggleNewRaces and toggleShowAbility toggle on any button; Ctrl+click on the latter resets
         // every opponent's abilities.
-        param(b, g, "newRacesBox", null, () -> new ArrayList<String>());
+        param(b, g, "newRacesBox", null, () -> new ArrayList<String>(),
+                () -> noColon(GameText.t("SETUP_NEW_RACES_HEADER")));
         param(b, g, "showAbilitiesBox", null,
-                () -> Hints.of().add("hint.ctrl_enter", Loc.get("ui", "hint.act.reset_abilities")).lines());
+                () -> Hints.of().add("hint.ctrl_enter", Loc.get("ui", "hint.act.reset_abilities")).lines(),
+                () -> noColon(GameText.t("SETUP_SHOW_ABILITIES_HEADER")));
         b.popContext();
 
         Rectangle[] species = Reflect.get(g, "oppSet");
@@ -270,6 +288,16 @@ public final class GalaxySetupScreen extends GameScreen {
             }
             b.popContext();
         }
+    }
+
+    // The player's species as the screen names it (SetupGalaxyUI.drawOpponentsBox): a custom one by its own name.
+    private static String playerSpecies(IGameOptions opts) {
+        Species species = new Species(opts.selectedPlayerRace());
+        if (opts.selectedPlayerIsCustom()) {
+            species.setSpeciesSkills(rotp.model.empires.species.DNAFactory.CUSTOM_RACE_KEY,
+                    (rotp.model.game.DynOptions) null);
+        }
+        return species.setupName();
     }
 
     private static String speciesName(IGameOptions opts, int slot) {
@@ -325,7 +353,10 @@ public final class GalaxySetupScreen extends GameScreen {
         return new ParamNodes.Spec(g, ModPanels.box(box), nav::speakState)
                 .param(p)
                 .label(() -> noColon(GameText.t("SETUP_OPPONENT_CR")))
-                .value(() -> opts.specificOpponentCROption(slot + 1))
+                // What drawOpponentBoxes paints on the slot: the parameter's value for that opponent.
+                .value(() -> p instanceof rotp.model.empires.species.ISpecies.ParamListSpecificAbilities
+                        ? ((rotp.model.empires.species.ISpecies.ParamListSpecificAbilities) p).guideValue(slot + 1)
+                        : opts.specificOpponentCROption(slot + 1))
                 .type(ControlTypes.DROPDOWN)
                 .wheel()
                 .build();
@@ -355,6 +386,7 @@ public final class GalaxySetupScreen extends GameScreen {
         vt.announcements = Arrays.asList(new NodeAnnouncement(button::getText, true, AnnouncementKinds.LABEL));
         vt.details = () -> HtmlLines.lines(IParam.langHelp("HOTSEAT_SETUP_BUTTON"));
         vt.onActivate = () -> SwingUtilities.invokeLater(button::doClick);
+        vt.hotspot = new Hotspot(button, () -> new Rectangle(0, 0, button.getWidth(), button.getHeight()));
         b.addItem(ControlId.structural("hot-seat"), vt);
     }
 
@@ -367,8 +399,39 @@ public final class GalaxySetupScreen extends GameScreen {
     private static void add(GraphBuilder b, SetupGalaxyUI g, String field, NodeVtable vt) {
         Rectangle r = Reflect.get(g, field);
         if (ParamNodes.shown(r)) {
+            vt.hotspot = withArrows(g, field, vt.hotspot);
             b.addItem(ControlId.structural(CompositeKey.of("galaxy-setup", field)), vt);
         }
+    }
+
+    // The arrows the game draws beside a value box (its PolyBoxes, named after
+    // it: shapeBoxL/R, oppBoxU/D; SetupGalaxyUI.mouseReleased), which step it
+    // as Left and Right do here.
+    private static final java.util.Map<String, String[]> ARROWS = new java.util.HashMap<String, String[]>();
+    static {
+        String[] lr = {"L", "R"};
+        String[] ud = {"U", "D"};
+        for (String f : new String[] {"shapeBox", "mapOption1Box", "mapOption2Box", "mapOption3Box",
+                "mapOption4Box", "sizeBox", "sizeOptionBox", "sizeMinBox", "sizeMaxBox", "diffBox", "wysiwygBox",
+                "aiBox", "abilitiesBox"}) {
+            ARROWS.put(f, lr);
+        }
+        for (String f : new String[] {"oppBox", "oppMinBox", "oppMaxBox"}) {
+            ARROWS.put(f, ud);
+        }
+    }
+
+    private static Object withArrows(SetupGalaxyUI g, String field, Object hotspot) {
+        String[] sides = ARROWS.get(field);
+        if (sides == null || !(hotspot instanceof Hotspot)) {
+            return hotspot;
+        }
+        Hotspot h = (Hotspot) hotspot;
+        for (String side : sides) {
+            final String arrow = field + side;
+            h = h.with(() -> Reflect.<java.awt.Shape>get(g, arrow));
+        }
+        return h;
     }
 
     // A box holding a parameter: its label from the parameter, its value as painted (null: the parameter's own).
@@ -379,6 +442,12 @@ public final class GalaxySetupScreen extends GameScreen {
     // hints: the box's own usage hints where its handler is not its parameter's toggle (null: by type).
     private void param(GraphBuilder b, SetupGalaxyUI g, String field, Supplier<String> value,
             Supplier<List<String>> hints) {
+        param(b, g, field, value, hints, null);
+    }
+
+    // label: the name the game paints for it (null: the parameter's own label).
+    private void param(GraphBuilder b, SetupGalaxyUI g, String field, Supplier<String> value,
+            Supplier<List<String>> hints, Supplier<String> label) {
         Object box = Reflect.get(g, field);
         if (!(box instanceof Rectangle) || !ParamNodes.shown((Rectangle) box)) {
             return;
@@ -389,7 +458,8 @@ public final class GalaxySetupScreen extends GameScreen {
             return;
         }
         Supplier<String> v = value != null ? value : p::guideValue;
-        add(b, g, field, spec(g, field).param(p).label(() -> ParamNodes.label(p, false)).value(v).hints(hints).build());
+        Supplier<String> name = label != null ? label : () -> ParamNodes.label(p, false);
+        add(b, g, field, spec(g, field).param(p).label(name).value(v).hints(hints).build());
     }
 
     // A box with a label key and no parameter: a button.
