@@ -92,16 +92,21 @@ final class Alerts {
         final int viewed = GameSession.viewedAlerts();
         b.beginStop("alerts");
         b.pushContext(Loc.plural("ui", "alert.stop", list.size()));
-        for (int i = 0; i < list.size(); i++) {
+        // The map's box draws only the current alert (MainUI.drawAlerts): its title
+        // ("Alert", or "Alert - 2 of 3"), its text and the turn or year in its corner.
+        // The others are drawn in turn as each is dismissed (and were spoken and logged as they came).
+        for (int i = 0; i < 1; i++) {
             final GameAlert alert = list.get(i);
             final int number = viewed + i + 1;
             final boolean current = i == 0;
             NodeVtable vt = new NodeVtable();
             vt.controlType = ControlTypes.BUTTON;
             vt.announcements = Arrays.asList(
-                    NodeAnnouncement.kinded(() -> GameText.t("MAIN_ALERT_TITLE_COUNT", String.valueOf(number),
-                            String.valueOf(total)), AnnouncementKinds.LABEL),
+                    NodeAnnouncement.kinded(() -> total == 1 ? GameText.t("MAIN_ALERT_TITLE")
+                            : GameText.t("MAIN_ALERT_TITLE_COUNT", String.valueOf(number), String.valueOf(total)),
+                            AnnouncementKinds.LABEL),
                     NodeAnnouncement.kinded(() -> describe(alert), AnnouncementKinds.VALUE),
+                    NodeAnnouncement.kinded(Alerts::when, AnnouncementKinds.VALUE),
                     NodeAnnouncement.kinded(() -> String.join(". ", hints(alert, current)), Hints.KIND));
             vt.details = () -> hints(alert, current);
             vt.onClick = (button, mods) -> {
@@ -137,6 +142,13 @@ final class Alerts {
             b.addItem(ControlId.structural(CompositeKey.of("alert", number)), vt);
         }
         b.popContext();
+    }
+
+    // The turn or year the box draws in its corner (Base.longYearOrTurn, as MainUI.drawAlerts calls it).
+    private static String when() {
+        rotp.ui.main.MainUI main = GameMap.mainUI();
+        String s = main == null ? null : main.longYearOrTurn(GameSession.instance().isHotSeat());
+        return s == null ? "" : s.trim().replaceAll("\\s+", " ");
     }
 
     private static String describe(GameAlert alert) {
