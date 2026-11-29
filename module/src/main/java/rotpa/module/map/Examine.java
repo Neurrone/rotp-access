@@ -1057,7 +1057,29 @@ final class Examine {
         Empire pl = GameMap.player();
         b.beginStop("info");
         b.pushContext(CompositeKey.of("transport", tr), () -> Glance.transportTitle(tr));
-        text(b, id("tr", "line"), () -> Glance.transport(tr));
+        // TransportPanel's picture pane (title; In transit, from, to as drawn) and
+        // detail pane (the count; the troops' equipment when bound for another's colony).
+        text(b, id("tr", "line"), () -> {
+            List<String> parts = new ArrayList<String>();
+            parts.add(Glance.transportTitle(tr));
+            parts.add(GameText.t("MAIN_FLEET_IN_TRANSIT"));
+            if (pl.knowETA(tr) && tr.destination() != null) {
+                parts.add(GameText.t("MAIN_FLEET_ORIGIN", pl.sv.knownName(tr.from().id)));
+                parts.add(Glance.destination(tr.destSysId()));
+            }
+            return String.join(", ", parts);
+        });
+        text(b, id("tr", "count"), () -> GameText.t("MAIN_TRANSPORTS_COUNT", String.valueOf(tr.launchSize())));
+        Colony destCol = tr.destination() == null ? null : tr.destination().colony();
+        if (tr.empId() == pl.id && destCol != null && !destCol.empire().isPlayer()) {
+            text(b, id("tr", "equipment"), () -> String.join(", ",
+                    GameText.t("INVASION_TROOP_ARMOR_DESC", tr.armorDesc(), tr.battleSuitDesc()).trim(),
+                    tr.shieldDesc(), tr.weaponDesc()));
+        }
+        if (tr.empId() != pl.id) {
+            // The button pane: Cancel for a transport whose destination is not known.
+            Orders.transportButton(b, tr);
+        }
         b.popContext();
         if (tr.empId() == pl.id) {
             b.beginStop("actions");

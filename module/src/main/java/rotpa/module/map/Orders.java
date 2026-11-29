@@ -708,12 +708,24 @@ final class Orders {
             });
             b.addItem(actionId("surrender"), vt);
         }
-        if (tr.destination() != null && pl.knowETA(tr)) {
-            action(b, "show_dest", () -> GameText.t("MAIN_TRANSPORTS_SHOW_DEST",
-                    pl.sv.knownName(tr.destSysId()), String.valueOf(tr.travelTurnsRemainingAdjusted())),
-                    SidePanes.spot(() -> SidePanes.find("TransportButtonPane"), "destBox"),
-                    () -> GameMap.mainUI().clickedSprite(tr.destination())); // the cursor follows the selection
+        transportButton(b, tr);
+    }
+
+    /**
+     * TransportPanel's one button: "ETA to Alnitak: 2 years" where the player knows
+     * the destination, else "Cancel"; either selects the destination (the game's click).
+     */
+    static void transportButton(GraphBuilder b, final Transport tr) {
+        Empire pl = GameMap.player();
+        if (tr.destination() == null) {
+            return;
         }
+        boolean know = pl.knowETA(tr);
+        action(b, "show_dest", () -> know ? GameText.t("MAIN_TRANSPORTS_SHOW_DEST",
+                pl.sv.knownName(tr.destSysId()), String.valueOf(tr.travelTurnsRemainingAdjusted()))
+                : GameText.t("MAIN_TRANSPORT_CANCEL"),
+                SidePanes.spot(() -> SidePanes.find("TransportButtonPane"), "destBox"),
+                () -> GameMap.mainUI().clickedSprite(tr.destination())); // the cursor follows the selection
     }
 
     static BooleanSupplier always() {
