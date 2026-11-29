@@ -107,6 +107,8 @@ final class ShipBattleScreen extends GameScreen {
         if (m == null) {
             return null;
         }
+        // A new battle resets the mod's state first, so the round said here stays said.
+        sync(m);
         String sys = Battle.player().sv.knownName(m.system().id);
         String title = sys.isEmpty() ? GameText.t("SHIP_COMBAT_TITLE_UNNAMED") : GameText.t("SHIP_COMBAT_TITLE", sys);
         // The opening names the round too: said separately, it would be cut
@@ -188,6 +190,9 @@ final class ShipBattleScreen extends GameScreen {
         if (m != null && m.currentStack() != null) {
             cursorX = m.currentStack().x;
             cursorY = m.currentStack().y;
+            // The screen's landing reads the cursor's cell, the acting stack:
+            // its turn is not read a second time.
+            turnKey = System.identityHashCode(m.currentStack()) + "/" + m.turnCounter();
         }
     }
 
@@ -301,7 +306,14 @@ final class ShipBattleScreen extends GameScreen {
     private NodeVtable cell(final ShipBattleUI ui, final ShipCombatManager m, final int x, final int y) {
         NodeVtable vt = new NodeVtable();
         vt.announcements = Arrays.asList(NodeAnnouncement.kinded(() -> glance(ui, m, x, y), AnnouncementKinds.LABEL));
-        vt.details = () -> cellLines(m, x, y);
+        vt.details = () -> Arrays.asList(Battle.position(x, y));
+        // The box the game draws beside a hovered stack on the player's turn,
+        // less what the readout already said.
+        vt.tooltip = () -> {
+            List<String> box = new ArrayList<String>(Battle.overlay(ui, m, x, y));
+            box.removeAll(Arrays.asList(glance(ui, m, x, y).split(", ")));
+            return box;
+        };
         vt.subject = Battle.occupant(m, x, y);
         vt.hotspot = new rotpa.module.game.Hotspot(ui, () -> Battle.cellBounds(ui, x, y));
         vt.excludeFromSearch = true;
@@ -365,16 +377,6 @@ final class ShipBattleScreen extends GameScreen {
         }
         return usable.isEmpty() ? Loc.get("ui", "combat.option.no_fire")
                 : Loc.get("ui", "combat.option.fire", "weapons", String.join(", ", usable));
-    }
-
-    private List<String> cellLines(ShipCombatManager m, int x, int y) {
-        List<String> out = new ArrayList<String>();
-        out.add(Battle.position(x, y));
-        for (CombatStack st : Battle.at(m, x, y)) {
-            out.add(Battle.describe(m, st));
-            out.addAll(Battle.scan(st));
-        }
-        return out;
     }
 
     private void actions(GraphBuilder b, final ShipBattleUI ui, final ShipCombatManager m) {
