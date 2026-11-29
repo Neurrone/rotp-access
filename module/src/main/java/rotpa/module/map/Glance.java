@@ -33,6 +33,11 @@ final class Glance {
 
     /** The cell glance: its things, own first, then the nebula; an empty cell is its coordinates. */
     static String cell(MapIndex index, int east, int north, int size) {
+        return cell(index, east, north, size, null);
+    }
+
+    /** The cell glance with more parts (targeting's travel turns, a range word) before its coordinates. */
+    static String cell(MapIndex index, int east, int north, int size, List<String> extra) {
         List<Thing> things = sorted(index.in(east, north, size));
         MapFrame f = index.frame();
         float[] box = GameMap.box(f, east, north, size);
@@ -47,6 +52,9 @@ final class Glance {
         }
         if (nebula) {
             parts.add(Loc.get("ui", "map.glance.nebula"));
+        }
+        if (extra != null) {
+            parts.addAll(extra);
         }
         // The cell's coordinates always come last (owner ruling 2026-11-29),
         // alone on an empty cell.
@@ -379,16 +387,60 @@ final class Glance {
 
     /** The fleet as the fleet panel's header shows it: title, ships, status, destination and ETA where known. */
     static String fleet(ShipFleet fl) {
-        Empire pl = GameMap.player();
         List<String> parts = new ArrayList<String>();
         parts.add(fleetTitle(fl));
         parts.add(ships(shipCount(fl)));
         parts.addAll(fleetStatus(fl));
-        if (fl.empId() != pl.id && !fl.empire().isMonster()) {
-            if (pl.alliedWith(fl.empId())) {
-                parts.add(GameText.t("MAIN_FLEET_ALLY"));
-            } else if (pl.atWarWith(fl.empId())) {
-                parts.add(GameText.t("MAIN_FLEET_ENEMY"));
+        // Ally / Enemy only where the fleet panel draws it: a fleet under way.
+        String relation = relation(fl);
+        if (relation != null) {
+            parts.add(relation);
+        }
+        return String.join(", ", parts);
+    }
+
+    // FleetGraphicPane's Ally / Enemy line: drawn for another empire's fleet under way only.
+    private static String relation(ShipFleet fl) {
+        Empire pl = GameMap.player();
+        boolean underWay = fl.launched() || (fl.isDeployed() && !pl.knowETA(fl));
+        if (!underWay || fl.empire().isPlayer() || fl.empire().isMonster()) {
+            return null;
+        }
+        if (pl.alliedWith(fl.empId())) {
+            return GameText.t("MAIN_FLEET_ALLY");
+        }
+        return pl.atWarWith(fl.empId()) ? GameText.t("MAIN_FLEET_ENEMY") : null;
+    }
+
+    /**
+     * The fleet panel's picture pane (FleetGraphicPane) as drawn: its title,
+     * then its status lines top-down (Ally/Enemy, In transit, to; or
+     * Deployed, from, to; or In orbit, by).
+     */
+    static String fleetPanelLine(ShipFleet fl) {
+        Empire pl = GameMap.player();
+        List<String> parts = new ArrayList<String>();
+        parts.add(fleetTitle(fl));
+        if (fl.launched() || (fl.isDeployed() && !pl.knowETA(fl))) {
+            String relation = relation(fl);
+            if (relation != null) {
+                parts.add(relation);
+            }
+            parts.add(GameText.t(fl.retreating() ? "MAIN_FLEET_RETREATING" : "MAIN_FLEET_IN_TRANSIT"));
+            if (pl.knowETA(fl) && fl.hasDestination()) {
+                parts.add(destination(fl.destSysId()));
+            }
+        } else if (fl.isDeployed()) {
+            parts.add(GameText.t(fl.retreating() && fl.empire().isPlayer() ? "MAIN_FLEET_RETREATING"
+                    : "MAIN_FLEET_DEPLOYED"));
+            if (fl.system() != null) {
+                parts.add(GameText.t("MAIN_FLEET_ORIGIN", pl.sv.knownName(fl.system().id)));
+            }
+            parts.add(destination(fl.destSysId()));
+        } else {
+            parts.add(GameText.t("MAIN_FLEET_IN_ORBIT"));
+            if (fl.system() != null) {
+                parts.add(GameText.t("MAIN_FLEET_LOCATION", pl.sv.knownName(fl.system().id)));
             }
         }
         return String.join(", ", parts);

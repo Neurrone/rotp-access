@@ -118,9 +118,15 @@ final class Orders {
     }
 
     /** The fleet panel's ship counts (sending of each design), with All and None. */
+    /** The fleet's ship counts are controls (the fleet panel shows its adjust arrows). */
+    static boolean countsShown(ShipFleet fl) {
+        Empire pl = GameMap.player();
+        return fl.empId() == pl.id && fl.canBeAdjustedBy(pl) && !fl.isDeployed() && panelHolds(fl);
+    }
+
     static void fleetCounts(GraphBuilder b, final ShipFleet fl) {
         final Empire pl = GameMap.player();
-        if (fl.empId() != pl.id || !fl.canBeAdjustedBy(pl) || fl.isDeployed() || !panelHolds(fl)) {
+        if (!countsShown(fl)) {
             return;
         }
         b.beginStop("ships");
@@ -138,9 +144,12 @@ final class Orders {
                 if (d == null) {
                     return "";
                 }
+                // As FleetDetailPane.drawShip writes it: "6", or "3/6" while fewer are chosen.
+                int sending = sending(fl, d.id());
+                int all = fl.num(d.id());
                 return Loc.get("ui", "order.ship_count", "design", d.name(),
-                        "count", GameText.t("MAIN_FLEET_SHIP_COUNT", String.valueOf(sending(fl, d.id())),
-                                String.valueOf(fl.num(d.id()))));
+                        "count", sending == all ? String.valueOf(all)
+                                : GameText.t("MAIN_FLEET_SHIP_COUNT", String.valueOf(sending), String.valueOf(all)));
             };
             vt.announcements = Arrays.asList(new NodeAnnouncement(text, true, AnnouncementKinds.LABEL));
             vt.stateText = text;
@@ -228,9 +237,22 @@ final class Orders {
         String key = fl.isRetreatingThisTurn() ? "action.retreat_to" : fl.inTransit() ? "action.redirect"
                 : fl.isDeployed() ? "action.change_destination" : "action.move";
         final ControlId back = actionId("fleet.move");
-        action(b, "fleet.move", () -> Loc.get("ui", key), SidePanes.spot(() -> SidePanes.find("FleetButtonPane"),
+        // While a destination is being chosen and the panel shows a valid one, the
+        // game's button is "Deploy Fleet" (FleetButtonPane): it sends to that star.
+        java.util.function.BooleanSupplier deploy = () -> {
+            StarSystem shown = Examine.displayedDestination();
+            return map.targeting() != null && shown != null && fl.canReach(shown) && fl.canSendTo(shown.id);
+        };
+        action(b, "fleet.move", () -> deploy.getAsBoolean() ? GameText.t("MAIN_FLEET_DEPLOY_FLEET")
+                : Loc.get("ui", key), SidePanes.spot(() -> SidePanes.find("FleetButtonPane"),
                 "deployBox", "undeployBox"),
-                () -> map.startTargeting(new Targeting(Targeting.Kind.FLEET, -1, back, false)));
+                () -> {
+                    if (deploy.getAsBoolean()) {
+                        map.commitFromPanel();
+                    } else {
+                        map.startTargeting(new Targeting(Targeting.Kind.FLEET, -1, back, false));
+                    }
+                });
     }
 
     /** The colony's order actions (EmpireShipPane's buttons and the map's rally gestures). */
