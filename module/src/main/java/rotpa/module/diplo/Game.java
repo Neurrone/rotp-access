@@ -101,8 +101,14 @@ final class Game {
         return sentences(java.util.Arrays.asList(lines));
     }
 
+    // The game's texts may carry its markup (a <br> in COUNCIL_SUMMARY): never
+    // spoken raw.
     static String t(String key) {
-        return GameText.t(key);
+        return plain(GameText.t(key));
+    }
+
+    private static String plain(String s) {
+        return s != null && (s.indexOf('<') >= 0 || s.indexOf('&') >= 0) ? rotpa.core.text.HtmlLines.flat(s) : s;
     }
 
     static String t(String key, Object... vals) {
@@ -110,6 +116,6 @@ final class Game {
         for (int i = 0; i < vals.length; i++) {
             s[i] = String.valueOf(vals[i]);
         }
-        return GameText.t(key, s);
+        return plain(GameText.t(key, s));
     }
 }
