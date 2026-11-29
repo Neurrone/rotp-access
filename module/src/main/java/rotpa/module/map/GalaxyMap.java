@@ -50,7 +50,7 @@ public final class GalaxyMap {
     private final Supplier<MapMemory> memory;
     private final SpeechPipeline speech;
     private final EventLog events;
-    private final GraphNavigator nav;
+    final GraphNavigator nav;
     final MapScreen screen;
     final Picker picker;
     private final TurnWatch turns;
@@ -103,7 +103,10 @@ public final class GalaxyMap {
 
     /** The map cursor has the keys: the map shows, nothing examined, no picker open. */
     public boolean cursorActive() {
-        return mapShown() && !screen.examining() && !picker.open();
+        // The map screen must be the one on top: an overlay of the mod's own
+        // (the key help) leaves the map shown underneath, and its keys are
+        // the overlay's.
+        return mapShown() && nav.screen() == screen && !screen.examining() && !picker.open();
     }
 
     MapMemory mem() {

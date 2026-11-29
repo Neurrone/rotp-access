@@ -189,8 +189,9 @@ final class RotpaInput {
         }
         if (!action.isAvailable()) {
             // Every mod key is scoped: where it does not apply it is not
-            // claimed, and the game gets the key as if the mod were absent.
-            return false;
+            // claimed, and the game gets the key as if the mod were absent,
+            // except under an overlay of the mod's own, which keeps every key.
+            return exclusive;
         }
         try {
             action.perform(digit);

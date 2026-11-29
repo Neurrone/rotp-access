@@ -5,6 +5,9 @@
   "mod.off": "ROTP Access off",
 
   "screen.main_menu": "Main menu",
+  "screen.help_overlay": "Help",
+  "help_overlay.next": "Next",
+  "help_overlay.close": "Close help",
 
   "hint.line": "{key}: {action}",
   "hint.ctrl_enter": "Ctrl+Enter",

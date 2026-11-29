@@ -26,7 +26,7 @@ public final class MapKeys {
 
     public static void register(InputRegistry keys, final GalaxyMap map) {
         BooleanSupplier cursor = map::cursorActive;
-        BooleanSupplier examining = () -> map.mapShown() && map.screen.examining() && !map.picker.open();
+        BooleanSupplier examining = () -> map.mapShown() && map.nav.screen() == map.screen && map.screen.examining() && !map.picker.open();
 
         on(keys, "map.up", KeyChord.of(KeyEvent.VK_UP, "key.up"), cursor, d -> map.move(Heading.NORTH));
         on(keys, "map.down", KeyChord.of(KeyEvent.VK_DOWN, "key.down"), cursor, d -> map.move(Heading.SOUTH));

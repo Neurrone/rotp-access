@@ -133,11 +133,14 @@ final class RotpaKeys {
     // chord of it (the control's usage hint says which of those do something).
     private static void clickKeys(InputRegistry keys, GraphNavigator nav, String id, int button, int code,
             String name) {
+        // Over the mod's own overlays too: the click goes to whatever control
+        // is focused, which on an overlay is the overlay's (the F1 help's rows).
         keys.register(InputAction.of(id, "help." + id)
                 .bind(KeyChord.of(code, name))
+                .overOverlay()
                 .when(() -> nav.wouldClick(button, 0))
                 .handle(d -> nav.click(button, 0)));
-        InputAction modified = InputAction.of(id + ".modified", "help." + id).unlisted()
+        InputAction modified = InputAction.of(id + ".modified", "help." + id).unlisted().overOverlay()
                 .when(() -> nav.wouldClick(button, RotpaInput.pressModifiers()))
                 .handle(d -> nav.click(button, RotpaInput.pressModifiers()));
         for (int mods : MODIFIER_SETS) {

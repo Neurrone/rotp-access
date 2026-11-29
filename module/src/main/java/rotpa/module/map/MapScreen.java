@@ -101,7 +101,7 @@ public final class MapScreen extends AccessScreen {
             if (GameSession.performingTurn() && keys.equals("N")) {
                 continue;
             }
-            out.add(new KeyOffer("game." + n++, keys, label, null));
+            out.add(new KeyOffer("game." + n++, keys, label, rotpa.module.game.GameKeys.chord(keys)));
         }
         return out;
     }

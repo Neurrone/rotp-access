@@ -57,6 +57,7 @@ public class RotpaModule implements ModModule {
         screens.register(new rotpa.module.screens.GalaxySetupScreen(nav));
         screens.register(new rotpa.module.screens.OptionsScreen(nav));
         screens.register(new rotpa.module.screens.DialogScreen(nav));
+        screens.register(new rotpa.module.screens.HelpOverlayScreen());
         help = new HelpScreen(h, nav);
         screens.register(help);
         events = new EventLog(h.speech(), settings.announcements);
