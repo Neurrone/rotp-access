@@ -2,7 +2,9 @@
 # version from gradle.properties). Its root is meant to be extracted straight
 # into the game folder:
 #   rotp-access-install.cmd, rotp-access-uninstall.cmd   (run deploy.ps1)
-#   rotp-access-guide.md, rotp-access-changelog.md        (docs/player/guide.md, CHANGELOG.md)
+#   rotp-access-docs\  the player docs, the mdBook built from docs_src\ by
+#                      build_docs.ps1 (open rotp-access-docs\index.html; works offline)
+#   rotp-access-changelog.md                              (CHANGELOG.md)
 #   mods\rotp-access\  rotpa-host-all.jar, rotpa-module.jar, prism.dll,
 #                      Prism's LICENSES\, deploy.ps1
 # Adapted from snd-access's build_release.ps1 (docs/reuse-provenance.md).
@@ -39,10 +41,14 @@ if (-not $NoBuild) {
     if ($code -ne 0) { throw "gradle build failed with exit code $code" }
 }
 
+# The player docs, rebuilt every time (mdbook on PATH; cheap). build_docs.ps1 throws on failure.
+& (Join-Path $root 'build_docs.ps1')
+$bookDir = Join-Path $root 'docs_src\book'
+if (-not (Test-Path -LiteralPath (Join-Path $bookDir 'index.html'))) { throw "The docs build left no $bookDir\index.html" }
+
 $files = [ordered]@{
     'rotp-access-install.cmd'               = Join-Path $root 'release\rotp-access-install.cmd'
     'rotp-access-uninstall.cmd'             = Join-Path $root 'release\rotp-access-uninstall.cmd'
-    'rotp-access-guide.md'                  = Join-Path $root 'docs\player\guide.md'
     'rotp-access-changelog.md'              = $changelog
     'mods\rotp-access\rotpa-host-all.jar'   = Join-Path $root 'host\build\libs\rotpa-host-all.jar'
     'mods\rotp-access\rotpa-module.jar'     = Join-Path $root 'module\build\libs\rotpa-module.jar'
@@ -76,6 +82,7 @@ foreach ($k in $files.Keys) {
 }
 # Prism is MPL-2.0 (plus its dependencies' licenses); they ship beside the dll.
 Copy-Item -Path (Join-Path $root 'third_party\prism\LICENSES') -Destination (Join-Path $stageDir 'mods\rotp-access\LICENSES') -Recurse
+Copy-Item -Path $bookDir -Destination (Join-Path $stageDir 'rotp-access-docs') -Recurse
 
 $zipPath = Join-Path $releaseDir "RotpAccess-v$version.zip"
 if (Test-Path $zipPath) { Remove-Item -LiteralPath $zipPath -Force }
@@ -101,7 +108,7 @@ try {
 } finally {
     $zip.Dispose()
 }
-foreach ($k in $files.Keys) {
+foreach ($k in @($files.Keys) + 'rotp-access-docs\index.html') {
     if ($names -notcontains $k) { throw "$zipPath is missing $k" }
 }
 Write-Host "Release zip: $zipPath ($([math]::Round((Get-Item $zipPath).Length / 1MB, 1)) MB, $($names.Count) entries)"

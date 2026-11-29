@@ -1,0 +1,124 @@
+# Galaxy Map
+
+The map is a grid of cells with a cursor you move. The same keys work on the maps of the Fleets and Systems screens, and most of them on the History screen.
+
+## Coordinates
+
+Positions are said as coordinates in the form "(x, y)", where x is east and y is north. Your original home world is at (0, 0). That origin never moves, even if you lose your home world.
+
+Directions between two points are said as offsets, for example "4 east, 1 north".
+
+## Moving the cursor
+
+- Arrows: move one cell. The cell is described: star, owner, colony, fleets and more. An empty cell says its coordinates.
+- `Plus` / `Minus`: larger or smaller cells: 1, 3, 5 or 9 light years. A large cell summarises what it holds, which is faster over empty space.
+- `Shift+C`: the cursor's coordinates
+- `Ctrl+C`: jump to your capital
+- `Backspace`: go back to where you were before the last jump
+- `Alt+Left` / `Alt+Right`: for the fleet or transport under the cursor, jump to where it came from or where it is going
+
+`Plus`, `Minus` and the digits are the main-row keys. The numpad keeps the game's own meanings.
+
+When the cursor leaves your ships' range the mod says "out of range" once, and "in range" when it comes back. Nothing is said while it stays on one side.
+
+## Sweep
+
+`Shift+Arrow` sweeps in that direction. It lists what lies in the quarter of the map in that direction, nearest first, and goes to the first one. It says the span, where it starts and the count, for example "Entities northwest to northeast of Sol, 7 entities".
+
+- Press the same `Shift+Arrow` again for the next one, and the opposite one to go back. Each step says "2 of 7" and describes the cell.
+- At either end, the key stays put and says the step again, such as "7 of 7".
+- If there is nothing in that direction, the cursor does not move and you hear "0 entities" with the span.
+- A plain arrow, `Enter`, a jump or a sideways `Shift+Arrow` ends the sweep ("Sweep ended"). The next sweep starts from where you are.
+- During a sweep, `Backspace` returns to where the sweep started.
+
+## Scanner
+
+The scanner lists everything on the map you can see, by category, nearest to the cursor first. Categories include your systems, other empires' systems, colonizable systems, fleets and transports; the systems of each other empire come last.
+
+- `Ctrl+PageUp` / `Ctrl+PageDown`: previous / next category
+- `Ctrl+Shift+PageUp` / `Ctrl+Shift+PageDown`: previous / next subcategory
+- `Alt+PageUp` / `Alt+PageDown`: previous / next item
+- `Alt+Home`: move the cursor to the item
+- `Alt+End`: the item's distance and direction again
+- `Backspace`: return the cursor to where it was before the jump
+
+## Surveyor
+
+The surveyor summarises what is within a radius of the cursor, 10 light years at first.
+
+- `Shift+W` / `Shift+X`: larger / smaller radius, in steps of 5 from 5 to 30
+- `Shift+Q`: star systems by owner
+- `Shift+A`: your fleets
+- `Shift+Z`: other fleets and monsters
+- `Shift+E`: systems you can colonize
+- `Shift+D`: threats: hostile ships and how soon they can reach the cursor
+
+## Bookmarks
+
+There are ten bookmarks, on the main-row digits `1` to `0`.
+
+- `Shift+Digit`: set the bookmark at the cursor, replacing any earlier one
+- `Ctrl+Digit`: jump to it
+- `Alt+Digit`: its distance and direction from the cursor
+
+Bookmarks are saved with each game.
+
+## Selecting and examining
+
+- `Enter`: select what is in the cell. If several things are there, a list opens to pick one; `Enter` picks, `Escape` closes it.
+- `Tab`: examine the selection: its side panel, with every detail and its list of actions.
+- `Shift+Tab` or `Escape`: back to the map, with the cursor where it was.
+- `Slash`: what is selected and where it is from the cursor
+- `Ctrl+Slash`: move the cursor to the selection
+
+The side panel is the game's own panel, read section by section. For your colony it holds the colony's figures, the five spending sliders with their locks, ship building and the governor. For a fleet it holds its ships, with a count for each design to send.
+
+## Action lists
+
+Every selected fleet or colony has an action list in its side panel. It holds only the actions possible right now, including those the game offers only as a hotkey or a right click. For example:
+
+- Your fleet: move, change ship counts, retreat or guard, undeploy.
+- Your colony: send transports, abandon, set or stop a rally point, move all rally points from here, flag colour, colony view.
+- Other systems: flag colour.
+
+## Targeting orders
+
+An action that needs a destination, such as moving a fleet, sending transports or setting a rally point, starts targeting. The mod says what to choose, for example "Select destination for" and the fleet, and says it again whenever you come back to the map. Then:
+
+- Move the cursor as usual, or use the scanner, which opens on the valid destinations, sorted by travel time. Each valid star says how many turns away it is. Range words use the selected fleet's own range.
+- `Space`: preview the star at the cursor: distance, turns, slowdowns
+- `Enter`: confirm. The order is read back from the game, for example the fleet's destination and arrival.
+- `Escape`: cancel and go back to the actions
+- `Tab`: back to the side panel, for example to change how many ships go
+
+## Alerts
+
+The game's map alerts, such as trespassing fleets or destroyed factories, are spoken when they arrive and kept in the log. The side panel's last section, reached with `Tab`, lists every alert not yet dismissed, with a count.
+
+- `Enter` on the current alert dismisses it.
+- `Backslash` shows its system on the map and moves the cursor there. For a spy report alert, it opens the report.
+
+## Ending the turn
+
+The game's `N` key ends the turn. The mod says "Turn processing". During the turn, every prompt the game opens, such as a battle, a colony ship arriving, new research or a diplomat's message, is a screen you answer with the usual keys.
+
+When the turn is over you hear the turn summary, for example "Turn 42. 3 events" and the events. It holds what the game does not announce on its own:
+
+- other empires' or monsters' fleets newly seen, or newly heading for your systems, with their arrival
+- your fleets that arrived
+- systems that changed owner or were colonized, where you can see them
+- systems that came into or left your ships' range
+- colonies newly under threat, or no longer threatened
+
+Every item is also a line in the log buffer.
+
+## Game hotkeys on the map
+
+The game's own map keys keep working, for example:
+
+- `G` game menu, `S` systems, `F` fleets, `D` design, `R` races, `C` colonies, `T` tech, `O` options
+- `F2` / `F3` cycle colonies, `F9` / `F10` your fleets, `F7` / `F8` threatened colonies
+- `PageDown` / `PageUp` next and previous idle fleet
+- `Shift+S` spy report
+
+When one of these selects something, the mod's cursor follows it. F1 lists all the game keys live on the map.
