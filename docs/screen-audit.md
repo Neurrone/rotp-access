@@ -177,3 +177,17 @@ Walked on two-human hot-seat and play-by-email games started from galaxy setup (
 | Native decision screens on the revealed map (colonize prompt via `selectHotSeatColonize`) | the map's own chrome uncovered (known, followups.md) | Read by the existing prompt screens; No answered the game's callback (false). |
 
 Seat isolation checked: during the cover the log buffer is empty (the cover's own state) and Ctrl+K and other glances are not claimed; each seat's log, cursor ((2, 0) kept for one seat, its own homeworld for the other), bookmarks and on/off come back at its hand-off (Ctrl+Shift+M off for one seat: silent at its turns, the other seat and the cover unaffected; back on: its pending turn summary is said); each seat's turn summary diffs its own previous view; speech stops at every hand-off; the map's sweep, scanner and targeting reset per seat; alerts and combat narration are not spoken under the cover. Sidecars: HotSeat-LastSafe and recent got `.rotpa.json` (both seats); Load and restore-last-safe restored them (`restoreHotSeatEnvelope` exit hook; the saves a hot-seat load makes before its own event are written after the load is applied). Play by email: no sidecar next to any turn file; each seat that played here is in `mods\rotp-access\pbem\<match>\<seat>.rotpa.json`, restored on loading that match's files (cursor (2, 0) came back).
+
+## Mod settings pages (phase 10), 2026-11-29
+
+Reached by the game's own options: main menu Settings → User Interface → ROTP Access, and in game O (Rules) → User Interface → ROTP Access; in a hot-seat match the User Interface page is the game's MULTIPLAYER_DISPLAY page, which carries the same button (checked by `/eval` on its map; opening it inside a live match is not yet walked). Dev game on port 8773, English, 1427x892.
+
+| Page | /coverage | Notes |
+|---|---|---|
+| ROTP Access (top) | 20 areas, 0 uncovered (11 mod controls, all with hotspots) | Usage hints toggle; buttons to the four sub-pages, each saying Default or Custom as the game's own sub-page buttons do. |
+| Announcement parts | 88 areas, 0 uncovered | Per part (a section title): Speak, Include suffix punctuation. |
+| Readouts → Buttons (and Containers) | 32 to 88 areas, 0 uncovered | Per part: Order ("1 of 10", Left/Right and clicks move it, Delete restores the default order), Speak and suffix "as the global setting" until set. |
+| Events | 56 areas, 0 uncovered | Per event: Announce, Add to the log buffer. |
+| Keys, and each context page (Menus, lists and panels; Galaxy map cursor; Combat grid ...) | 33 / 60 / 32 areas, 0 uncovered | One button per rebindable key: Enter captures a new chord, Delete puts back the default; "Put every key back to its default" on the Keys page. |
+
+Operated and confirmed (settings.json read after each): hints off and on (the hint part left every readout, then came back; flipping back to the default unsets the value); a part moved twice and reset; map "cursor north" rebound: Ctrl+K refused (Turn and year, in-game screens), Shift+S refused (a game key on the galaxy map), Ctrl+X taken, then Ctrl+X moved the cursor on a live map, plain Up no longer did, and the F1 key help listed "Ctrl+X"; the middle-click key: K refused, Ctrl+; refused (a click key takes no modifiers), ; taken, then ; on the row reset it; Put every key back emptied the file's key entries. Readouts compared with screenshots: top page, Buttons readout page, galaxy-map keys page, Events, the User Interface page with the new button.

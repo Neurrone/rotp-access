@@ -80,6 +80,8 @@ public class RotpaModule implements ModModule {
         help.setKeys(keys);
         rotpa.module.combat.Combat.install(screens, keys, events, nav, buffers);
         rotpa.module.extras.Extras.install(screens, keys, nav, h.speech());
+        // The player's rebindings, over the complete table.
+        rotpa.module.keys.KeyBindings.install(keys, settings.settings);
         input = new RotpaInput(screens, nav, help, keys, h.speech(), state);
         if (h.speech().isMuted()) {
             muteGameSound();
@@ -101,6 +103,7 @@ public class RotpaModule implements ModModule {
             host.speech().speak(Loc.get("ui", "greeting", "version", ModVersion.current()), false);
         }
         state.tick();
+        rotpa.module.settings.page.ModPages.tick();
         drainGameEvents();
         state.flushSaves(); // after the drain: a load in it is applied first
         if (!state.enabled()) {
@@ -227,8 +230,14 @@ public class RotpaModule implements ModModule {
 
     @Override
     public void dispose() {
-        // The module registers nothing permanent: the host owns the dispatcher
-        // and the pump, and both reach the module only through the Dispatcher.
+        // The host owns the dispatcher and the pump, and both reach the module
+        // only through the Dispatcher. The one thing put into the game is the
+        // settings pages (AllSubUI and the label table): taken out here.
+        try {
+            rotpa.module.settings.page.ModPages.uninstall();
+        } catch (Throwable t) {
+            ModLog.error("removing the settings pages failed", t);
+        }
     }
 
     @Override

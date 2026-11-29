@@ -72,6 +72,8 @@ public final class ModSettings {
             if (type.common == null) {
                 parts.remove(AnnouncementKinds.ROLE); // a type with no role word
             }
+            // Last: what the control's other clicks do (the usage-hint switch is this part's global "speak").
+            parts.add(rotpa.module.game.Hints.KIND);
             a.readout(Announcements.READOUTS, type.key, parts);
         }
         a.readout(Announcements.READOUTS, GraphBuilder.CONTAINER_READOUT,
