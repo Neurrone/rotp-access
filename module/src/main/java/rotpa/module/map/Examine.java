@@ -47,6 +47,17 @@ final class Examine {
     }
 
     static void build(GraphBuilder b, GalaxyMap map) {
+        panel(b, map);
+        map.alerts.build(b);
+        MainUI main = GameMap.mainUI();
+        if (main != null) {
+            MapChrome.controls(b, main.map(), "main");
+            MapChrome.buttons(b, main);
+        }
+    }
+
+    /** The side panel of the selection (its card and action list). */
+    static void panel(GraphBuilder b, GalaxyMap map) {
         MainUI main = GameMap.mainUI();
         rotp.model.Sprite clicked = main == null ? null : main.clickedSprite();
         IMappedObject o = GalaxyMap.selectionObject();
@@ -62,11 +73,6 @@ final class Examine {
             fleet(b, map, (ShipFleet) o);
         } else if (o instanceof Transport) {
             transport(b, (Transport) o);
-        }
-        map.alerts.build(b);
-        if (main != null) {
-            MapChrome.controls(b, main.map(), "main");
-            MapChrome.buttons(b, main);
         }
     }
 

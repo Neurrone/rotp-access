@@ -133,6 +133,20 @@ final class Coverage {
         for (String f : new String[] {"buttonSlider", "buttonIncr", "buttonDecr"}) {
             HIDDEN_WHEN.put("RacesDiplomacyUI." + f, otherShown);
         }
+        // The spy report's Intelligence and Threaten buttons: drawn only with an
+        // empire's report shown (and Threaten only when the player can threaten).
+        java.util.function.Supplier<rotp.model.empires.Empire> spySel = () -> {
+            rotp.ui.RotPUI r = rotp.ui.RotPUI.instance();
+            Object o = r == null || r.mainUI() == null ? null : r.mainUI().overlay();
+            return o instanceof rotp.ui.main.overlay.MapOverlaySpies
+                    ? rotpa.module.game.Reflect.<rotp.model.empires.Empire>get(o, "selectedEmpire") : null;
+        };
+        HIDDEN_WHEN.put("MapOverlaySpies.intelButton", () -> spySel.get() == null);
+        HIDDEN_WHEN.put("MapOverlaySpies.threatenButton", () -> spySel.get() == null
+                || !rotp.model.game.GameSession.instance().galaxy().player().diplomatAI().canThreaten(spySel.get()));
+        // MainUI's year display (its first control sprite) is neither drawn nor
+        // hit-tested while an alert shows (YearDisplaySprite.draw / isSelectableAt).
+        HIDDEN_WHEN.put("MainUI.baseControls[0]", () -> rotp.model.game.GameSession.currentAlert() != null);
         // The Races empire list's whole area (drag and wheel scrolling only; RacePlayerRelationsPane):
         // its rows are the controls, and with no empire known it is an empty box.
         IGNORED.add("RacePlayerRelationsPane.contactsListBox");
@@ -245,7 +259,19 @@ final class Coverage {
         }
         if (c instanceof BasePanel) {
             skipNotControls(c, seen);
+            int before = out.size();
             fields(c, c, root, out, seen);
+            if (overlay instanceof rotp.ui.main.overlay.IMapOverlay
+                    && ((rotp.ui.main.overlay.IMapOverlay) overlay).consumesClicks(null)) {
+                // An overlay that takes the map's clicks (MainUI.clickingOnSprite): of
+                // MainUI's own sprites only its nextTurnControls (the overlay's buttons) act.
+                for (int i = out.size() - 1; i >= before; i--) {
+                    String n = out.get(i).name;
+                    if (n.startsWith("MainUI.") && !n.startsWith("MainUI.nextTurnControls")) {
+                        out.remove(i);
+                    }
+                }
+            }
         }
         if (overlay != null) {
             fields(overlay, ((rotp.ui.main.MainUI) c).map(), root, out, seen);

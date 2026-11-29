@@ -104,5 +104,8 @@ final class AdviceScreen extends AccessScreen {
         ControlId id = ControlId.structural(CompositeKey.of("advice", "ok"));
         b.addItem(id, button);
         b.setStart(id);
+        // The advice takes no clicks from the map (consumesClicks false): the
+        // side panel, the map's control sprites and the button bar stay live.
+        rotpa.module.map.MapChrome.beside(b);
     }
 }

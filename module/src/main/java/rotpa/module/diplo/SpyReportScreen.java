@@ -176,6 +176,9 @@ final class SpyReportScreen extends NoticeScreen {
     @Override
     public void build(GraphBuilder b) {
         b.beginStop("report");
+        // The turn (or year) the report draws above its title.
+        b.addItem(ControlId.structural("spy-turn"), Ctl.line(() -> overlay().displayYearOrTurn()));
+        b.addItem(ControlId.structural("spy-title"), Ctl.line(() -> Game.t("NOTICE_SPIES_TITLE")));
         Empire sel = selected();
         if (sel == null) {
             b.addItem(ControlId.structural("spy-none"), Ctl.line(() -> Game.t("NOTICE_SPIES_NO_ACTIVITY")));
@@ -194,14 +197,17 @@ final class SpyReportScreen extends NoticeScreen {
         b.beginStop("buttons");
         if (sel != null && Game.player().diplomatAI().canThreaten(sel)) {
             b.addItem(ControlId.structural("spy-threaten"),
-                    Ctl.button(() -> Game.t("NOTICE_SPIES_THREATEN"), null, () -> overlay().threaten()));
+                    spot(Ctl.button(() -> Game.t("NOTICE_SPIES_THREATEN"), null, () -> overlay().threaten()),
+                            "threatenButton"));
         }
         if (sel != null) {
             b.addItem(ControlId.structural("spy-manage"),
-                    Ctl.button(() -> Game.t("NOTICE_SPIES_MANAGE"), null, () -> overlay().manageSpies()));
+                    spot(Ctl.button(() -> Game.t("NOTICE_SPIES_MANAGE"), null, () -> overlay().manageSpies()),
+                            "intelButton"));
         }
         b.addItem(ControlId.structural("spy-close"),
-                Ctl.button(() -> Game.t("NOTICE_SPIES_CLOSE"), null, () -> overlay().advanceMap()));
+                spot(Ctl.button(() -> Game.t("NOTICE_SPIES_CLOSE"), null, () -> overlay().advanceMap()),
+                        "closeButton"));
 
         List<Empire> emps = empires();
         if (emps.size() > 1) {
@@ -218,6 +224,19 @@ final class SpyReportScreen extends NoticeScreen {
                 b.addItem(ControlId.referenced(e, CompositeKey.of("spy", "tab", e.id)), vt);
             }
         }
+        // The side panel and the button bar stay live beside the report.
+        rotpa.module.map.MapChrome.under(b);
+    }
+
+    // A button the report draws as a map sprite, where it drew it.
+    private NodeVtable spot(NodeVtable vt, final String field) {
+        rotp.ui.main.MainUI main = rotp.ui.RotPUI.instance().mainUI();
+        vt.hotspot = new rotpa.module.game.Hotspot(main.map(), () -> {
+            rotp.model.Sprite s = Reflect.get(overlay(), field);
+            return s == null || s.getBox() == null || s.getBox().width <= 0 ? null
+                    : new java.awt.Rectangle(s.getBox());
+        });
+        return vt;
     }
 
     @Override

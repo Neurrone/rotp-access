@@ -80,6 +80,14 @@ public final class GalaxyMap {
         this.picker = new Picker(this);
         this.turns = new TurnWatch(events);
         this.alerts = new Alerts(this, events);
+        current = this;
+    }
+
+    // The module's one map (a reload makes a new one).
+    private static GalaxyMap current;
+
+    static GalaxyMap current() {
+        return current;
     }
 
     public MapScreen screen() {

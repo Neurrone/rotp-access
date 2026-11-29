@@ -273,6 +273,8 @@ public final class ErrorScreens {
                         sprite(button(() -> GameText.t("MAIN_AUTOSAVE_FAILED_OK"), ((MapOverlayAutosaveFailed) o)::ok),
                                 o, "okButton"));
             }
+            // The side panel and the button bar stay live under the warning (outside a turn).
+            rotpa.module.map.MapChrome.under(b);
         }
     }
 }

@@ -280,6 +280,41 @@ public final class MapChrome {
         return h.lines();
     }
 
+    /**
+     * What stays live under a map overlay that takes the map's own clicks
+     * (the spy report, the warnings: IMapOverlay.consumesClicks): the side
+     * panel of the selection and the main button bar, Swing panels above the
+     * map. Not while the turn runs (their handlers ignore clicks then).
+     */
+    public static void under(GraphBuilder b) {
+        MainUI main = GameMap.mainUI();
+        GalaxyMap map = GalaxyMap.current();
+        if (main == null || map == null || GameSession.performingTurn()) {
+            return;
+        }
+        // The side panel, where the game still shows it (the spy report hides it).
+        java.awt.Component side = Reflect.get(main, "displayPanel");
+        if (side != null && side.isShowing()) {
+            Examine.panel(b, map);
+        }
+        buttons(b, main);
+    }
+
+    /**
+     * What stays live beside an overlay that leaves the map its clicks (the
+     * map advice): the side panel, the map's control sprites and the button
+     * bar. The map's own objects are the map cursor's, after the overlay.
+     */
+    public static void beside(GraphBuilder b) {
+        under(b);
+        MainUI main = GameMap.mainUI();
+        GalaxyMap map = GalaxyMap.current();
+        if (main != null && map != null && !GameSession.performingTurn()) {
+            map.alerts.build(b);
+            controls(b, main.map(), "main");
+        }
+    }
+
     /** The main map's button bar (MainButtonPanel), as one stop. */
     public static void buttons(GraphBuilder b, final MainUI main) {
         final java.awt.Component panel = main == null ? null : Reflect.get(main, "buttonPanel");
