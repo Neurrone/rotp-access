@@ -232,13 +232,17 @@ public final class GalaxyMap {
         if (!(s instanceof StarSystem || s instanceof Ship)) {
             return;
         }
+        IMappedObject o = (IMappedObject) s;
         if (screen.examining()) {
-            // The panel shows the new selection; the cursor goes there when the
-            // player leaves the panel (leaveExamine).
+            // The panel shows and reads the new selection; the cursor moves there
+            // at once, silently, and its cell (with any range or nebula change) is
+            // read when the player leaves the panel (leaveExamine).
+            MapFrame f = GameMap.frame();
+            jumpTo(GameMap.cellEast(f, o.x()), GameMap.cellNorth(f, o.y()), true);
+            MapView.keepVisible(f, mem().east, mem().north, mem().size);
             followPending = true;
             return;
         }
-        IMappedObject o = (IMappedObject) s;
         MapFrame f = GameMap.frame();
         jumpTo(GameMap.cellEast(f, o.x()), GameMap.cellNorth(f, o.y()), true);
         // landed(): a range or nebula change from the cell before is said here too (owner ruling).
@@ -1007,17 +1011,9 @@ public final class GalaxyMap {
     void leaveExamine() {
         screen.examine(false);
         nav.blur();
-        String here;
-        Sprite s = GameMap.mainUI() == null ? null : GameMap.mainUI().clickedSprite();
-        if (followPending && (s instanceof StarSystem || s instanceof Ship)) {
-            // The game changed the selection while the panel was open: the cursor follows it now.
-            IMappedObject o = (IMappedObject) s;
-            MapFrame f = GameMap.frame();
-            jumpTo(GameMap.cellEast(f, o.x()), GameMap.cellNorth(f, o.y()), true);
-            here = landed();
-        } else {
-            here = glanceHere();
-        }
+        // The cursor followed a selection the game made while the panel was open:
+        // its cell is read as a move (range and nebula compared with the cell before).
+        String here = followPending ? landed() : glanceHere();
         followPending = false;
         speech.speak(Loc.get("ui", "map.then", "first", Loc.get("ui", "map.back_to_map"), "then", here), true);
     }
