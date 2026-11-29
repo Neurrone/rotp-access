@@ -3,7 +3,6 @@
 Loose ends found while building and merging, with where they came from. Remove a line when it is done.
 
 - Tech news prompt (DiscoverTechUI): the reallocate and frame-empire modes are implemented but never seen live. (phase 4)
-- Options search results: focus does not point the sighted view at the focused result. (phase 1 merge)
 - Hot seat: hot-seat saves go through HotSeatPersistence.save, which needs a hook so they get sidecars. (phase 9)
 - SelectNewTechUI: the game's own Up/Down may overrun its list with more than 10 techs (game bug; the mod never sends it those keys). (phase 4)
 - Races (phase 7): not reached live yet: the council's accept/reject ruling, the sabotage result screen, the frame-an-empire choice (DiscoverTechUI steal mode), Manage Spies and the Manage Diplomats rows with empires in range, Status charts with many turns of data.
@@ -13,7 +12,6 @@ Loose ends found while building and merging, with where they came from. Remove a
 - Combat results: the "Click or Escape to Continue" line is not read. Flag colour changes say "changed" without the colour's name. (phase 5)
 - Combat: narration during the game's Auto-Play runs on its thread and is caught by the per-frame check, so it can lag. (phase 5)
 - Front end (audit): the main menu's restart-only state (canRestart) is untested; it needs a display change, and Restart relaunches the JVM.
-- Options search: focusing the search node hovers it, but no screenshot showed the field or its results drawn; confirm what the game shows. A compact page showed a stale "Opponents Number" text the game had not refreshed (the mod reads the real value).
 - Error page: the mod reads every stack line, though the game stops drawing them at the window's bottom edge.
 - Species setup: returning from its help overlay lands on the species list, not on Help.
 - Map warnings (memory low, autosave failed): coverage lists the map's own panels underneath; check whether those still take clicks while a warning is up.
