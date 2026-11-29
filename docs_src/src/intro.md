@@ -31,5 +31,6 @@ This is a first release. Things not finished yet:
 
 ## Links
 
+- [ROTP Access releases](https://github.com/Neurrone/rotp-access/releases)
 - [Remnants of the Precursors Fusion releases](https://github.com/BrokenRegistry/Rotp-Fusion/releases)
 - [Changelog](changelog.md)

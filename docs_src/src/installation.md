@@ -10,7 +10,7 @@
 
 ## Installing
 
-1. Download the ROTP Access release zip.
+1. Download the [latest ROTP Access release](https://github.com/Neurrone/rotp-access/releases/latest): the file named `RotpAccess-v<version>.zip`.
 2. Extract it into the game folder, the folder holding the rotp-Fusion EXE. Keep the zip's folders: it adds a `mods` folder with a `rotp-access` folder inside, and puts `rotp-access-install.cmd` and `rotp-access-uninstall.cmd` beside the EXE.
 3. Run `rotp-access-install.cmd` from the game folder. A console window opens, says what it did, and waits for a key.
 4. Start the game as usual, with the EXE.
