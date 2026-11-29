@@ -78,7 +78,23 @@ public final class SetupRaceScreen extends GameScreen {
     @Override
     public boolean isActive() {
         BasePanel p = panel();
+        restoreAfterRename(p);
         return p != null && p.isShowing() && RotPUI.instance().glassPane() == null && p.glassPane() == null;
+    }
+
+    // Game bug (SetupRaceUI.goToRenameSpecies): opening the species-names
+    // page hides this panel, and closing the page re-inits it without showing
+    // it again, so the window shows the main menu's backdrop while this panel
+    // still takes the keys. As the page closes, the panel is opened again the
+    // way the game opens it (selectSetupRacePanel), which is all the game's
+    // close was missing.
+    private static void restoreAfterRename(BasePanel p) {
+        RotPUI ui = RotPUI.instance();
+        if (p != null && !p.isVisible() && ui.selectedPanel() == p && ui.glassPane() == null
+                && p.glassPane() == null) {
+            ModLog.info("species setup: reopened after the species-names page left it hidden (game bug)");
+            ui.selectSetupRacePanel();
+        }
     }
 
     @Override

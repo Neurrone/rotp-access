@@ -392,7 +392,7 @@ public final class DialogScreen extends AccessScreen implements WindowScreen {
         NodeVtable vt = node(toggle ? ControlTypes.TOGGLE : ControlTypes.BUTTON, () -> nameOf(button));
         if (toggle) {
             vt.announcements.add(new NodeAnnouncement(() -> Loc.get("ui",
-                    button.isSelected() ? "state.checked" : "state.unchecked"), true, AnnouncementKinds.STATE));
+                    button.isSelected() ? "state.checked" : "state.unchecked"), true, AnnouncementKinds.VALUE));
         }
         vt.announcements.add(new NodeAnnouncement(
                 () -> button.isEnabled() ? null : Loc.get("ui", "state.unavailable"), true, AnnouncementKinds.ENABLED));

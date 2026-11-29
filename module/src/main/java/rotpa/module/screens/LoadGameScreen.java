@@ -109,13 +109,12 @@ public final class LoadGameScreen extends GameScreen {
         vt.announcements = Arrays.asList(NodeAnnouncement.kinded(() -> Reflect.get(ui, infoField),
                 AnnouncementKinds.LABEL));
         vt.selected = () -> backups == Boolean.TRUE.equals(Reflect.get(ui, "showingBackups"));
-        // As tabs do, moving onto one shows it (the game's click on it).
-        vt.onFocus = () -> {
+        // Moving onto a tab activates it (GraphNavigator.followSelection), as the game's click does.
+        vt.onActivate = () -> {
             if (backups != Boolean.TRUE.equals(Reflect.get(ui, "showingBackups"))) {
                 Reflect.call(ui, "toggleSaveBackupListing");
             }
         };
-        vt.onActivate = vt.onFocus;
         vt.hotspot = SaveFileTable.area(ui, boxField);
         b.addItem(ControlId.structural(CompositeKey.of("load-game", "dir", key)), vt);
     }

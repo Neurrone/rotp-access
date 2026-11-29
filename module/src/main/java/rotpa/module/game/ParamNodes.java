@@ -179,12 +179,7 @@ public final class ParamNodes {
             lines.addAll(more.get());
             return lines;
         };
-        vt.onFocus = () -> {
-            Rectangle r = where.get();
-            if (shown(r)) {
-                Mouse.hover(panel, ModPanels.hitPoint(panel, r));
-            }
-        };
+        vt.onFocus = () -> hoverWhenDrawn(panel, where);
         vt.onClick = (button, mods) -> SwingUtilities.invokeLater(() -> {
             Rectangle r = where.get();
             if (!shown(r)) {
@@ -218,6 +213,39 @@ public final class ParamNodes {
             };
         }
         return vt;
+    }
+
+    // The latest hover asked for; an older one still waiting gives way.
+    private static int hoverRequest;
+
+    /**
+     * Mirrors focus as the mouse over the control. Focus can land before the
+     * game's first paint of a page (an options page opened by key), when its
+     * boxes have no bounds yet: the hover then waits for that paint (a few
+     * timer ticks), unless focus has moved on meanwhile; otherwise the
+     * game's popup would stay on whatever the mouse last hovered.
+     */
+    static void hoverWhenDrawn(final Component panel, final Where where) {
+        final int request = ++hoverRequest;
+        Rectangle r = where.get();
+        if (shown(r)) {
+            Mouse.hover(panel, ModPanels.hitPoint(panel, r));
+            return;
+        }
+        final int[] tries = {0};
+        final javax.swing.Timer t = new javax.swing.Timer(50, null);
+        t.addActionListener(e -> {
+            Rectangle now = where.get();
+            if (request != hoverRequest || !panel.isShowing() || ++tries[0] > 20) {
+                t.stop();
+                return;
+            }
+            if (shown(now)) {
+                t.stop();
+                Mouse.hover(panel, ModPanels.hitPoint(panel, now));
+            }
+        });
+        t.start();
     }
 
     public static boolean shown(Rectangle r) {
