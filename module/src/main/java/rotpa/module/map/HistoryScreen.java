@@ -322,6 +322,8 @@ public final class HistoryScreen extends AccessScreen {
             Rectangle r = owner == null ? null : Reflect.get(owner, field);
             GameControls.click(owner, r, 1, 0, "history " + id);
             if ("play".equals(id)) { // Back and Forward: the turn they move to is spoken by tick
+                // Said here as the button's new state; tick must not say the change again.
+                lastPaused = Boolean.TRUE.equals(Reflect.get(h, "paused"));
                 nav.speakState(label.get());
             }
         };

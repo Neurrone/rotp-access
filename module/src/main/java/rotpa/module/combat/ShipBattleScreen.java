@@ -114,7 +114,8 @@ final class ShipBattleScreen extends GameScreen {
         // The opening names the round too: said separately, it would be cut
         // off by the screen's name (which interrupts) or follow the landing.
         int round = m.turnCounter();
-        if (round >= 0) {
+        // The results page draws its title alone; the round is the battle's.
+        if (round >= 0 && !Battle.resultsShown(ui())) {
             String turn = Loc.get("ui", "combat.turn", "n", round + 1);
             if (round != roundSaid) {
                 roundSaid = round;
@@ -210,6 +211,12 @@ final class ShipBattleScreen extends GameScreen {
     private void roundCheck(ShipCombatManager m) {
         int round = m.turnCounter();
         if (round < 0 || round == roundSaid) {
+            return;
+        }
+        if (m.autoResolve) {
+            // Auto-resolve runs the rest of the battle at once and narrates
+            // none of it (the results page says it): no bare round lines.
+            roundSaid = round;
             return;
         }
         roundSaid = round;
