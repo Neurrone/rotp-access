@@ -28,6 +28,10 @@ public final class RotpaAgent {
     }
 
     private static void start(Instrumentation inst) {
+        LogFile file = LogFile.open(); // first, so the start-up lines are on record too
+        if (file != null) {
+            ModLog.setSink(file::write);
+        }
         ModLog.info("agent starting on java " + System.getProperty("java.version")
                 + " (" + System.getProperty("java.vm.name") + ")");
         try {
