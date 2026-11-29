@@ -73,8 +73,121 @@ final class ColonyPanes {
             if (v != null && v.systemsToDisplay() != null && s.size() != 1) {
                 return W.t("PLANETS_MULTI_SYSTEMS", s.size());
             }
-            return s.isEmpty() ? "" : MapText.system(s.get(0));
+            return s.isEmpty() ? "" : String.join(", ", planetLines(s.get(0)));
         }, pane));
+    }
+
+    /**
+     * What the planet picture draws for one colony (PlanetsUI's
+     * EmpireInfoGraphicPane, then SystemPanel.drawPlanetInfo): the name, the
+     * stargate icon, the transports under way, the alien factories, then the
+     * planet's treaty status (another empire's colony), type, environment,
+     * resources, research event and size. The Systems screen's picture
+     * (SystemInfoPanel's graphic pane) draws no stargate and, for an
+     * unscouted system, only the name.
+     */
+    static List<String> planetLines(StarSystem sys) {
+        return planetLines(sys, true);
+    }
+
+    static List<String> planetLines(StarSystem sys, boolean stargateIcon) {
+        return planetLines(sys, stargateIcon, false);
+    }
+
+    /** massTransport: the Fleets screen's transport panel, whose picture adds the population to the size. */
+    static List<String> planetLines(StarSystem sys, boolean stargateIcon, boolean massTransport) {
+        Empire pl = Empire.thePlayer();
+        int id = sys.id;
+        List<String> out = new ArrayList<String>();
+        out.add(pl.sv.knownName(id));
+        if (!pl.sv.isScouted(id)) {
+            return out;
+        }
+        if (stargateIcon && sys.hasStargate(pl)) {
+            out.add(Loc.get("ui", "map.stargate"));
+        }
+        if (sys.canShowIncomingTransports() && sys.colony() != null) {
+            Colony c = sys.colony();
+            if (sys.empire() != pl) {
+                out.add(W.t("MAIN_TRANSPORT_INCOMING_TROOP", c.playerPopApproachingSystem()));
+            } else {
+                int sent = (int) c.inTransport();
+                int friend = c.playerPopApproachingSystem();
+                int enemy = c.enemyPopApproachingPlayerSystem();
+                if (friend > 0) {
+                    String s = W.t("MAIN_TRANSPORT_INCOMING_POP", friend);
+                    out.add(sent > 0 ? s + W.t("MAIN_TRANSPORT_OUTGOING_POP", -sent) : s);
+                } else if (sent > 0) {
+                    out.add(W.t("MAIN_TRANSPORT_INCOMING_POP", -sent));
+                }
+                if (enemy > 0) {
+                    out.add(W.t("MAIN_TRANSPORT_INCOMING_TROOP", enemy));
+                }
+            }
+        }
+        if (sys.empire() == pl) {
+            for (int e = 0; e < sys.galaxy().numEmpires(); e++) {
+                int n = sys.planet().alienFactories(e);
+                if (n > 0) {
+                    out.add(sys.galaxy().empire(e).replaceTokens(W.t("MAIN_COLONY_ALIEN_FACTORIES", n), "alien"));
+                }
+            }
+        }
+        // SystemPanel.drawSystemTreatyStatus: another empire's colony, allied or at war.
+        int owner = pl.sv.empId(id);
+        if (pl.sv.isColonized(id) && owner != pl.id) {
+            if (pl.alliedWith(owner)) {
+                out.add(W.t("MAIN_FLEET_ALLY"));
+            } else if (pl.atWarWith(owner)) {
+                out.add(W.t("MAIN_FLEET_ENEMY"));
+            }
+        }
+        rotp.model.planet.Planet planet = sys.planet();
+        if (!planet.type().isAsteroids()) {
+            out.add(W.t(planet.type().key()));
+        }
+        if (pl.isEnvironmentHostile(sys)) {
+            out.add(W.t("PLANET_HOSTILE"));
+        } else if (pl.isEnvironmentFertile(sys)) {
+            out.add(W.t("PLANET_FERTILE"));
+        } else if (pl.isEnvironmentGaia(sys)) {
+            out.add(W.t("PLANET_GAIA"));
+        }
+        String res = planet.isResourceUltraPoor() ? W.t("PLANET_ULTRA_POOR")
+                : planet.isResourcePoor() ? W.t("PLANET_POOR")
+                : planet.isResourceUltraRich() ? W.t("PLANET_ULTRA_RICH")
+                : planet.isResourceRich() ? W.t("PLANET_RICH") : "";
+        if (planet.isArtifact()) {
+            String art = W.t(planet.isOrionArtifact() ? "PLANET_VESTIGES" : "PLANET_ARTIFACTS");
+            res = res.isEmpty() ? art : art + " + " + res;
+        }
+        if (!res.isEmpty()) {
+            out.add(res);
+        }
+        if (sys.hasEvent()) {
+            out.add(W.t(sys.eventKey()));
+        }
+        if (massTransport && planet.maxSize() > 0 && sys.empire() != null && sys.empire() != pl) {
+            // SystemPanel.drawGroundTroopBonus, in the transport panel only.
+            rotp.model.empires.EmpireView ev = pl.viewForEmpire(sys.empire());
+            if (ev != null) {
+                out.add(W.t("MAIN_PLANET_TROOP_BONUS_COMP", (int) pl.tech().troopCombatAdj(false),
+                        (int) ev.spies().tech().troopCombatAdj(true)));
+            }
+        }
+        String size = MapText.planetSize(sys);
+        if (massTransport && size != null && !(pl.sv.isColonized(id) && pl.sv.colony(id) != null
+                && pl.sv.colony(id).inRebellion())) {
+            // drawSystemSize in the transport panel: "Size 90 (20)", the size and the population.
+            boolean ignoreWaste = planet.isColonized() && planet.empire().ignoresPlanetEnvironment();
+            int value = planet.empire() != pl ? pl.sv.currentSize(id)
+                    : ignoreWaste ? (int) planet.currentSize() : (int) planet.sizeAfterWaste();
+            size = W.t("MAIN_PLANET_SIZE_POP", value, pl.sv.population(id));
+        }
+        if (size != null) {
+            out.add(size);
+        }
+        return out;
     }
 
     // ---- EmpireColonyFoundedPane: the colony's title (a click opens the Races screen) and its flag ----
@@ -91,7 +204,6 @@ final class ColonyPanes {
             return s.isEmpty() ? "" : Empire.thePlayer().sv.descriptiveName(s.get(0).id);
         }, null, null);
         W.painted(name, pane, () -> W.field(pane, "nameBox"), null);
-        W.details(name, () -> Arrays.asList(W.clean(W.t("DETAIL_PANEL_NAME_EMPIRE_HELP"))));
         b.addItem(W.id(prefix, "founded"), name);
         b.addItem(W.id(prefix, "flag"), flag(v, pane, "flagBox"));
     }
@@ -155,6 +267,18 @@ final class ColonyPanes {
         }
         String urged = urgedText(data, cols);
         String line = Loc.get("ui", "diplo.pair", "label", title == null ? "" : title, "value", value);
+        if (data.getClass().getSimpleName().equals("EmpireProductionPane")) {
+            // The value's green (EmpireProductionPane.data2Color): the governor's ROI trigger reached.
+            int yes = 0;
+            for (Colony c : cols) {
+                if (c.showTriggeredROI()) {
+                    yes++;
+                }
+            }
+            if (yes > 0) {
+                line = W.join(line, Loc.get("ui", yes == cols.size() ? "empire.roi" : "empire.roi.some"));
+            }
+        }
         return urged == null ? line : W.join(line, urged);
     }
 
@@ -206,18 +330,13 @@ final class ColonyPanes {
                 }
             };
         }
-        String help = data.getClass().getSimpleName().equals("EmpirePopPane") ? "INFO_PANEL_POPULATION_HELP"
-                : data.getClass().getSimpleName().equals("EmpireFactoriesPane") ? "INFO_PANEL_FACTORIES_HELP" : null;
-        Hints h = Hints.of().add("hint.enter", Loc.get("ui", "empire.urge"));
+        Hints h = Hints.of().add("hint.enter", Loc.get("ui", "hint.act.urge"));
         if (bases) {
-            h.add("hint.backslash", Loc.get("ui", "empire.bases.reset"))
-                    .add("hint.shift_arrows", Loc.get("ui", "empire.bases.shift"));
+            h.add("hint.backslash", Loc.get("ui", "hint.act.bases_now"))
+                    .add("hint.shift_arrows", Loc.get("ui", "empire.limit.five"));
         }
         List<String> hints = h.lines();
         W.hints(vt, () -> hints);
-        if (help != null) {
-            W.details(vt, () -> Arrays.asList(W.clean(W.t(help))));
-        }
         return vt;
     }
 
@@ -247,40 +366,68 @@ final class ColonyPanes {
             List<Colony> c = colonies(v);
             return W.t(!c.isEmpty() && c.get(0).isGovernor() ? "GOVERNOR_IS_ON_BUTTON" : "GOVERNOR_IS_OFF_BUTTON");
         };
-        b.addItem(W.id(prefix, "governor"), painted(gov, row, () -> W.field(pane, "governorBox"),
-                "MAIN_GOVERNOR_TOGGLE_HELP", null));
-        b.addItem(W.id(prefix, "coin"), painted(() -> coinText(colonies(v)), row, () -> W.field(pane, "coinBox"),
-                null, null));
+        b.addItem(W.id(prefix, "governor"), painted(gov, row, () -> W.field(pane, "governorBox"), null));
+        // The subsidy coin is drawn only for a governed colony (drawCoinButton).
+        List<Colony> cols = colonies(v);
+        if (!cols.isEmpty() && cols.get(0).isGovernor()) {
+            b.addItem(W.id(prefix, "coin"), coin(v, row, () -> W.field(pane, "coinBox")));
+        }
         b.addItem(W.id(prefix, "options"), painted(() -> W.t("GOVERNOR_OPTIONS"), row,
-                () -> W.field(pane, "optionsBox"), "MAIN_HELP_MOD_1B", Hints.of()
+                () -> W.field(pane, "optionsBox"), Hints.of()
                         .add("hint.shift_enter", Loc.get("ui", "empire.options.governor"))
                         .add("hint.backslash", Loc.get("ui", "empire.options.special")).lines()));
     }
 
-    static String coinText(List<Colony> cols) {
-        boolean any = false;
-        boolean governed = false;
-        for (Colony c : cols) {
-            any |= c.hasFundColonyTag();
-            governed |= c.isGovernor();
+    /**
+     * The governor's subsidy coin (Colony.govFundColony(MouseEvent)): its
+     * colour's meaning in the game's legend words; Enter the next mandate,
+     * Backslash may draw from the reserve, Delete the default.
+     */
+    static NodeVtable coin(SystemViewer v, Component owner, Supplier<? extends Shape> shape) {
+        Supplier<String> state = () -> {
+            List<Colony> cols = colonies(v);
+            if (cols.isEmpty()) {
+                return "";
+            }
+            String first = MapText.subsidy(cols.get(0));
+            for (Colony c : cols) {
+                if (!MapText.subsidy(c).equals(first)) {
+                    return Loc.get("ui", "empire.order.mixed");
+                }
+            }
+            return first;
+        };
+        NodeVtable vt = GameControls.button(() -> Loc.get("ui", "panel.subsidy"), null, null);
+        List<NodeAnnouncement> parts = new ArrayList<NodeAnnouncement>(vt.announcements);
+        parts.add(1, new NodeAnnouncement(state, true, AnnouncementKinds.VALUE));
+        vt.announcements = parts;
+        vt.stateText = state;
+        // The new meaning is read back as the state change.
+        W.painted(vt, owner, shape, owner::repaint);
+        return W.hints(vt, () -> Hints.of().add("hint.enter", Loc.get("ui", "hint.act.next"))
+                .add("hint.backslash", Loc.get("ui", "hint.act.reserve"))
+                .add("hint.delete", Loc.get("ui", "hint.act.default")).lines());
+    }
+
+    /** The governed colonies among those shown (the coin's selection). */
+    static List<Colony> governed(SystemViewer v) {
+        List<Colony> out = new ArrayList<Colony>();
+        for (Colony c : colonies(v)) {
+            if (c.isGovernor()) {
+                out.add(c);
+            }
         }
-        if (!governed) {
-            return Loc.get("ui", "empire.coin.unavailable");
-        }
-        return Loc.get("ui", any ? "empire.coin.on" : "empire.coin.off");
+        return out;
     }
 
     /** A painted button whose label is read back after its click. */
-    static NodeVtable painted(Supplier<String> label, Component owner, Supplier<? extends Shape> shape, String helpKey,
+    static NodeVtable painted(Supplier<String> label, Component owner, Supplier<? extends Shape> shape,
             List<String> hints) {
         NodeVtable vt = GameControls.button(label, null, null);
         W.painted(vt, owner, shape, () -> {
             owner.repaint();
             Speech.say(label.get());
         });
-        if (helpKey != null) {
-            W.details(vt, () -> Arrays.asList(W.clean(W.t(helpKey))));
-        }
         if (hints != null && !hints.isEmpty()) {
             W.hints(vt, () -> hints);
         }
@@ -383,8 +530,14 @@ final class ColonyPanes {
         NodeVtable vt = GameControls.button(text, null, null);
         Supplier<Shape> box = () -> W.field(row, "resultBox");
         W.painted(vt, row, box, () -> Speech.say(text.get()));
-        W.details(vt, () -> Arrays.asList(W.clean(W.t("ALLOCATION_RESULT_" + cat + "_HELP"))));
-        return vt;
+        // The clicks of EmpireColonySpendingPane.commonResultBox, as the map's colony panel words them.
+        return W.hints(vt, () -> Hints.of()
+                .add("hint.enter", Loc.get("ui", "hint.act.smart_max"))
+                .add("hint.backslash", Loc.get("ui", "hint.act.max_available"))
+                .add("hint.delete", Loc.get("ui", "hint.act.alternate"))
+                .add("hint.shift_enter", Loc.get("ui", "hint.act.only_needed"))
+                .add("hint.ctrl_enter", Loc.get("ui", "hint.act.clear_others"))
+                .add("hint.ctrl_shift_enter", Loc.get("ui", "hint.act.smart_max_no_refit")).lines());
     }
 
     // ---- MultiColonySpendingPane ----
@@ -407,12 +560,13 @@ final class ColonyPanes {
             return W.t(yes && no ? "GOVERNOR_IS_ON_AND_OFF_BUTTON" : yes ? "GOVERNOR_IS_ON_BUTTON"
                     : "GOVERNOR_IS_OFF_BUTTON");
         };
-        b.addItem(W.id(prefix, "m.governor"), painted(gov, pane, () -> W.field(pane, "governorBox"),
-                "MAIN_GOVERNOR_TOGGLE_HELP", null));
-        b.addItem(W.id(prefix, "m.coin"), painted(() -> coinText(colonies(v)), pane, () -> W.field(pane, "coinBox"),
-                null, null));
+        b.addItem(W.id(prefix, "m.governor"), painted(gov, pane, () -> W.field(pane, "governorBox"), null));
+        // Drawn while any shown colony is governed (MultiColonySpendingPane.drawCoinButton).
+        if (!governed(v).isEmpty()) {
+            b.addItem(W.id(prefix, "m.coin"), coin(v, pane, () -> W.field(pane, "coinBox")));
+        }
         b.addItem(W.id(prefix, "m.options"), painted(() -> W.t("GOVERNOR_OPTIONS"), pane,
-                () -> W.field(pane, "optionsBox"), "MAIN_HELP_MOD_1B", Hints.of()
+                () -> W.field(pane, "optionsBox"), Hints.of()
                         .add("hint.shift_enter", Loc.get("ui", "empire.options.governor"))
                         .add("hint.backslash", Loc.get("ui", "empire.options.special")).lines()));
         b.startRow(W.id(prefix, "m.cats"));
@@ -439,7 +593,6 @@ final class ColonyPanes {
                 }
             };
             W.at(vt, pane, box);
-            W.details(vt, () -> Arrays.asList(W.clean(W.t("PLANETS_CATEGORY_HELP"))));
             W.hints(vt, () -> Hints.of().add("hint.backslash", Loc.get("ui", "empire.order")).lines());
             b.addItem(W.id(prefix, "m.cat", cat), vt);
         }
@@ -452,7 +605,6 @@ final class ColonyPanes {
             Supplier<String> label = () -> W.t(labels[n], W.t(Colony.categoryName(selectedCat(pane))));
             NodeVtable vt = GameControls.button(label, null, null);
             W.painted(vt, pane, () -> W.field(pane, boxes[n]), () -> Speech.say(spendingSummary(v, selectedCat(pane))));
-            W.details(vt, () -> Arrays.asList(W.clean(W.t("PLANETS_SPENDING_HELP"))));
             b.addItem(W.id(prefix, "m.level", i), vt);
         }
         selectionKeys(b, prefix, v, pane);
@@ -496,7 +648,6 @@ final class ColonyPanes {
                 GameControls.key(planets, CAT_KEYS[cat], mods[n]);
                 Speech.say(n == 1 ? spendingSummary(v, cat) : lockSummary(v, cat));
             };
-            W.details(vt, () -> Arrays.asList(W.clean(W.t("PLANETS_HELP_HK"))));
             b.addItem(W.id(prefix, "m.key", i), vt);
         }
     }
@@ -608,7 +759,6 @@ final class ColonyPanes {
         dvt.hotspot = GameControls.spot(pane, () -> W.field(pane, "shipNameBox"),
                 () -> W.field(pane, "shipDesignBox"), () -> W.field(pane, "prevDesign"),
                 () -> W.field(pane, "nextDesign"));
-        W.details(dvt, () -> Arrays.asList(W.clean(W.t("MAIN_HELP_2E"))));
         W.hints(dvt, () -> Hints.of().add("hint.backslash", Loc.get("ui", "hint.act.previous")).lines());
         b.addItem(W.id(prefix, "ship.design"), dvt);
 
@@ -638,10 +788,51 @@ final class ColonyPanes {
         };
         lvt.hotspot = GameControls.spot(pane, () -> W.field(pane, "limitBox"), () -> W.field(pane, "upArrow"),
                 () -> W.field(pane, "downArrow"));
-        W.details(lvt, () -> Arrays.asList(W.clean(W.t("MAIN_HELP_5J"))));
         W.hints(lvt, () -> Hints.of().add("hint.enter", Loc.get("ui", "empire.limit.reset"))
                 .add("hint.shift_arrows", Loc.get("ui", "empire.limit.five")).lines());
         b.addItem(W.id(prefix, "ship.limit"), lvt);
+        if (pane.getClass().getSimpleName().equals("ColonyShipPane")) {
+            b.addItem(W.id(prefix, "ship.take"), take(v, pane));
+        }
+    }
+
+    // While Alt is held, the Planets screen's limit box shows and sets the governor's share of the
+    // build ("Take: 100%", ColonyShipPane.drawShipCompletion): Alt+wheel 5 (Shift 20), Alt+click resets.
+    // This slider stands for that Alt mode, as the design screen's governor counts do.
+    private static NodeVtable take(SystemViewer v, Component pane) {
+        Supplier<String> text = () -> {
+            List<Colony> cols = colonies(v);
+            if (cols.isEmpty()) {
+                return "";
+            }
+            int spare = cols.get(0).govShipBuildSparePct();
+            for (Colony c : cols) {
+                spare = Math.min(spare, c.govShipBuildSparePct());
+            }
+            return Loc.get("ui", "panel.limit", "label", W.t("MAIN_COLONY_SHIPYARD_GOV_PCT"), "value",
+                    W.t("MAIN_COLONY_SHIPYARD_GOV_PCT_VAL", 100 - spare));
+        };
+        NodeVtable vt = new NodeVtable();
+        vt.controlType = ControlTypes.SLIDER;
+        vt.announcements = new ArrayList<NodeAnnouncement>(
+                Arrays.asList(new NodeAnnouncement(text, true, AnnouncementKinds.LABEL)));
+        vt.stateText = text;
+        Supplier<Shape> box = () -> W.field(pane, "limitBox");
+        vt.onFocus = () -> W.hover(pane, box.get());
+        vt.onActivate = () -> {
+            if (!W.busy()) {
+                W.click(pane, box.get(), 1, InputEvent.ALT_DOWN_MASK); // the new value is read back as its state
+            }
+        };
+        vt.onAdjust = (sign, large) -> {
+            if (!W.busy()) {
+                GameControls.wheel(pane, box.get(), -sign,
+                        InputEvent.ALT_DOWN_MASK | (large ? InputEvent.SHIFT_DOWN_MASK : 0), "build share");
+            }
+        };
+        W.at(vt, pane, box);
+        return W.hints(vt, () -> Hints.of().add("hint.enter", Loc.get("ui", "hint.act.default"))
+                .add("hint.shift_arrows", Loc.get("ui", "hint.act.step", "step", 20)).lines());
     }
 
     // ---- ColonyTransferFunds ----
@@ -654,7 +845,6 @@ final class ColonyPanes {
                 W.t("PLANETS_COLONY_TRANSFER_DETAIL")), pane, () -> null));
         NodeVtable vt = GameControls.button(() -> W.t("PLANETS_COLONY_TRANSFER_BUTTON"), null, null);
         W.painted(vt, pane, () -> W.field(pane, "transferBox"), null);
-        W.details(vt, () -> Arrays.asList(W.clean(W.t("PLANETS_HELP_1E"))));
         b.addItem(W.id(prefix, "transfer"), vt);
     }
 

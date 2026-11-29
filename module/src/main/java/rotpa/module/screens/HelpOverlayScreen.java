@@ -124,14 +124,14 @@ public final class HelpOverlayScreen extends AccessScreen {
         b.addItem(ControlId.structural(CompositeKey.of("help-overlay", "close")), close);
     }
 
-    private static List<Object> specs(HelpUI h) {
+    public static List<Object> specs(HelpUI h) {
         List<?> s = Reflect.get(h, "specs");
         return s == null ? new ArrayList<Object>() : new ArrayList<Object>(s);
     }
 
     // The bubble's text as its editor pane shows it (the document's text, not
     // its HTML source with the stylesheet).
-    private static String text(Object spec) {
+    public static String text(Object spec) {
         JEditorPane pane = Reflect.get(spec, "guideBox");
         if (pane == null) {
             return "";

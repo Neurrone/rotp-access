@@ -194,8 +194,6 @@ final class PlanetsScreen extends GameScreen {
         };
         vt.onFocus = select;
         vt.onActivate = select;
-        W.details(vt, () -> Arrays.asList(W.clean(W.t(new String[] {"PLANETS_HELP_1A", "PLANETS_HELP_1B",
-                "PLANETS_HELP_1BUD", "PLANETS_HELP_1C"}[i]))));
         return W.at(vt, tabsPane, () -> W.field(ui(), TAB_BOXES[i]));
     }
 
@@ -303,7 +301,6 @@ final class PlanetsScreen extends GameScreen {
         line(b, pane, "planets", () -> pair("PLANETS_INCOME_PLANETS", bc(Empire.thePlayer().totalPlanetaryIncome())));
         line(b, pane, "species", () -> pair("PLANETS_INCOME_SPECIES", bc(Empire.thePlayer().populationBonusIncome())));
         line(b, pane, "total", () -> pair("PLANETS_INCOME_TOTAL", bc(Empire.thePlayer().totalIncome())));
-        W.details(lastNode, () -> Arrays.asList(W.clean(W.t("PLANET_TOTALINCOME_UI_HELP"))));
         b.popContext();
     }
 
@@ -320,7 +317,6 @@ final class PlanetsScreen extends GameScreen {
         line(b, pane, "spying", () -> pair("PLANETS_COSTS_SPYING", pct(Empire.thePlayer().totalSpyCostPct())));
         line(b, pane, "security", () -> pair("PLANETS_COSTS_SECURITY",
                 pct(Empire.thePlayer().internalSecurityCostPct())));
-        W.details(lastNode, () -> Arrays.asList(W.clean(W.t("PLANET_SPENDING_COST_UI_HELP"))));
         b.popContext();
     }
 
@@ -332,8 +328,7 @@ final class PlanetsScreen extends GameScreen {
         }
         b.pushContext(W.t("PLANETS_TREASURY"));
         line(b, pane, "funds", () -> pair("PLANETS_TREASURY_FUNDS", bc(Empire.thePlayer().totalReserve())));
-        W.details(lastNode, () -> Arrays.asList(W.clean(W.t("PLANETS_TAX_DESC")),
-                W.clean(W.t("PLANET_RESERVE_UI_HELP"))));
+        line(b, pane, "tax.desc", () -> W.t("PLANETS_TAX_DESC"));
         Supplier<String> tax = () -> {
             Empire pl = Empire.thePlayer();
             float taxOnly = pl.empireTaxOnlyIncome(rotp.model.game.GameSession.instance().options().shieldAlones());
@@ -360,7 +355,6 @@ final class PlanetsScreen extends GameScreen {
         };
         slider.hotspot = GameControls.spot(pane, box, () -> W.field(pane, "leftArrow"),
                 () -> W.field(pane, "rightArrow"));
-        W.details(slider, () -> Arrays.asList(W.clean(W.t("PLANETS_TRANSFER_DESC_HELP"))));
         b.addItem(W.id("planets", "tax"), slider);
         line(b, pane, "subsidies", () -> {
             float s = Empire.thePlayer().budget().subsidized();
@@ -392,6 +386,8 @@ final class PlanetsScreen extends GameScreen {
         });
         W.painted(check, pane, () -> reserveBox instanceof Shape ? (Shape) reserveBox : null,
                 null);
+        // ParamBoolean.toggle(MouseEvent): the middle button sets the default.
+        W.hints(check, () -> Hints.of().add("hint.delete", Loc.get("ui", "hint.act.default")).lines());
         b.addItem(W.id("planets", "developed"), check);
         b.popContext();
     }

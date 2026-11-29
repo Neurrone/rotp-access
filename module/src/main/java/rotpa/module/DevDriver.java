@@ -133,6 +133,15 @@ final class DevDriver {
             send(input, KeyEvent.KEY_TYPED, mods, KeyEvent.VK_UNDEFINED, ch);
         }
         send(input, KeyEvent.KEY_RELEASED, mods, code, ch);
+        // As a keyboard does: the held modifiers are released after the key, so the
+        // game's own modifier record (ModifierKeysState) does not stay pressed.
+        int[][] held = {{InputEvent.SHIFT_DOWN_MASK, KeyEvent.VK_SHIFT}, {InputEvent.CTRL_DOWN_MASK,
+                KeyEvent.VK_CONTROL}, {InputEvent.ALT_DOWN_MASK, KeyEvent.VK_ALT}};
+        for (int[] m : held) {
+            if ((mods & m[0]) != 0) {
+                send(input, KeyEvent.KEY_RELEASED, 0, m[1], KeyEvent.CHAR_UNDEFINED);
+            }
+        }
         return "ok: " + verb + " -> VK " + code + " consumed by mod=" + consumed;
     }
 

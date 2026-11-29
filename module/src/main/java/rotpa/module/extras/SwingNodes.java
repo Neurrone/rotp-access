@@ -57,8 +57,8 @@ import rotpa.module.game.TextEdit;
  * Every control is operated through the component itself (a check box's own
  * click, a button's press and release where its owner listens to the mouse),
  * so the game's own listeners run. Focus is mirrored as the mouse entering the
- * control (the game's description line and guide popup follow it), and its
- * tooltip is the control's review-buffer text.
+ * control (the game's description line, guide popup and Swing tooltip follow
+ * it), and its tooltip is read as its tooltip.
  */
 public final class SwingNodes {
     /** A component a screen reads its own way: true when it declared it (its children are not walked). */
