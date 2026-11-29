@@ -37,6 +37,13 @@ public interface ModModule {
     }
 
     /**
+     * A hooked game method returned (the SYNC_EXIT hooks), on the game's own
+     * thread: result is what it returned, which the module may add to.
+     */
+    default void gameResult(String method, Object[] args, Object result) {
+    }
+
+    /**
      * Dev-driver seam: the host's dev server forwards commands it cannot serve
      * itself (e.g. "gui"). Only JDK types cross this boundary. Returns null
      * for "not handled".

@@ -2,9 +2,21 @@
 
 The mod's settings are saved in `mods\rotp-access\settings.json` in the game folder. They are shared by every game and every player. Every change is saved at once. If the file is damaged, the mod sets it aside as `settings.broken.json` and starts from the defaults.
 
-## The settings page (upcoming)
+## The settings page
 
-The settings will be a page inside the game's own settings, named "ROTP Access settings", reached from Settings on the main menu and from the in-game options. There is no hotkey for it. This page is not in this release yet; until it arrives, the defaults below apply.
+The settings are a page inside the game's own settings, named "ROTP Access settings". There is no hotkey for it. To reach it:
+
+- On the main menu, choose Settings, then the "ROTP Access" button, right after "User Interface".
+- During a game, press O (the game's options), then the "ROTP Access" button, right after "User Interface".
+- In a hot seat match, the game shows a display page instead of its settings; the button is at the end of that page.
+
+The page has these entries:
+
+- Usage hints: whether each control ends its readout with what its other clicks do. The hint stays in the control's review buffer either way.
+- Announcement parts: for each part (name, value, position and so on), whether it is spoken anywhere, and whether it is followed by a comma.
+- Readouts: one page per kind of control, to reorder its parts and switch each one on or off for that kind only.
+- Events: for each kind of event, whether it is spoken and whether it is kept in the log buffer.
+- Keys: one page per place the keys work (menus and lists, the galaxy map, combat and so on), with every mod key.
 
 ## Announcements
 
@@ -32,9 +44,9 @@ For each kind of event, whether it is spoken and whether it is added to the log 
 - Research news
 - Space combat
 
-## Key bindings (upcoming)
+## Key bindings
 
-Every mod key will be rebindable from the settings page, which will refuse a key already used by another mod key or by a game hotkey.
+Every mod key can be changed on the Keys pages. Press Enter on a key, then press the new key with its modifiers; Escape cancels. A key already used by another mod key where both work, or by one of the game's own hotkeys there, is refused with the reason, and you can press another. Delete puts one key back to its default. "Reset to defaults", on the Keys page, puts every key back.
 
 ## Saved with each game
 

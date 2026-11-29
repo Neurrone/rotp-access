@@ -14,6 +14,7 @@ import rotp.ui.RotPUI;
 import rotp.ui.game.BaseCompactOptionsUI;
 import rotp.ui.options.AbstractOptionsSubUI;
 import rotp.ui.options.AllSubUI;
+import rotp.ui.options.ISubUiKeys;
 import rotp.ui.util.IParam;
 import rotp.ui.util.ParamTitle;
 import rotp.util.LabelManager;
@@ -60,7 +61,12 @@ public final class ModPages {
     private static final String READOUTS = "ROTPA_READOUTS";
     private static final String EVENTS = "ROTPA_EVENTS";
     private static final String KEYS = "ROTPA_KEYS";
-    private static final String HOSTS = "SETTINGS_OPTIONS MULTIPLAYER_DISPLAY";
+    // In a hot-seat match the game shows this display-only page in place of its
+    // settings pages, so the button goes at its end. Everywhere else the
+    // button sits on the game's top-level settings pages (gameResult).
+    private static final String HOSTS = "MULTIPLAYER_DISPLAY";
+
+    private static IParam<?> topLink;
 
     /** Rows per column: the game's compact pages fit about a dozen. */
     private static final int ROWS = 13;
@@ -123,6 +129,46 @@ public final class ModPages {
         }
     }
 
+    /**
+     * The game built one of its top-level settings lists (the host's SYNC_EXIT
+     * hooks): the ROTP Access button goes right after its "User Interface"
+     * entry (owner ruling: the mod's settings are on the top-level page), or
+     * at the end of the last column when that entry is not there.
+     */
+    public static void gameResult(String method, Object result) {
+        IParam<?> link = topLink;
+        if (link == null) {
+            return;
+        }
+        Object ui = AllSubUI.getHandle(ISubUiKeys.SETTINGS_OPTIONS_UI_KEY).getUI();
+        if (method.endsWith("MainOptions.vanillaSettingsUI") && result instanceof SafeListParam) {
+            insertAfter((SafeListParam) result, ui, link);
+        } else if (method.endsWith("RulesOptions.rulesOptionsMap") && result instanceof SafeListPanel) {
+            SafeListPanel map = (SafeListPanel) result;
+            for (SafeListParam column : map) {
+                if (column.contains(ui)) {
+                    insertAfter(column, ui, link);
+                    return;
+                }
+            }
+            if (!map.isEmpty()) {
+                map.get(map.size() - 1).add(link);
+            }
+        }
+    }
+
+    private static void insertAfter(SafeListParam list, Object after, IParam<?> link) {
+        if (list.contains(link)) {
+            return;
+        }
+        int i = list.indexOf(after);
+        if (i < 0) {
+            list.add(link);
+        } else {
+            list.add(i + 1, link);
+        }
+    }
+
     /** Per frame: install once the game's options exist; keep the labels in the game's table. */
     public static void tick() {
         if (failed || RotPUI.instance() == null) {
@@ -150,6 +196,7 @@ public final class ModPages {
             build();
             injectLabels();
             ModParams.Link top = new ModParams.Link(TOP);
+            topLink = top;
             for (String host : HOSTS.split(" ")) {
                 AbstractOptionsSubUI original = map.get(host);
                 // An earlier generation's wrapper still there (its dispose not yet run): wrap what it wraps.

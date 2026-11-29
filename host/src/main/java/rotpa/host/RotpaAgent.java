@@ -32,6 +32,7 @@ public final class RotpaAgent {
         if (file != null) {
             ModLog.setSink(file::write);
         }
+        keepAccessBridgeOut();
         ModLog.info("agent starting on java " + System.getProperty("java.version")
                 + " (" + System.getProperty("java.vm.name") + ")");
         try {
@@ -45,6 +46,22 @@ public final class RotpaAgent {
         } catch (Throwable t) {
             ModLog.error("host boot failed", t);
         }
+    }
+
+    /**
+     * The Java Access Bridge stays out of the game's process: the mod speaks
+     * everything itself, and with the bridge loaded the screen reader also
+     * announces the game's own focus changes ("panel", every time the game
+     * takes focus back on a repaint). Set before the game starts AWT, which
+     * reads the property once. -Drotpa.accessBridge=on keeps the bridge.
+     */
+    private static void keepAccessBridgeOut() {
+        if ("on".equalsIgnoreCase(System.getProperty("rotpa.accessBridge"))) {
+            ModLog.info("Java Access Bridge left on (-Drotpa.accessBridge=on)");
+            return;
+        }
+        System.setProperty("javax.accessibility.assistive_technologies", "");
+        ModLog.info("Java Access Bridge kept out of the game (-Drotpa.accessBridge=on keeps it)");
     }
 
     /** Hooked methods whose entry is queued as a game event (all overloads). */
@@ -71,6 +88,16 @@ public final class RotpaAgent {
      */
     private static final String[][] SYNC = {
             {"rotp.model.combat.ShipCombatManager", "turnDone"},
+    };
+
+    /**
+     * Methods whose result the module sees as they return (Dispatcher.gameResult):
+     * the lists the game builds for its main settings page and its in-game
+     * rules page, where the module adds the ROTP Access settings button.
+     */
+    private static final String[][] SYNC_EXIT = {
+            {"rotp.ui.options.MainOptions", "vanillaSettingsUI"},
+            {"rotp.ui.options.RulesOptions", "rulesOptionsMap"},
     };
 
     /** Paint methods (taking a Graphics first) the module draws over. */
@@ -104,13 +131,16 @@ public final class RotpaAgent {
         for (String[] h : SYNC) {
             builder = hook(builder, h[0], ElementMatchers.named(h[1]), Advices.Sync.class);
         }
+        for (String[] h : SYNC_EXIT) {
+            builder = hook(builder, h[0], ElementMatchers.named(h[1]), Advices.SyncExit.class);
+        }
         for (String[] h : PAINT) {
             builder = hook(builder, h[0], ElementMatchers.named(h[1])
                     .and(ElementMatchers.takesArgument(0, java.awt.Graphics.class)), Advices.Paint.class);
         }
         builder.installOn(inst);
         ModLog.info("hooks installed: RotPUI.init (ready), " + ENTER.length + " entry, " + EXIT.length
-                + " exit, " + PAINT.length + " paint");
+                + " exit, " + SYNC.length + " sync, " + SYNC_EXIT.length + " sync exit, " + PAINT.length + " paint");
     }
 
     private static AgentBuilder hook(AgentBuilder builder, String type,

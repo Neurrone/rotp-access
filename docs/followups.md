@@ -30,6 +30,7 @@ Loose ends found while building and merging, with where they came from. Remove a
 - History (phase 8): the replay draws no fleets (its map handler's drawShips is false), so plan 3.4 item 36's "fleet summary" has nothing to read.
 - Game over (phase 8): Exit to the main menu (without "A few more turns") not walked live.
 - Installer (phase 10): snd-access's installer is a Rust + wxWidgets GUI (cargo, libclang, CMake, Ninja, a wxWidgets build of several GB), not a simple copy; the release ships `rotp-access-install.cmd` instead. Port it when the toolchain and disk allow, with the install logic of deploy.ps1 (ini block, backup, uninstall).
-- Player docs (phase 10): `docs_src/src/mod-settings.md` marks the "ROTP Access settings" page (plan 6.4) and key rebinding as upcoming; rewrite it against the page when the settings work lands, and drop the line in `intro.md`'s Status. The Find key (Ctrl+Shift+F) is listed there as missing.
 - Dev environment (phase 9): the /eval JShell replaces the game's default uncaught-exception handler, so error pages (ErrorUI) never show in dev runs unless SwingExceptionHandler is put back; the different-build load error was verified that way.
 - Error page (phase 9): the different-build message is its fifth line; focus lands on "OS = WINDOWS".
+
+- The Find key (Ctrl+Shift+F, keymap.md) is not implemented; the player docs list it as missing.

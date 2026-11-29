@@ -216,6 +216,11 @@ public class RotpaModule implements ModModule {
     }
 
     @Override
+    public void gameResult(String method, Object[] args, Object result) {
+        rotpa.module.settings.page.ModPages.gameResult(method, result);
+    }
+
+    @Override
     public void gameCall(String method, Object self, Object[] args) {
         // Hot seat resolves battles under the cover: nothing of them is narrated there.
         if (state != null && state.enabled() && !covered()) {

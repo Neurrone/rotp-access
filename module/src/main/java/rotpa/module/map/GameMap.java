@@ -75,22 +75,10 @@ final class GameMap {
         return MapExtent.ofGame(f, 0, 0, g.width(), g.height());
     }
 
-    // The star systems and nebulae as the player's fog shows them, bucketed
-    // once per turn and player: they never move, and what the fog hides
-    // changes only as a turn is processed. Everything said about them is
-    // read live from the game's own objects; only where they are is kept.
-    private static MapIndex fixed;
-    private static Galaxy fixedGalaxy;
-    private static int fixedPlayer = -1;
-    private static int fixedTurn = -1;
-    private static int fixedHome = -1;
-
+    // The star systems and nebulae as the player's fog shows them, read
+    // fresh on every call (owner ruling: no cache of game state, so a system
+    // the player's fog reveals mid-turn is on the map at once).
     private static MapIndex fixedLayer(MapFrame f, Galaxy g, Empire pl) {
-        int turn = g.currentTurn();
-        if (fixed != null && fixedGalaxy == g && fixedPlayer == pl.id && fixedTurn == turn
-                && fixedHome == pl.homeSysId()) {
-            return fixed;
-        }
         List<Thing> things = new ArrayList<Thing>();
         for (int i = 0; i < g.numStarSystems(); i++) {
             StarSystem sys = g.system(i);
@@ -104,18 +92,13 @@ final class GameMap {
             Nebula n = nebulas.get(i);
             things.add(new Thing("n" + i, Thing.Kind.NEBULA, n.x(), n.y(), n));
         }
-        fixed = new MapIndex(f, things);
-        fixedGalaxy = g;
-        fixedPlayer = pl.id;
-        fixedTurn = turn;
-        fixedHome = pl.homeSysId();
-        return fixed;
+        return new MapIndex(f, things);
     }
 
     /**
      * Everything on the map the player's empire knows of, fog of war applied:
-     * the moving things (fleets, transports, monsters) read fresh per call,
-     * over the systems and nebulae bucketed once per turn.
+     * the systems and nebulae, with the moving things (fleets, transports,
+     * monsters) layered over them, all read fresh per call.
      */
     static MapIndex index() {
         MapFrame f = frame();
