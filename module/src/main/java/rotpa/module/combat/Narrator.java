@@ -134,6 +134,10 @@ final class Narrator {
         if (mgr == null || base == null) {
             return;
         }
+        if (mgr.autoResolve) {
+            base = null; // the rest was resolved at once: the results page says it
+            return;
+        }
         if (actor == null) {
             actor = mgr.currentStack();
             actorName = actor == null ? null : Battle.name(actor);

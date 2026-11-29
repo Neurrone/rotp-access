@@ -689,7 +689,7 @@ final class ShipBattleScreen extends GameScreen {
             }
         }
         if (best == null) {
-            Speech.say(Loc.get("ui", "map.sweep.nothing", "direction", h.word()));
+            Speech.say(Loc.get("ui", "combat.nothing_dir", "direction", h.word()));
             return;
         }
         jump(best[0], best[1]);
