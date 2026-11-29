@@ -878,6 +878,7 @@
   "combat.scan.item": "{stack}, {index} of {count}, {offset}",
   "combat.scan.scope": "{category}: {item}",
   "combat.hint.spare_harmless": "don't target harmless colonies",
+  "combat.hint.quiet_fire": "fire without the animation",
   "combat.hint.target_harmless": "target harmless colonies",
   "combat.result.victor": "{name}, {victorious}",
   "combat.result.ships": "{name}: {from} to {to}",

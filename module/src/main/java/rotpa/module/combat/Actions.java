@@ -25,6 +25,11 @@ final class Actions {
     private Actions() {
     }
 
+    /** Whether the game's right click on this kind's button fires it without the animation. */
+    static boolean quietFire(Kind k) {
+        return k == Kind.FIRE_ALL || k == Kind.WEAPON || k == Kind.SPECIAL;
+    }
+
     enum Kind {
         MOVE("ShipMoveButton", true),
         TELEPORT("ShipTeleportButton", true),
@@ -167,6 +172,14 @@ final class Actions {
      * False (logged) when the game did not offer the button the model expected.
      */
     static boolean perform(ShipBattleUI ui, ShipCombatManager mgr, Action a, int x, int y) {
+        return perform(ui, mgr, a, x, y, false);
+    }
+
+    /**
+     * rightClick: the game's right click on the button (a weapon, device or
+     * Fire All fired without its animation: ShipWeaponButton.clickAction).
+     */
+    static boolean perform(ShipBattleUI ui, ShipCombatManager mgr, Action a, int x, int y, boolean rightClick) {
         if (!a.kind.targeted) {
             int code = a.kind == Kind.RETREAT ? KeyEvent.VK_R : KeyEvent.VK_N;
             ui.keyPressed(new KeyEvent(ui, KeyEvent.KEY_PRESSED, System.currentTimeMillis(), 0, code,
@@ -179,7 +192,7 @@ final class Actions {
                     + ": the game painted no usable button for it; painted: " + painted(ui), null);
             return false;
         }
-        Reflect.call(button, "clickAction", new Class<?>[] {boolean.class}, false);
+        Reflect.call(button, "clickAction", new Class<?>[] {boolean.class}, rightClick);
         return true;
     }
 

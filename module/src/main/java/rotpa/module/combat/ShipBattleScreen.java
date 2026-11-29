@@ -312,8 +312,19 @@ final class ShipBattleScreen extends GameScreen {
 
     private NodeVtable cell(final ShipBattleUI ui, final ShipCombatManager m, final int x, final int y) {
         NodeVtable vt = new NodeVtable();
-        vt.announcements = Arrays.asList(NodeAnnouncement.kinded(() -> glance(ui, m, x, y), AnnouncementKinds.LABEL));
-        vt.details = () -> Arrays.asList(Battle.position(x, y));
+        // While aiming a weapon, its button's right click (Backslash) fires it without the animation.
+        Supplier<List<String>> hints = () -> targeting != null && Actions.quietFire(targeting.kind)
+                && Battle.playerTurn(ui, m) && targeting.validAt(m, m.currentStack(), x, y)
+                        ? Hints.of().add("hint.backslash", Loc.get("ui", "combat.hint.quiet_fire")).lines()
+                        : Collections.<String>emptyList();
+        vt.announcements = Arrays.asList(NodeAnnouncement.kinded(() -> glance(ui, m, x, y), AnnouncementKinds.LABEL),
+                NodeAnnouncement.kinded(() -> String.join(". ", hints.get()), Hints.KIND));
+        vt.details = () -> {
+            List<String> out = new ArrayList<String>();
+            out.add(Battle.position(x, y));
+            out.addAll(hints.get());
+            return out;
+        };
         // The box the game draws beside a hovered stack on the player's turn,
         // less what the readout already said.
         vt.tooltip = () -> {
@@ -333,7 +344,25 @@ final class ShipBattleScreen extends GameScreen {
             }
         };
         vt.onActivate = () -> enter(x, y);
+        vt.onSecondary = () -> secondary(x, y);
         return vt;
+    }
+
+    // Backslash on a cell, the game's right click: while aiming a weapon it
+    // fires without the animation; otherwise the game moves its pointer back
+    // to the acting stack (ShipBattleUI.mouseReleased), so the cursor goes there.
+    private void secondary(int x, int y) {
+        ShipBattleUI ui = ui();
+        ShipCombatManager m = mgr();
+        if (targeting != null && Actions.quietFire(targeting.kind) && Battle.playerTurn(ui, m)) {
+            if (!targeting.validAt(m, m.currentStack(), x, y)) {
+                Speech.say(Loc.get("ui", "combat.invalid_target"));
+                return;
+            }
+            act(targeting, x, y, true);
+            return;
+        }
+        jumpActive();
     }
 
     /** What a cell shows: validity while targeting, its stack or asteroid, missiles, and the active stack's options there. */
@@ -470,12 +499,16 @@ final class ShipBattleScreen extends GameScreen {
     }
 
     private void act(Actions.Action a, int x, int y) {
+        act(a, x, y, false);
+    }
+
+    private void act(Actions.Action a, int x, int y, boolean rightClick) {
         ShipBattleUI ui = ui();
         ShipCombatManager m = mgr();
         targeting = null;
         CombatStack before = m.currentStack();
         narrator.beforeAction(a.kind.targeted);
-        boolean done = Actions.perform(ui, m, a, x, y);
+        boolean done = Actions.perform(ui, m, a, x, y, rightClick);
         narrator.afterAction();
         if (!done) {
             Speech.say(Loc.get("ui", "combat.action_failed", "action", a.label(before)));
