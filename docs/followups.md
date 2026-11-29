@@ -2,7 +2,6 @@
 
 Loose ends found while building and merging, with where they came from. Remove a line when it is done.
 
-- Design screen: the deploy dialog's buttons are reachable only as the name field's Enter and Escape; every on-screen control must be reachable on its own (remove them from Coverage.IGNORED and declare them). (phase 4 report)
 - Tech news prompt (DiscoverTechUI): the reallocate and frame-empire modes are implemented but never seen live. (phase 4)
 - Design screen: the governor's auto-design count (Alt+wheel) and the Shift/Ctrl wheel steps on auto counts are not reachable. (phase 4)
 - Sliders: Home/End to minimum/maximum (keymap) is not implemented anywhere yet. (phases 1, 4)

@@ -155,3 +155,13 @@ Walked on a quick-start Bulrathi game played to turn 49 with the Next Turn key (
 Operated and confirmed: History: cursor moves, sweep, Shift+Q survey (owners at the turn), scanner categories and items, Alt+Home, Alt+End, Shift+C, Ctrl+C, the turn bar (a turn, a tenth), Back (15 times: turns and the owner changes read back), Play to the end (each turn spoken, then Reset), the game's own F and B keys, Escape back to the screen that opened it; the cursor outline matched the screenshot. Game over: Replay (into History and back), A few more turns (back to the map). Advice: Dismiss. Colony view: Z both ways, Back to the map. DNA workshop: Erratic and Ship Attack Bonus stepped (the total value changed 40 to 43), a ship-size choice (Small selected), a description setting opening the name editor, its Cancel returning, Exit to species setup; view mode's Escape back to Races. Governor: Auto Attack toggled and its ship count stepped (GovernorOptions read back: true, 2; then restored), % Bright stepped and restored, Escape closing the window and the keyboard returning to the game. Advisor: switched on and off by `/eval` (its welcome and "Advisor off" spoken).
 
 Not reached or open: see followups.md (advisor key, advice coverage, governor restyle focus, game-over Exit to the main menu). RacesSetColorUI and the ship and leader rename dialogs were already covered by the Races screens (phase 7) and were not re-audited.
+
+## Ship design (phase 4 follow-ups), 2026-11-29
+
+Dev port 8775, quick-start Bulrathi game, 1427x892.
+
+| Screen / state | /coverage | Notes |
+|---|---|---|
+| Rename / deploy dialog (ConfirmCreateUI) | 3 areas, 0 uncovered (3 controls, all with hotspots) | The name field, then Rename (Deploy) and Cancel as controls of their own. The game refocuses the field on every paint, so the field is declared held by the game (`TextEdit.heldByGame`): Up/Down leave it for the buttons, and on a button the mod's keys apply. The buttons are no longer in `Coverage.IGNORED`. |
+
+Operated and confirmed: typed into the name (echoed), Down to Rename, Enter: "Renamed to ScoutX" and `/eval` read the new name; Cancel: "name unchanged"; a new design from the Available slot (D), Down to Deploy, Enter: "Paw deployed", `/eval` active. The screenshot showed the dialog with the focused button hovered.

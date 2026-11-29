@@ -32,8 +32,10 @@ import rotpa.module.game.Reflect;
  * <p>Deploy / rename (ConfirmCreateUI): the game keeps its name box focused
  * the whole time, so it is a real text field. Typing edits the name (each
  * edit read back), Enter deploys or renames and Escape cancels, both the
- * field's own keys; the screen's one control is that field, labelled with
- * the dialog's question. What happened is read back on the design screen.</p>
+ * field's own keys. The Deploy (Rename) and Cancel buttons are controls of
+ * their own, reached with Down from the field (the field is held by the
+ * game: TextEdit.heldByGame) and clicked where the game draws them. What
+ * happened is read back on the design screen.</p>
  *
  * <p>Scrap (ConfirmScrapUI): its question and what scrapping costs, then
  * Scrap and Cancel, clicked where the game drew them (its S, C and Escape
@@ -170,7 +172,21 @@ final class ConfirmScreens {
                 }
             };
             vt.hotspot = GameControls.spot(field);
+            rotpa.module.game.TextEdit.heldByGame(field);
             b.addItem(ControlId.structural("design.create.name"), vt);
+            b.addItem(ControlId.structural("design.create.ok"), button(p, "createButtonArea",
+                    renaming ? "SHIP_DESIGN_RENAME_OK" : "SHIP_DESIGN_DEPLOY_OK"));
+            b.addItem(ControlId.structural("design.create.cancel"), button(p, "cancelButtonArea",
+                    "SHIP_DESIGN_DEPLOY_CANCEL"));
+        }
+
+        // A button of the dialog, clicked where the game draws it (its
+        // mouseReleased acts on the hovered area).
+        private static NodeVtable button(final BasePanel p, final String area, final String label) {
+            NodeVtable vt = GameControls.button(() -> GameText.t(label), null, null);
+            vt.onActivate = () -> GameControls.click(p, (Shape) Reflect.get(p, area), 1, 0, "design dialog " + area);
+            vt.hotspot = GameControls.spot(p, () -> (Shape) Reflect.get(p, area));
+            return vt;
         }
     }
 

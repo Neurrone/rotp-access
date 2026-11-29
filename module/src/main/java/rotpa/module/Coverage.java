@@ -64,12 +64,6 @@ final class Coverage {
 
     static {
         DRAWN_ON.put("DesignUI", "configPanel");
-        // The design name dialog keeps its name field focused (it requests
-        // focus on every paint); its Deploy/Rename and Cancel buttons are the
-        // field's own Enter and Escape (ConfirmCreateUI's InputMap), named in
-        // the field's usage hint.
-        IGNORED.add("ConfirmCreateUI.createButtonArea");
-        IGNORED.add("ConfirmCreateUI.cancelButtonArea");
         // The choose-research prompt's scroll bar: every tech on offer is in
         // the list, and focusing one scrolls it into view (the game's wheel).
         IGNORED.add("SelectNewTechUI.contactsScroller");
