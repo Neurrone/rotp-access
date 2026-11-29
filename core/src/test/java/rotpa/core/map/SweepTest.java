@@ -98,7 +98,7 @@ class SweepTest {
         assertFalse(r.moved());
         assertNull(r.stop());
         assertFalse(s.active());
-        assertEquals("Nothing north", Sweep.nothingText(r.heading()));
+        assertEquals("0 entities northwest to northeast of Sol", Sweep.nothingText(r.heading(), "Sol"));
         assertEquals(Outcome.NOTHING, s.press(Heading.EAST, 0, 0, 1, MapWords.index()).outcome());
     }
 
@@ -119,8 +119,8 @@ class SweepTest {
         assertEquals("a", r.stop().lead().key());
         assertEquals(0, r.index());
         assertEquals(3, r.count());
-        assertEquals("Sweep north from Sol, 3 objects", Sweep.startText(r, "Sol"));
-        assertEquals("Sweep north, 3 objects", Sweep.startText(r, null));
+        assertEquals("Entities northwest to northeast of Sol, 3 entities", Sweep.startText(r, "Sol"));
+        assertEquals("Entities northwest to northeast of 0, 0, 3 entities", Sweep.startText(r, "0, 0"));
         assertEquals("1 of 3", Sweep.stepText(r));
 
         r = s.press(Heading.NORTH, 0, 2, 1, m);
@@ -139,11 +139,11 @@ class SweepTest {
         assertFalse(r.moved());
         assertEquals("a", r.stop().lead().key());
         assertTrue(s.active());
-        assertEquals("Start of sweep", Sweep.atFirstText());
+        assertEquals("1 of 3", Sweep.stepText(r));
     }
 
     @Test
-    void sameKeyAtTheLastStopStartsANewSweepFromThere() {
+    void sameKeyAtTheLastStopSaysSoAndKeepsTheSweep() {
         MapIndex m = MapWords.index(
                 MapWords.at("a", 0, 2),
                 MapWords.at("b", 0, 4),
@@ -155,8 +155,8 @@ class SweepTest {
         assertEquals(Outcome.STEPPED, r.outcome());
         assertEquals(2, r.index());
         r = s.press(Heading.NORTH, 0, 6, 1, m);
-        // Nothing north of the last stop: no move, the sweep is kept.
-        assertEquals(Outcome.NOTHING, r.outcome());
+        // At the last stop: no move, the sweep is kept.
+        assertEquals(Outcome.AT_LAST, r.outcome());
         assertTrue(s.active());
         assertEquals("beyond", s.current().lead().key());
 
@@ -178,21 +178,6 @@ class SweepTest {
     }
 
     @Test
-    void sweepOfOneInAStillWorldSaysNothingAtTheEnd() {
-        // A fan from inside a fan lies inside it (the quadrant is a convex cone), so in an
-        // unchanged world the new sweep from the last stop finds nothing.
-        MapIndex lone = MapWords.index(MapWords.at("a", 0, 3));
-        Sweep s = new Sweep();
-        Result r = s.press(Heading.NORTH, 0, 0, 1, lone);
-        assertEquals(1, r.count());
-        r = s.press(Heading.NORTH, 0, 3, 1, lone);
-        assertEquals(Outcome.NOTHING, r.outcome());
-        assertTrue(s.active());
-        assertEquals(0, s.anchorNorth());
-        assertEquals("a", s.current().lead().key());
-    }
-
-    @Test
     void fanEdgeIsFortyFiveDegrees() {
         MapIndex m = MapWords.index(MapWords.at("w", -6, 9));
         // From (6, 3): across 12 > along 6, outside. From (0, 0): across 6 <= along 9, inside.
@@ -201,22 +186,37 @@ class SweepTest {
     }
 
     @Test
-    void restartAtTheEndOfTheFan() {
-        // The stop at cell (0, 2) is a thing at (0.49, 2.49). It vanishes and a thing at
-        // (0, 2.5) appears: nearer the anchor than the old stop, so the old stop counts as
-        // the last, and the new sweep from (0, 2) finds the newcomer.
+    void lastStopStaysPut() {
+        // Owner ruling: at the last stop the same heading says so; cursor and sweep stay.
+        MapIndex m = MapWords.index(MapWords.at("a", 0, 3), MapWords.at("b", 0, 6));
         Sweep s = new Sweep();
-        Result r = s.press(Heading.NORTH, 0, 0, 1, MapWords.index(MapWords.at("old", 0.49, 2.49)));
-        assertEquals(0, r.stop().cellEast());
-        assertEquals(2, r.stop().cellNorth());
-        r = s.press(Heading.NORTH, 0, 2, 1, MapWords.index(MapWords.at("b", 0, 2.5)));
-        assertEquals(Outcome.RESTARTED, r.outcome());
-        assertFalse(r.endedPrevious());
+        s.press(Heading.NORTH, 0, 0, 1, m);
+        Result r = s.press(Heading.NORTH, 0, 3, 1, m);
+        assertEquals(Outcome.STEPPED, r.outcome());
+        r = s.press(Heading.NORTH, 0, 6, 1, m);
+        assertEquals(Outcome.AT_LAST, r.outcome());
+        assertFalse(r.moved());
         assertEquals("b", r.stop().lead().key());
-        assertEquals(0, r.anchorEast());
-        assertEquals(2, r.anchorNorth());
-        assertEquals("New sweep north from Sol, 1 object", Sweep.startText(r, "Sol"));
-        assertEquals("New sweep north, 1 object", Sweep.startText(r, ""));
+        assertEquals(1, r.index());
+        assertEquals(2, r.count());
+        assertTrue(s.active());
+        assertEquals(0, s.anchorNorth());
+        assertEquals("2 of 2", Sweep.stepText(r));
+        // Back still steps within the same sweep.
+        r = s.press(Heading.SOUTH, 0, 6, 1, m);
+        assertEquals(Outcome.STEPPED, r.outcome());
+        assertEquals("a", r.stop().lead().key());
+    }
+
+    @Test
+    void sweepOfOneIsAlsoItsLast() {
+        MapIndex m = MapWords.index(MapWords.at("a", 0, 3));
+        Sweep s = new Sweep();
+        s.press(Heading.NORTH, 0, 0, 1, m);
+        Result r = s.press(Heading.NORTH, 0, 3, 1, m);
+        assertEquals(Outcome.AT_LAST, r.outcome());
+        assertEquals(1, r.count());
+        assertTrue(s.active());
     }
 
     @Test

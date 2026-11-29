@@ -1,0 +1,286 @@
+package rotpa.module.map;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import rotp.model.empires.Empire;
+import rotp.model.galaxy.Galaxy;
+import rotp.model.galaxy.Ship;
+import rotp.model.galaxy.ShipFleet;
+import rotp.model.galaxy.SpaceMonster;
+import rotp.model.galaxy.StarSystem;
+import rotp.model.game.GameSession;
+import rotpa.contracts.ModLog;
+import rotpa.core.buffers.EventLog;
+import rotpa.core.loc.Loc;
+import rotpa.module.game.GameText;
+import rotpa.module.settings.Events;
+
+/**
+ * The turn as the player hears it: "turn processing" when the game starts
+ * one, then the turn summary when control returns (plan 6.3, what the game
+ * does not announce): a diff of what the player's empire saw at the end of
+ * its turn against what it sees now. Newly seen fleets heading for the
+ * player's systems with their ETA, the player's fleets that arrived, systems
+ * that changed hands where visible, systems that came into or left ship
+ * range, colonies newly under threat or no longer. The summary is spoken as
+ * one line; each item is kept in the log as its own.
+ *
+ * <p>The baseline is taken while the player's turn is on (refreshed at most
+ * every second, and never while the turn thread runs, which mutates the
+ * model), so it is what the player last saw.</p>
+ */
+final class TurnWatch {
+    private static final long REFRESH_MS = 1000;
+    private static final int LIST_NAMES = 4;
+
+    private final EventLog events;
+    private Snapshot before;
+    private long takenAt;
+    private boolean running;
+    private Object game;
+
+    TurnWatch(EventLog events) {
+        this.events = events;
+    }
+
+    void tick() {
+        Galaxy g = GameMap.galaxy();
+        if (g != game) {
+            game = g;
+            before = null;
+            running = GameSession.performingTurn();
+        }
+        boolean now = GameSession.performingTurn();
+        if (now && !running) {
+            running = true;
+            events.say(Events.TURN, Loc.get("ui", "turn.processing"), true);
+            return;
+        }
+        if (!now && running) {
+            running = false;
+            summarize();
+            return;
+        }
+        if (!now) {
+            long t = System.currentTimeMillis();
+            if (before == null || t - takenAt >= REFRESH_MS) {
+                try {
+                    before = Snapshot.take();
+                    takenAt = t;
+                } catch (RuntimeException e) {
+                    ModLog.error("turn watch: snapshot failed", e);
+                }
+            }
+        }
+    }
+
+    private void summarize() {
+        Snapshot after;
+        try {
+            after = Snapshot.take();
+        } catch (RuntimeException e) {
+            ModLog.error("turn watch: snapshot after the turn failed", e);
+            events.say(Events.TURN, turnText(), false);
+            return;
+        }
+        List<String> items = before == null ? new ArrayList<String>() : diff(before, after);
+        before = after;
+        takenAt = System.currentTimeMillis();
+        String head = turnText();
+        if (items.isEmpty()) {
+            events.say(Events.TURN, Loc.get("ui", "turn.summary.none", "turn", head), false);
+            return;
+        }
+        events.announce(Events.TURN, Loc.plural("ui", "turn.summary", items.size(), "turn", head,
+                "items", String.join(". ", items)), false);
+        events.keep(Events.TURN, Loc.plural("ui", "turn.summary.head", items.size(), "turn", head));
+        for (String item : items) {
+            events.keep(Events.TURN, item);
+        }
+    }
+
+    private static String turnText() {
+        Galaxy g = GameMap.galaxy();
+        return Loc.get("ui", "glance.turn", "turn", GameText.t("MAIN_TURN_DISPLAY", String.valueOf(g.currentTurn())),
+                "year", GameText.t("MAIN_YEAR_DISPLAY", String.valueOf(g.currentYear())));
+    }
+
+    // ---- the diff ----
+
+    static List<String> diff(Snapshot a, Snapshot b) {
+        List<String> out = new ArrayList<String>();
+        Empire pl = GameMap.player();
+        Galaxy g = GameMap.galaxy();
+        // Newly heading for the player's systems.
+        for (Map.Entry<Object, String> e : b.incoming.entrySet()) {
+            if (!a.incoming.containsKey(e.getKey())) {
+                out.add(Loc.get("ui", "turn.incoming", "line", e.getValue()));
+            }
+        }
+        // Other ships newly seen elsewhere (heading for the player's systems is said above).
+        List<String> seen = new ArrayList<String>();
+        for (Map.Entry<Object, String> e : b.others.entrySet()) {
+            if (!a.others.containsKey(e.getKey()) && !b.incoming.containsKey(e.getKey())) {
+                seen.add(e.getValue());
+            }
+        }
+        if (!seen.isEmpty()) {
+            out.add(Loc.plural("ui", "turn.seen", seen.size(), "items", names(seen)));
+        }
+        // The player's fleets that were under way and are now in orbit at their destination.
+        for (Map.Entry<Object, Integer> e : a.ownMoving.entrySet()) {
+            int dest = e.getValue();
+            if (dest < 0 || b.ownMoving.containsKey(e.getKey())) {
+                continue;
+            }
+            StarSystem sys = g.system(dest);
+            if (sys != null && b.ownOrbiting.contains(dest)) {
+                out.add(Loc.get("ui", "turn.arrived", "system", Glance.systemName(sys)));
+            }
+        }
+        // Systems that changed hands, as the player's view shows them.
+        for (Map.Entry<Integer, Integer> e : b.owners.entrySet()) {
+            int id = e.getKey();
+            Integer was = a.owners.get(id);
+            int now = e.getValue();
+            if (was == null || was == now) {
+                continue;
+            }
+            String name = Glance.systemName(g.system(id));
+            if (now == pl.id) {
+                out.add(Loc.get("ui", "turn.owner.yours", "system", name));
+            } else if (was == pl.id) {
+                out.add(now == Empire.NULL_ID ? Loc.get("ui", "turn.owner.lost", "system", name)
+                        : Loc.get("ui", "turn.owner.lost_to", "system", name, "empire", race(now)));
+            } else if (now == Empire.NULL_ID) {
+                out.add(Loc.get("ui", "turn.owner.emptied", "system", name));
+            } else if (was == Empire.NULL_ID) {
+                out.add(Loc.get("ui", "turn.owner.colonized", "system", name, "empire", race(now)));
+            } else {
+                out.add(Loc.get("ui", "turn.owner.taken", "system", name, "empire", race(now)));
+            }
+        }
+        // Ship range.
+        List<String> entered = new ArrayList<String>();
+        List<String> left = new ArrayList<String>();
+        for (Integer id : b.inRange) {
+            if (!a.inRange.contains(id)) {
+                entered.add(Glance.systemName(g.system(id)));
+            }
+        }
+        for (Integer id : a.inRange) {
+            if (!b.inRange.contains(id)) {
+                left.add(Glance.systemName(g.system(id)));
+            }
+        }
+        if (!entered.isEmpty()) {
+            out.add(Loc.plural("ui", "turn.range.in", entered.size(), "items", names(entered)));
+        }
+        if (!left.isEmpty()) {
+            out.add(Loc.plural("ui", "turn.range.out", left.size(), "items", names(left)));
+        }
+        // Threatened colonies (the game's F7 list).
+        for (Integer id : b.threatened) {
+            if (!a.threatened.contains(id)) {
+                out.add(Loc.get("ui", "turn.threat.new", "system", Glance.systemName(g.system(id))));
+            }
+        }
+        for (Integer id : a.threatened) {
+            if (!b.threatened.contains(id) && b.owners.containsKey(id) && b.owners.get(id) == pl.id) {
+                out.add(Loc.get("ui", "turn.threat.gone", "system", Glance.systemName(g.system(id))));
+            }
+        }
+        return out;
+    }
+
+    private static String race(int empId) {
+        Empire e = GameMap.galaxy().empire(empId);
+        return e == null ? "" : e.raceName();
+    }
+
+    private static String names(List<String> names) {
+        String s = String.join(", ", names.subList(0, Math.min(LIST_NAMES, names.size())));
+        if (names.size() > LIST_NAMES) {
+            s = Loc.get("ui", "map.summary.more", "names", s, "count", names.size() - LIST_NAMES);
+        }
+        return s;
+    }
+
+    /** What the player's empire sees at one moment, reduced to what the diff compares. */
+    static final class Snapshot {
+        final Map<Object, String> incoming = new LinkedHashMap<Object, String>();
+        final Map<Object, String> others = new LinkedHashMap<Object, String>();
+        final Map<Object, Integer> ownMoving = new HashMap<Object, Integer>();
+        final Set<Integer> ownOrbiting = new HashSet<Integer>();
+        final Map<Integer, Integer> owners = new HashMap<Integer, Integer>();
+        final Set<Integer> inRange = new HashSet<Integer>();
+        final Set<Integer> threatened = new HashSet<Integer>();
+
+        static Snapshot take() {
+            Snapshot s = new Snapshot();
+            Empire pl = GameMap.player();
+            Galaxy g = GameMap.galaxy();
+            for (int i = 0; i < g.numStarSystems(); i++) {
+                StarSystem sys = g.system(i);
+                if (sys == null || pl.hiddenSystem(sys)) {
+                    continue;
+                }
+                s.owners.put(i, pl.sv.empId(i));
+                if (pl.sv.inShipRange(i)) {
+                    s.inRange.add(i);
+                }
+            }
+            for (ShipFleet fl : g.ships.allFleets(pl.id)) {
+                if (fl == null || fl.isEmpty()) {
+                    continue;
+                }
+                if (fl.inTransit() || fl.isDeployed()) {
+                    s.ownMoving.put(fl, fl.destSysId());
+                } else if (fl.isOrbiting()) {
+                    s.ownOrbiting.add(fl.sysId());
+                }
+            }
+            List<Ship> visible = new ArrayList<Ship>(pl.visibleShips());
+            for (SpaceMonster m : new ArrayList<SpaceMonster>(pl.visibleMonsters())) {
+                visible.add(m);
+            }
+            for (Ship sh : visible) {
+                if (sh == null || sh.empId() == pl.id) {
+                    continue;
+                }
+                if (sh instanceof ShipFleet && !(sh instanceof SpaceMonster)
+                        && (((ShipFleet) sh).isEmpty() || !((ShipFleet) sh).isActive())) {
+                    continue;
+                }
+                if (!(sh instanceof SpaceMonster) && pl.alliedWith(sh.empId())) {
+                    continue; // allies' comings and goings are not news
+                }
+                String line = line(sh);
+                s.others.put(sh, line);
+                if (sh.inTransit() && pl.knowETA(sh) && sh.destSysId() >= 0 && pl.sv.empId(sh.destSysId()) == pl.id) {
+                    s.incoming.put(sh, line);
+                }
+            }
+            for (StarSystem sys : pl.orderedUnderAttackSystems(true, true)) {
+                s.threatened.add(sys.id);
+            }
+            return s;
+        }
+
+        private static String line(Ship sh) {
+            if (sh instanceof SpaceMonster) {
+                return Glance.monster((SpaceMonster) sh);
+            }
+            if (sh instanceof ShipFleet) {
+                return Glance.fleet((ShipFleet) sh);
+            }
+            return Glance.transport((rotp.model.galaxy.Transport) sh);
+        }
+    }
+}
