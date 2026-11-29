@@ -20,7 +20,6 @@ import rotp.model.empires.Empire;
 import rotp.model.galaxy.SpaceMonster;
 import rotp.model.ships.ShipDesign;
 import rotp.ui.combat.ShipBattleUI;
-import rotpa.core.buffers.EventLog;
 import rotpa.core.graph.AnnouncementKinds;
 import rotpa.core.graph.CompositeKey;
 import rotpa.core.graph.ControlId;
@@ -62,7 +61,9 @@ final class ShipBattleScreen extends GameScreen {
     static final String ACTIONS = "actions";
 
     private final GraphNavigator nav;
-    private final EventLog events;
+    private final CombatLog events;
+    private boolean wasActive;
+    private int roundSaid = -1;
     private final Narrator narrator;
     private final CombatScanner scanner = new CombatScanner();
 
@@ -74,7 +75,7 @@ final class ShipBattleScreen extends GameScreen {
     private Object resultsSaid;
     private boolean exited;
 
-    ShipBattleScreen(GraphNavigator nav, EventLog events, Narrator narrator) {
+    ShipBattleScreen(GraphNavigator nav, CombatLog events, Narrator narrator) {
         super(ShipBattleUI.class);
         this.nav = nav;
         this.events = events;
@@ -107,7 +108,19 @@ final class ShipBattleScreen extends GameScreen {
             return null;
         }
         String sys = Battle.player().sv.knownName(m.system().id);
-        return sys.isEmpty() ? GameText.t("SHIP_COMBAT_TITLE_UNNAMED") : GameText.t("SHIP_COMBAT_TITLE", sys);
+        String title = sys.isEmpty() ? GameText.t("SHIP_COMBAT_TITLE_UNNAMED") : GameText.t("SHIP_COMBAT_TITLE", sys);
+        // The opening names the round too: said separately, it would be cut
+        // off by the screen's name (which interrupts) or follow the landing.
+        int round = m.turnCounter();
+        if (round >= 0) {
+            String turn = Loc.get("ui", "combat.turn", "n", round + 1);
+            if (round != roundSaid) {
+                roundSaid = round;
+                events.keep(turn);
+            }
+            return Loc.get("ui", "combat.title_turn", "title", title, "turn", turn);
+        }
+        return title;
     }
 
     @Override
@@ -127,7 +140,12 @@ final class ShipBattleScreen extends GameScreen {
         ShipBattleUI ui = Battle.ui();
         ShipCombatManager m = Battle.mgr(ui);
         sync(m);
-        if (m == null || !isActive()) {
+        boolean active = m != null && isActive();
+        if (wasActive && !active) {
+            events.clear(); // the battle is over: its Combat buffer goes with it
+        }
+        wasActive = active;
+        if (!active) {
             return;
         }
         narrator.observe();
@@ -135,20 +153,21 @@ final class ShipBattleScreen extends GameScreen {
             targeting = null;
             if (resultsSaid != m.results()) {
                 resultsSaid = m.results();
-                events.say(Events.COMBAT, String.join(". ", summary(ui, m)), false);
+                events.sayResult(String.join(". ", summary(ui, m)));
             }
             return;
         }
         if (targeting != null && !Battle.playerTurn(ui, m)) {
             targeting = null;
         }
-        announceTurn(false);
+        announceTurn();
     }
 
     /** The game ends a stack's turn (the host's SYNC hook, EDT). */
     void turnDone(CombatStack st) {
         ShipBattleUI ui = Battle.ui();
         if (st != null && Battle.mgr(ui) == battle && battle != null) {
+            roundCheck(battle);
             narrator.turnDone(st);
         }
     }
@@ -159,6 +178,8 @@ final class ShipBattleScreen extends GameScreen {
             return;
         }
         battle = m;
+        events.clear(); // a new battle starts its own Combat buffer
+        roundSaid = -1;
         targeting = null;
         turnKey = null;
         exited = false;
@@ -179,36 +200,41 @@ final class ShipBattleScreen extends GameScreen {
         Actions.checkParity(ui, m);
     }
 
-    // On the player's stack's turn: the cursor to it, then which stack, where, its moves and the weapons it can still use.
-    private void announceTurn(boolean again) {
+    // A new round of the battle: "Turn n" in speech and in the Combat buffer
+    // (the game's round counter starts at 0 for the first round).
+    private void roundCheck(ShipCombatManager m) {
+        int round = m.turnCounter();
+        if (round < 0 || round == roundSaid) {
+            return;
+        }
+        roundSaid = round;
+        events.say(Loc.get("ui", "combat.turn", "n", round + 1), false);
+    }
+
+    // The player's stack's turn: the cursor moves to it and the stack's cell
+    // is read (with its moves and weapons left), as any landing is. Only the
+    // round boundary goes to the Combat buffer.
+    private void announceTurn() {
         ShipBattleUI ui = ui();
         ShipCombatManager m = mgr();
+        roundCheck(m);
         if (!Battle.playerTurn(ui, m)) {
             return;
         }
         CombatStack cur = m.currentStack();
         String key = System.identityHashCode(cur) + "/" + m.turnCounter();
-        if (!again && key.equals(turnKey)) {
+        if (key.equals(turnKey)) {
             return;
         }
-        boolean fresh = !key.equals(turnKey);
         turnKey = key;
-        if (fresh) {
-            // Owner ruling: each of the player's stacks' turns starts with the
-            // cursor on that stack. The announcement below names it and its
-            // square, so the landing itself is not read.
-            cursorX = cur.x;
-            cursorY = cur.y;
-            nav.focusNode(cellId(cur.x, cur.y), false);
+        cursorX = cur.x;
+        cursorY = cur.y;
+        rotpa.core.graph.ControlId cell = cellId(cur.x, cur.y);
+        if (cell.equals(nav.focusedId())) {
+            nav.readFocus(); // already there (a lone stack that did not move): read it for its new turn
+        } else {
+            nav.focusNode(cell, true);
         }
-        List<String> parts = new ArrayList<String>();
-        parts.add(Loc.get("ui", fresh ? "combat.your_turn" : "combat.still_turn", "name", Battle.name(cur),
-                "count", Battle.count(cur), "position", Battle.position(cur.x, cur.y)));
-        parts.add(Loc.plural("ui", "combat.moves", (int) cur.move));
-        List<String> ready = Battle.weaponsReady(cur);
-        parts.add(ready.isEmpty() ? Loc.get("ui", "combat.no_weapons_ready")
-                : Loc.get("ui", "combat.weapons_ready", "weapons", String.join(", ", ready)));
-        events.say(Events.COMBAT, String.join(". ", parts), false);
     }
 
     // ---- the graph ----
@@ -439,7 +465,6 @@ final class ShipBattleScreen extends GameScreen {
         ShipCombatManager m = mgr();
         targeting = null;
         CombatStack before = m.currentStack();
-        String beforeKey = turnKey;
         narrator.beforeAction(a.kind.targeted);
         boolean done = Actions.perform(ui, m, a, x, y);
         narrator.afterAction();
@@ -447,13 +472,9 @@ final class ShipBattleScreen extends GameScreen {
             Speech.say(Loc.get("ui", "combat.action_failed", "action", a.label(before)));
             return;
         }
-        // The same stack still acting: say what it has left. A new turn announces itself.
-        if (Battle.playerTurn(ui, m) && m.currentStack() == before && beforeKey != null
-                && beforeKey.equals(turnKey)) {
-            announceTurn(true);
-        } else {
-            announceTurn(false);
-        }
+        // A new stack's turn moves the cursor to it; the same stack still
+        // acting stays where the player put the cursor.
+        announceTurn();
         // Put the game's hover back on the cursor (the action hovered its target).
         Rectangle r = Battle.cellBounds(ui, cursorX, cursorY);
         if (r != null && !Battle.resultsShown(ui)) {
@@ -559,7 +580,7 @@ final class ShipBattleScreen extends GameScreen {
             Mouse.click(ui, Mouse.center(box), button, mods & (InputEvent.SHIFT_DOWN_MASK | InputEvent.CTRL_DOWN_MASK));
             narrator.afterAction();
             Speech.queue(label.get());
-            announceTurn(false);
+            announceTurn();
         };
         b.addItem(ControlId.structural(CompositeKey.of("combat-bar", field)), vt);
     }

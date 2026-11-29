@@ -227,6 +227,10 @@ final class Battle {
     /** A stack's readout: name, count, hit points, shield, then its states. */
     static String describe(ShipCombatManager mgr, CombatStack st) {
         List<String> parts = new ArrayList<String>();
+        boolean acting = st == mgr.currentStack() && !finished(mgr);
+        if (acting) {
+            parts.add(Loc.get("ui", "combat.active")); // first, so the acting stack is known at once
+        }
         parts.add(name(st));
         if (st.isMissile()) {
             parts.add(count(st));
@@ -251,8 +255,14 @@ final class Battle {
         if (st.inStasis) {
             parts.add(GameText.t("SHIP_COMBAT_STASIS"));
         }
-        if (st == mgr.currentStack() && !finished(mgr)) {
-            parts.add(Loc.get("ui", "combat.active"));
+        if (acting) {
+            if (!st.isMissile() && st.empire() == rotp.model.game.GameSession.instance().galaxy().player()) {
+                // The player's acting stack: what it has left this turn.
+                parts.add(Loc.plural("ui", "combat.moves", (int) st.move));
+                List<String> ready = weaponsReady(st);
+                parts.add(ready.isEmpty() ? Loc.get("ui", "combat.no_weapons_ready")
+                        : Loc.get("ui", "combat.weapons_ready", "weapons", String.join(", ", ready)));
+            }
         }
         return String.join(", ", parts);
     }
@@ -301,8 +311,12 @@ final class Battle {
     }
 
     /** "column 3, row 2", counted from 1 at the top left as the grid is drawn. */
+    /**
+     * A square as coordinates "(x, y)": x from 0 at the left, y from 0 at the
+     * bottom (the game counts rows from the top).
+     */
     static String position(int x, int y) {
-        return Loc.get("ui", "combat.position", "col", x + 1, "row", y + 1);
+        return Loc.get("ui", "combat.position", "x", x, "y", ShipCombatManager.maxY - y);
     }
 
     // ---- the active stack's actions (ShipBattleUI.paintStackActions) ----

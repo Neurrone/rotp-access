@@ -30,12 +30,28 @@ final class Taxonomy {
 
     static final String SYSTEMS = "systems";
     static final String FLEETS = "fleets";
+    static final String VALID = "valid";
 
     /** Every category; the scanner skips the empty ones. */
     static List<ScannerCategory> build() {
+        return build(null);
+    }
+
+    /**
+     * Every category; while targeting, "valid destinations" comes first,
+     * sorted by the order's travel turns (then nearest first).
+     */
+    static List<ScannerCategory> build(final Targeting targeting) {
         final Empire pl = GameMap.player();
         final SystemInfo sv = pl.sv;
         List<ScannerCategory> out = new ArrayList<ScannerCategory>();
+        if (targeting != null) {
+            List<ScannerCategory.Sub> valid = new ArrayList<ScannerCategory.Sub>();
+            valid.add(sub("valid", 0, sys(targeting::valid)));
+            out.add(new ScannerCategory(VALID, () -> Loc.get("ui", "scan.cat.valid"), valid,
+                    e -> kind(e) == Thing.Kind.SYSTEM ? targeting.sortKey((StarSystem) ((Thing) e).ref())
+                            : Double.NaN));
+        }
 
         List<ScannerCategory.Sub> systems = new ArrayList<ScannerCategory.Sub>();
         systems.add(sub("yours", 0, sys(s -> sv.empId(s.id) == pl.id)));

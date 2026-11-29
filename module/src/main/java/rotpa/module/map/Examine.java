@@ -47,17 +47,35 @@ final class Examine {
     }
 
     static void build(GraphBuilder b, GalaxyMap map) {
+        MainUI main = GameMap.mainUI();
+        rotp.model.Sprite clicked = main == null ? null : main.clickedSprite();
         IMappedObject o = GalaxyMap.selectionObject();
-        if (o instanceof StarSystem) {
-            system(b, (StarSystem) o);
+        if (clicked instanceof rotp.ui.sprites.SystemTransportSprite) {
+            Orders.transportCard(b, map, (rotp.ui.sprites.SystemTransportSprite) clicked);
+        } else if (clicked instanceof rotp.ui.sprites.ShipRelocationSprite) {
+            Orders.rallyCard(b, map, (rotp.ui.sprites.ShipRelocationSprite) clicked);
+        } else if (o instanceof StarSystem) {
+            system(b, map, (StarSystem) o);
         } else if (o instanceof SpaceMonster) {
             monster(b, (SpaceMonster) o);
         } else if (o instanceof ShipFleet) {
-            fleet(b, (ShipFleet) o);
+            fleet(b, map, (ShipFleet) o);
         } else if (o instanceof Transport) {
             transport(b, (Transport) o);
         }
         map.alerts.build(b);
+    }
+
+    /** The selection is an order card (a colony's transports or rally point being set). */
+    static boolean orderSprite() {
+        MainUI main = GameMap.mainUI();
+        rotp.model.Sprite s = main == null ? null : main.clickedSprite();
+        return s instanceof rotp.ui.sprites.SystemTransportSprite || s instanceof rotp.ui.sprites.ShipRelocationSprite;
+    }
+
+    /** Escape on an order card: the game's cancel, back to the colony. */
+    static boolean cancelOrder() {
+        return Orders.cancelOrder();
     }
 
     // ---- building blocks ----
@@ -66,11 +84,12 @@ final class Examine {
         return ControlId.structural(CompositeKey.of(parts));
     }
 
-    private static void text(GraphBuilder b, ControlId id, Supplier<String> line) {
+    private static NodeVtable text(GraphBuilder b, ControlId id, Supplier<String> line) {
         NodeVtable vt = new NodeVtable();
         vt.controlType = ControlTypes.TEXT;
         vt.announcements = Arrays.asList(new NodeAnnouncement(line, true, AnnouncementKinds.LABEL));
         b.addItem(id, vt);
+        return vt;
     }
 
     private static void action(GraphBuilder b, Object key, String label, final Runnable run) {
@@ -84,6 +103,13 @@ final class Examine {
             }
             run.run();
         };
+        if (key instanceof String && ((String) key).startsWith("flag.")) {
+            // The flag the side panel draws (own colony: its founded pane; others: their detail pane).
+            vt.hotspot = SidePanes.spot(() -> {
+                java.awt.Component c = SidePanes.find("EmpireColonyFoundedPane");
+                return c != null ? c : SidePanes.find("DetailBasePane", x -> true);
+            }, "flagBox");
+        }
         b.addItem(id("action", key), vt);
     }
 
@@ -97,13 +123,14 @@ final class Examine {
 
     // ---- systems ----
 
-    private static void system(GraphBuilder b, final StarSystem sys) {
+    private static void system(GraphBuilder b, GalaxyMap map, final StarSystem sys) {
         final Empire pl = GameMap.player();
         final int id = sys.id;
         boolean own = pl.sv.empId(id) == pl.id && sys.colony() != null && sys.colony().empire() == pl;
         b.beginStop("info");
         b.pushContext(CompositeKey.of("system", id), () -> Glance.systemName(sys));
-        text(b, id("sys", "line"), () -> Glance.system(sys));
+        text(b, id("sys", "line"), () -> Glance.system(sys)).hotspot = SidePanes.spot(
+                () -> SidePanes.find("SystemGraphicPane"), "starCircle", "planetCircle");
         if (own) {
             colonyInfo(b, sys);
         } else {
@@ -117,9 +144,24 @@ final class Examine {
         b.beginStop("actions");
         b.pushContext(Loc.get("ui", "panel.actions"));
         if (!turnRunning()) {
+            if (own) {
+                Orders.colonyOrders(b, map, sys);
+            }
             systemActions(b, sys, own);
         }
         b.popContext();
+    }
+
+    /** The colony's side panel without its actions (a prompt that leaves the panel editable). */
+    static void colonyPanel(GraphBuilder b, GalaxyMap map, final StarSystem sys) {
+        b.beginStop("info");
+        b.pushContext(CompositeKey.of("system", sys.id), () -> Glance.systemName(sys));
+        text(b, id("sys", "line"), () -> Glance.system(sys)).hotspot = SidePanes.spot(
+                () -> SidePanes.find("SystemGraphicPane"), "starCircle", "planetCircle");
+        colonyInfo(b, sys);
+        b.popContext();
+        spending(b, sys);
+        shipyard(b, sys);
     }
 
     private static void otherSystemInfo(GraphBuilder b, final StarSystem sys) {
@@ -182,17 +224,46 @@ final class Examine {
         return Loc.get("ui", "panel.value_of", "label", GameText.t(labelKey), "value", value, "max", max);
     }
 
+    // An info pane's title click (EmpireDataPane.urgeToggle): urge the governor on that value.
+    private static void urgeable(GraphBuilder b, ControlId cid, String pane, Supplier<String> line,
+            final java.util.function.Predicate<Colony> urged, final StarSystem sys) {
+        NodeVtable vt = new NodeVtable();
+        vt.controlType = ControlTypes.TEXT;
+        Supplier<String> state = () -> {
+            Colony c = sys.colony();
+            return c != null && urged.test(c) ? Loc.get("ui", "state.urged") : null;
+        };
+        List<String> hints = rotpa.module.game.Hints.of().add("hint.enter", Loc.get("ui", "hint.act.urge")).lines();
+        vt.announcements = Arrays.asList(new NodeAnnouncement(line, true, AnnouncementKinds.LABEL),
+                new NodeAnnouncement(state, true, AnnouncementKinds.STATE),
+                NodeAnnouncement.kinded(() -> String.join(". ", hints), rotpa.module.game.Hints.KIND));
+        vt.details = () -> hints;
+        vt.stateText = () -> {
+            Colony c = sys.colony();
+            return c == null ? "" : Loc.get("ui", urged.test(c) ? "panel.urged_on" : "panel.urged_off");
+        };
+        vt.onClick = (button, modifiers) -> {
+            if (turnRunning()) {
+                refuseInTurn();
+                return;
+            }
+            SidePanes.click(() -> SidePanes.find(pane), "titleBox", button, modifiers);
+        };
+        vt.hotspot = SidePanes.spot(() -> SidePanes.find(pane), "titleBox", "basesBox");
+        b.addItem(cid, vt);
+    }
+
     private static void colonyInfo(GraphBuilder b, final StarSystem sys) {
-        text(b, id("col", "pop"), () -> {
+        urgeable(b, id("col", "pop"), "EmpirePopPane", () -> {
             Colony c = sys.colony();
             return c == null ? "" : valueOf("MAIN_COLONY_POPULATION", c.displayPopulation(), (int) c.maxSize());
-        });
-        text(b, id("col", "fact"), () -> {
+        }, Colony::govUrgePop, sys);
+        urgeable(b, id("col", "fact"), "EmpireFactoriesPane", () -> {
             Colony c = sys.colony();
             return c == null ? "" : valueOf("MAIN_COLONY_FACTORIES", (int) c.industry().factories(),
                     c.industry().maxBuildableFactories());
-        });
-        text(b, id("col", "shield"), () -> {
+        }, Colony::govUrgeFactories, sys);
+        urgeable(b, id("col", "shield"), "EmpireShieldPane", () -> {
             Colony c = sys.colony();
             if (c == null) {
                 return "";
@@ -201,7 +272,7 @@ final class Examine {
                 return value("MAIN_COLONY_SHIELD", GameText.t("MAIN_COLONY_NO_SHIELD"));
             }
             return valueOf("MAIN_COLONY_SHIELD", c.defense().shieldLevel(), (int) c.defense().maxShieldLevel());
-        });
+        }, Colony::govUrgeShield, sys);
         // Bases: the game's B / Shift+B and the pane's arrows set the maximum.
         NodeVtable bases = new NodeVtable();
         bases.controlType = ControlTypes.SLIDER;
@@ -209,8 +280,35 @@ final class Examine {
             Colony c = sys.colony();
             return c == null ? "" : valueOf("MAIN_COLONY_BASES", c.defense().activeBases(), c.defense().maxBases());
         };
-        bases.announcements = Arrays.asList(new NodeAnnouncement(basesText, true, AnnouncementKinds.LABEL));
+        List<String> basesHints = rotpa.module.game.Hints.of()
+                .add("hint.enter", Loc.get("ui", "hint.act.urge"))
+                .add("hint.backslash", Loc.get("ui", "hint.act.bases_now")).lines();
+        bases.announcements = Arrays.asList(new NodeAnnouncement(basesText, true, AnnouncementKinds.LABEL),
+                new NodeAnnouncement(() -> {
+                    Colony c = sys.colony();
+                    return c != null && c.govUrgeBases() ? Loc.get("ui", "state.urged") : null;
+                }, true, AnnouncementKinds.STATE),
+                NodeAnnouncement.kinded(() -> String.join(". ", basesHints), rotpa.module.game.Hints.KIND));
+        bases.details = () -> basesHints;
         bases.stateText = basesText;
+        // Enter: the title's urge toggle; Backslash: the value's right click (maximum = bases now).
+        bases.onClick = (button, modifiers) -> {
+            if (turnRunning()) {
+                refuseInTurn();
+                return;
+            }
+            if (button == 3) {
+                SidePanes.click(() -> SidePanes.find("EmpireBasesPane"), "basesBox", 3, modifiers);
+            } else {
+                SidePanes.click(() -> SidePanes.find("EmpireBasesPane"), "titleBox", button, modifiers);
+                Colony c = sys.colony();
+                if (c != null) {
+                    Speech.say(Loc.get("ui", c.govUrgeBases() ? "panel.urged_on" : "panel.urged_off"));
+                }
+            }
+        };
+        bases.hotspot = SidePanes.spot(() -> SidePanes.find("EmpireBasesPane"), "titleBox", "basesBox", "upArrow",
+                "downArrow");
         bases.onAdjust = (sign, large) -> {
             Colony c = sys.colony();
             if (c == null) {
@@ -226,12 +324,12 @@ final class Examine {
             repaint();
         };
         b.addItem(id("col", "bases"), bases);
-        text(b, id("col", "prod"), () -> {
+        urgeable(b, id("col", "prod"), "EmpireProductionPane", () -> {
             Colony c = sys.colony();
             // EmpireColonyInfoPane: net income (gross production).
             return c == null ? "" : Loc.get("ui", "panel.production", "label", GameText.t("MAIN_COLONY_PRODUCTION"),
                     "net", (int) (c.totalIncome() + 0.01f), "gross", (int) (c.production() + 0.01f));
-        });
+        }, Colony::govUrgeBuildUp, sys);
     }
 
     // ---- spending (EmpireColonySpendingPane) ----
@@ -263,11 +361,136 @@ final class Examine {
             }
             researchChanged(c, prev);
         };
+        final Supplier<java.awt.Component> pane = () -> SidePanes.find("EmpireColonySpendingPane");
+        gov.hotspot = SidePanes.spot(pane, "governorBox");
         b.addItem(id("spend", "governor"), gov);
+        Colony col = sys.colony();
+        if (col != null && col.isGovernor()) {
+            coin(b, sys, pane);
+        }
+        // The governor's options (Mandate): the game's own button, which opens its governor window.
+        NodeVtable mandate = rotpa.module.game.GameControls.button(() -> GameText.t("GOVERNOR_OPTIONS"), null,
+                () -> rotpa.module.game.Hints.of().add("hint.shift_enter", Loc.get("ui", "hint.act.gov_sub"))
+                        .add("hint.backslash", Loc.get("ui", "hint.act.gov_special")).lines());
+        mandate.onClick = (button, modifiers) -> {
+            if (turnRunning()) {
+                refuseInTurn();
+                return;
+            }
+            SidePanes.clickRow(pane, "optionsBox", button, modifiers);
+        };
+        mandate.hotspot = SidePanes.spot(pane, "optionsBox");
+        b.addItem(id("spend", "mandate"), mandate);
         for (int cat = 0; cat < 5; cat++) {
             slider(b, sys, cat);
+            resultBox(b, sys, cat);
         }
         b.popContext();
+    }
+
+    // The governor's subsidy coin (EmpireColonySpendingPane.coinBox → Colony.govFundColony(MouseEvent)).
+    private static void coin(GraphBuilder b, final StarSystem sys, Supplier<java.awt.Component> pane) {
+        NodeVtable vt = rotpa.module.game.GameControls.button(() -> Loc.get("ui", "panel.subsidy"), null,
+                () -> rotpa.module.game.Hints.of().add("hint.enter", Loc.get("ui", "hint.act.next"))
+                        .add("hint.backslash", Loc.get("ui", "hint.act.reserve"))
+                        .add("hint.delete", Loc.get("ui", "hint.act.default")).lines());
+        Supplier<String> state = () -> subsidy(sys.colony());
+        List<NodeAnnouncement> parts = new ArrayList<NodeAnnouncement>(vt.announcements);
+        parts.add(1, new NodeAnnouncement(state, true, AnnouncementKinds.VALUE));
+        vt.announcements = parts;
+        vt.stateText = state;
+        vt.onClick = (button, modifiers) -> {
+            if (turnRunning()) {
+                refuseInTurn();
+                return;
+            }
+            SidePanes.clickRow(pane, "coinBox", button, modifiers);
+        };
+        vt.hotspot = SidePanes.spot(pane, "coinBox");
+        b.addItem(id("spend", "coin"), vt);
+    }
+
+    // The coin's meaning, in the game's own legend (ALLOCATE_SUBSIDIES_*, the coin advisor's text).
+    static String subsidy(Colony c) {
+        if (c == null) {
+            return "";
+        }
+        String key;
+        switch (c.getFundingMandate()) {
+            case -10:
+                key = "ALLOCATE_SUBSIDIES_NONE";
+                break;
+            case 10:
+                key = "ALLOCATE_SUBSIDIES_GROWING";
+                break;
+            case 20:
+                key = "ALLOCATE_SUBSIDIES_ORDER";
+                break;
+            case 30:
+                key = "ALLOCATE_SUBSIDIES_URGENCY";
+                break;
+            case 40:
+                key = "ALLOCATE_SUBSIDIES_SHIPYARD";
+                break;
+            case 50:
+                key = "ALLOCATE_SUBSIDIES_UNLIMITED";
+                break;
+            default:
+                key = "ALLOCATE_SUBSIDIES_DEFAULT";
+                break;
+        }
+        List<String> parts = new ArrayList<String>();
+        parts.add(legend(key));
+        if (c.getFundFromReserve()) {
+            parts.add(legend("ALLOCATE_SUBSIDIES_DRAW"));
+        }
+        if (c.govFundColony()) {
+            parts.add(legend("ALLOCATE_SUBSIDIES_GRANTED"));
+        }
+        return String.join(". ", parts);
+    }
+
+    // The legend line after its coin description ("<b>Green circle</b><br>Active as long as...").
+    private static String legend(String key) {
+        String s = GameText.t(key);
+        int br = s.toLowerCase().indexOf("<br>");
+        String text = rotpa.module.game.GameControls.clean(br >= 0 ? s.substring(br + 4) : s);
+        return text.endsWith(".") ? text.substring(0, text.length() - 1) : text;
+    }
+
+    // The slider's result box: the game's smart allocation, by mouse button and modifiers.
+    private static void resultBox(GraphBuilder b, final StarSystem sys, final int cat) {
+        final Supplier<java.awt.Component> pane = () -> SidePanes.slider(cat);
+        NodeVtable vt = rotpa.module.game.GameControls.button(() -> Loc.get("ui", "panel.result",
+                "slider", GameText.t(Colony.categoryName(cat)),
+                "result", sys.colony() == null ? "" : sys.colony().category(cat).upcomingResult()[0]), null,
+                () -> rotpa.module.game.Hints.of()
+                        .add("hint.enter", Loc.get("ui", "hint.act.smart_max"))
+                        .add("hint.backslash", Loc.get("ui", "hint.act.max_available"))
+                        .add("hint.delete", Loc.get("ui", "hint.act.alternate"))
+                        .add("hint.shift_enter", Loc.get("ui", "hint.act.only_needed"))
+                        .add("hint.ctrl_enter", Loc.get("ui", "hint.act.clear_others"))
+                        .add("hint.ctrl_shift_enter", Loc.get("ui", "hint.act.smart_max_no_refit")).lines());
+        vt.stateText = () -> {
+            Colony c = sys.colony();
+            return c == null ? "" : Loc.get("ui", "panel.slider_value", "pct",
+                    Loc.get("ui", "panel.percent", "pct", Math.round(c.pct(cat) * 100)),
+                    "result", c.category(cat).upcomingResult()[0]);
+        };
+        vt.onClick = (button, modifiers) -> {
+            if (turnRunning()) {
+                refuseInTurn();
+                return;
+            }
+            Colony c = sys.colony();
+            if (c != null && c.locked(cat)) {
+                Speech.say(Loc.get("ui", "panel.slider_locked"));
+                return;
+            }
+            SidePanes.click(pane, "resultBox", button, modifiers);
+        };
+        vt.hotspot = SidePanes.spot(pane, "resultBox");
+        b.addItem(id("spend", "result", cat), vt);
     }
 
     // Enter on a slider toggles its lock; its state line then says which.
@@ -294,12 +517,26 @@ final class Examine {
         };
         Supplier<String> state = () -> {
             Colony c = sys.colony();
-            return c != null && c.locked(cat) ? Loc.get("ui", "state.locked") : null;
+            if (c == null) {
+                return null;
+            }
+            List<String> s = new ArrayList<String>();
+            if (c.locked(cat)) {
+                s.add(Loc.get("ui", "state.locked"));
+            }
+            if (c.hasOrder(cat)) {
+                s.add(Loc.get("ui", "state.spending_order"));
+            }
+            return s.isEmpty() ? null : String.join(", ", s);
         };
         List<NodeAnnouncement> parts = new ArrayList<NodeAnnouncement>();
         parts.add(new NodeAnnouncement(label, false, AnnouncementKinds.LABEL));
         parts.add(new NodeAnnouncement(value, true, AnnouncementKinds.VALUE));
         parts.add(new NodeAnnouncement(state, true, AnnouncementKinds.STATE));
+        final List<String> sliderHints = rotpa.module.game.Hints.of()
+                .add("hint.enter", Loc.get("ui", "hint.act.lock"))
+                .add("hint.backslash", Loc.get("ui", "hint.act.spending_order")).lines();
+        parts.add(NodeAnnouncement.kinded(() -> String.join(". ", sliderHints), rotpa.module.game.Hints.KIND));
         vt.announcements = parts;
         vt.stateText = () -> {
             Colony c = sys.colony();
@@ -319,6 +556,7 @@ final class Examine {
                     lines.add(help);
                 }
             }
+            lines.addAll(sliderHints);
             return lines;
         };
         vt.onAdjust = (sign, large) -> {
@@ -356,6 +594,20 @@ final class Examine {
             LOCK_SAID[cat] = true;
             repaint();
         };
+        // Backslash: the label's right click, the governor's spending order for this category.
+        vt.onSecondary = () -> {
+            if (turnRunning()) {
+                refuseInTurn();
+                return;
+            }
+            SidePanes.click(() -> SidePanes.slider(cat), "labelBox", 3, 0);
+            Colony c = sys.colony();
+            if (c != null) {
+                Speech.say(Loc.get("ui", c.hasOrder(cat) ? "panel.order_on" : "panel.order_off",
+                        "slider", label.get()));
+            }
+        };
+        vt.hotspot = SidePanes.spot(() -> SidePanes.slider(cat), "labelBox", "sliderBox", "leftArrow", "rightArrow");
         b.addItem(id("spend", cat), vt);
     }
 
@@ -440,6 +692,7 @@ final class Examine {
             }
             repaint();
         };
+        design.hotspot = SidePanes.spot(() -> SidePanes.find("EmpireShipPane"), "shipDesignBox", "shipNameBox", "prevDesign", "nextDesign");
         b.addItem(id("ships", "design"), design);
         text(b, id("ships", "result"), () -> {
             Colony c = sys.colony();
@@ -484,6 +737,7 @@ final class Examine {
             }
             repaint();
         };
+        limit.hotspot = SidePanes.spot(() -> SidePanes.find("EmpireShipPane"), "limitBox", "upArrow", "downArrow");
         b.addItem(id("ships", "limit"), limit);
         b.popContext();
     }
@@ -530,6 +784,12 @@ final class Examine {
             }
             action(b, "colony_view", Loc.get("ui", "action.colony_view"),
                     () -> RotPUI.instance().selectColonyViewPanel(id));
+            // The colony name's click (EmpireColonyFoundedPane): the Races screen on the player's empire.
+            NodeVtable races = rotpa.module.game.GameControls.button(() -> Loc.get("ui", "action.empire_view"),
+                    null, null);
+            races.onActivate = () -> SidePanes.click(() -> SidePanes.find("EmpireColonyFoundedPane"), "nameBox", 1, 0);
+            races.hotspot = SidePanes.spot(() -> SidePanes.find("EmpireColonyFoundedPane"), "nameBox");
+            b.addItem(id("action", "empire_view"), races);
         }
         if (sv.isColonized(id)) {
             final boolean on = GalaxyMapPanel.isWarView();
@@ -549,7 +809,7 @@ final class Examine {
 
     // ---- fleets (FleetPanel, read only in this phase) ----
 
-    private static void fleet(GraphBuilder b, final ShipFleet fl) {
+    private static void fleet(GraphBuilder b, GalaxyMap map, final ShipFleet fl) {
         final Empire pl = GameMap.player();
         b.beginStop("info");
         b.pushContext(CompositeKey.of("fleet", fl), () -> Glance.fleetTitle(fl));
@@ -582,8 +842,10 @@ final class Examine {
         text(b, id("fleet", "eta"), () -> fleetEta(fl));
         b.popContext();
         if (fl.empId() == pl.id && !turnRunning()) {
+            Orders.fleetCounts(b, fl);
             b.beginStop("actions");
             b.pushContext(Loc.get("ui", "panel.actions"));
+            Orders.fleetMove(b, map, fl);
             fleetActions(b, fl);
             b.popContext();
         }
@@ -668,11 +930,10 @@ final class Examine {
         b.pushContext(CompositeKey.of("transport", tr), () -> Glance.transportTitle(tr));
         text(b, id("tr", "line"), () -> Glance.transport(tr));
         b.popContext();
-        if (tr.empId() == pl.id && !turnRunning()) {
+        if (tr.empId() == pl.id) {
             b.beginStop("actions");
             b.pushContext(Loc.get("ui", "panel.actions"));
-            toggle(b, "surrender", () -> GameText.t("MAIN_TRANSPORT_SURRENDER"), tr::surrenderOnArrival,
-                    tr::toggleSurrenderOnArrival);
+            Orders.transportInFlight(b, tr);
             b.popContext();
         }
     }

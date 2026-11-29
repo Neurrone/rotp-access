@@ -7,7 +7,6 @@ Loose ends found while building and merging, with where they came from. Remove a
 - Design screen: the governor's auto-design count (Alt+wheel) and the Shift/Ctrl wheel steps on auto counts are not reachable. (phase 4)
 - Sliders: Home/End to minimum/maximum (keymap) is not implemented anywhere yet. (phases 1, 4)
 - Options search results: focus does not point the sighted view at the focused result. (phase 1 merge)
-- Map: a coverage check of its own (every visible star, fleet and transport reachable by cursor, scanner and sweep), since /coverage scans fields and Swing controls, not map sprites. (phase 2 merge)
 - Hot seat: hot-seat saves go through HotSeatPersistence.save, which needs a hook so they get sidecars. (phase 9)
 - SelectNewTechUI: the game's own Up/Down may overrun its list with more than 10 techs (game bug; the mod never sends it those keys). (phase 4)
 - Races (phase 7): not reached live yet: the council's accept/reject ruling, the sabotage result screen, the frame-an-empire choice (DiscoverTechUI steal mode), Manage Spies and the Manage Diplomats rows with empires in range, Status charts with many turns of data.
@@ -22,3 +21,10 @@ Loose ends found while building and merging, with where they came from. Remove a
 - Error page: the mod reads every stack line, though the game stops drawing them at the window's bottom edge.
 - Species setup: returning from its help overlay lands on the species list, not on Help.
 - Map warnings (memory low, autosave failed): coverage lists the map's own panels underneath; check whether those still take clicks while a warning is up.
+- Map screen chrome: the main button bar (Game, Systems, Fleets, Designs, Empires, Colonies, Tech, Next Turn) and the help sprite are not reachable from the map except by the game's hotkeys; /coverage lists them. (phase 3)
+- Map prompts not seen live: bombard prompt (and its result page), bombarded notice, ground battle; fleet redirect in flight (needs hyperspace communications) and retreat destination; the colony naming screen's own OK button (the game's field Enter was used). (phase 3)
+- Colony panel Mandate opens the game's GovernorFrame (a separate window, phase 8); Shift and right click open its settings pages. (phase 3)
+- Fleets screen (phase 6): a real mass deployment, rally to stargates, stop rallies, cancel transports and undeploy not seen live (need the orders or techs). The map control sprites (zoom, range and flight-path toggles on the map's left edge) are unreachable on the main, Fleets and Systems maps.
+- Planets (phase 6): the Mandate button opens GovernorFrame (a separate window); its reading is not part of this screen. The game's hover highlight stays on the last control the mod hovered until the next hover.
+- Planets screen: the multi-colony pane's per-category lock keys (Ctrl/Shift+S, D, W, E, R) are offered only as game hotkeys in F1; every action must also be a control. (phase 6)
+- Governor: Mandate opens the GovernorFrame window (phase 8 agent).

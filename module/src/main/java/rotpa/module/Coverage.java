@@ -73,10 +73,28 @@ final class Coverage {
         // The choose-research prompt's scroll bar: every tech on offer is in
         // the list, and focusing one scrolls it into view (the game's wheel).
         IGNORED.add("SelectNewTechUI.contactsScroller");
+        // The map's ship and scout range areas (GalaxyMapPanel.drawShipRanges): painted shading,
+        // never hit-tested; the cursor speaks range transitions instead.
+        IGNORED.add("GalaxyMapPanel.shipRangeArea");
+        IGNORED.add("GalaxyMapPanel.scoutRangeArea");
         // Races screen (phase 7): texture clipping areas, painted backgrounds only.
         IGNORED.add("MainTitlePanel.textureArea"); // RacesUI title bar's texture region (paintComponent)
         IGNORED.add("ExitButton.textureClip"); // ExitButton's texture clip; its buttonBox is the control
         IGNORED.add("SabotageButtonsPanel.textureClip"); // the sabotage buttons' texture clip (paintComponent)
+        // Galaxy maps (phase 6): the painted ship and scout range shading (GalaxyMapPanel's
+        // range areas, filled in drawRanges); the cursor speaks range crossings instead.
+        IGNORED.add("GalaxyMapPanel.shipRangeArea");
+        IGNORED.add("GalaxyMapPanel.scoutRangeArea");
+        // Fleets screen panels: texture regions and the painted arrow pointing at the map
+        // (SystemMassQueryPanel.SystemAction, the deploy, rally and transport header and footer panes).
+        IGNORED.add("SystemAction.textureArea");
+        IGNORED.add("FleetDeployHeaderPane.arrow");
+        IGNORED.add("SystemRallyHeaderPane.arrow");
+        IGNORED.add("SystemTransportHeaderPane.arrow");
+        IGNORED.add("SystemRallyFooterPane.textureClip");
+        IGNORED.add("SystemTransportFooterPane.textureClip");
+        IGNORED.add("FleetDeployFooterPane.textureClip");
+        IGNORED.add("TransportTargetFooterUI.textureArea");
     }
 
     /** Fields not drawn while a condition holds although they keep their bounds. */

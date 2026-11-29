@@ -125,6 +125,15 @@ final class Alerts {
                     }
                 }
             };
+            if (current && GameMap.mainUI() != null) {
+                // The alert box the map draws (MainUI.alertDismissSprite, placed during paint).
+                final rotp.ui.main.MainUI main = GameMap.mainUI();
+                vt.hotspot = new rotpa.module.game.Hotspot(main, () -> {
+                    Object s = rotpa.module.game.Reflect.get(main, "alertDismissSprite");
+                    return s instanceof rotp.model.Sprite && ((rotp.model.Sprite) s).getBox() != null
+                            ? new java.awt.Rectangle(((rotp.model.Sprite) s).getBox()) : null;
+                });
+            }
             b.addItem(ControlId.structural(CompositeKey.of("alert", number)), vt);
         }
         b.popContext();

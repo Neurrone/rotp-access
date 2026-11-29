@@ -9,7 +9,6 @@ import java.util.Map;
 import rotp.model.combat.CombatStack;
 import rotp.model.combat.ShipCombatManager;
 import rotpa.contracts.ModLog;
-import rotpa.core.buffers.EventLog;
 import rotpa.core.loc.Loc;
 import rotpa.module.game.GameText;
 import rotpa.module.settings.Events;
@@ -44,14 +43,14 @@ final class Narrator {
         int factories;
     }
 
-    private final EventLog events;
+    private final CombatLog events;
     private ShipCombatManager mgr;
     private Map<CombatStack, Snap> base;
     private CombatStack actor;
     private String actorName;
     private boolean reportEmpty;
 
-    Narrator(EventLog events) {
+    Narrator(CombatLog events) {
         this.events = events;
     }
 
@@ -158,13 +157,13 @@ final class Narrator {
         if (changes.isEmpty()) {
             if (interrupt && reportEmpty && actorName != null) {
                 // The player's own action changed nothing on the grid (a miss): say so.
-                events.say(Events.COMBAT, Loc.get("ui", "combat.no_change", "name", actorName), true);
+                events.say(Loc.get("ui", "combat.no_change", "name", actorName), true);
             }
             return;
         }
         String text = String.join(". ", changes);
         String line = actorName == null ? text : Loc.get("ui", "combat.turn_of", "name", actorName, "changes", text);
-        events.say(Events.COMBAT, line, interrupt);
+        events.say(line, interrupt);
     }
 
     private Map<CombatStack, Snap> snap() {

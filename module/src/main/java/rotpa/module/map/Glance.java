@@ -147,6 +147,12 @@ final class Glance {
 
     /** A thing in full, as the glance says it. */
     static String line(Thing t) {
+        String extra = MapHosts.extra(t.ref());
+        String base = baseLine(t);
+        return extra == null || extra.isEmpty() ? base : base + ". " + extra;
+    }
+
+    private static String baseLine(Thing t) {
         switch (t.kind()) {
             case SYSTEM:
                 return system((StarSystem) t.ref());

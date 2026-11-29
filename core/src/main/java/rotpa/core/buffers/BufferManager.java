@@ -19,6 +19,15 @@ public final class BufferManager {
         return buffer;
     }
 
+    /** Insert at a position in the cycling order (0 = first). */
+    public Buffer add(int index, Buffer buffer) {
+        buffers.add(Math.min(index, buffers.size()), buffer);
+        if (index <= position && buffers.size() > 1) {
+            position++;
+        }
+        return buffer;
+    }
+
     public List<Buffer> buffers() {
         return Collections.unmodifiableList(buffers);
     }

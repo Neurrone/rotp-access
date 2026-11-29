@@ -63,5 +63,10 @@ These are settled: don't ask about them again. `plan.md` holds the design detail
 - Each chart is read as a full table, one row per turn, nothing summarised.
 
 ## Tactical combat (ruled 2026-11-29)
-- When one of the player's stacks' turn starts, the grid cursor jumps to that stack automatically (the turn announcement names it and its square). Ctrl+/ still jumps there at any time.
+- Each combat round is announced as just "Turn <n>" (the game's round counter, from 1), and that line is the round boundary in the Combat buffer. The battle's opening reads "Battle at <system>, Turn 1", then the acting stack.
+- When one of the player's stacks' turn starts, the grid cursor moves to it and its cell is read (again, if the cursor was already there). The acting stack's readout starts with "Acting" and includes its moves and weapons left. There is no separate "Your turn" sentence. Ctrl+/ still jumps there at any time.
+- The scanner works in combat (your ships, enemy, missiles, planet).
 - Previews say only what the game draws: no hit chance.
+
+## Positions (ruled 2026-11-29)
+- A position is said as coordinates "(x, y)": on the galaxy map x east and y north of the player's original homeworld (0, 0); on the combat grid x from 0 at the left and y from 0 at the bottom. Directions between two points stay as offsets ("4 east, 1 north").

@@ -69,6 +69,7 @@ public final class GalaxyMap {
     private boolean selectionSynced;
     private boolean wasActive;
     private Object lastOverlay;
+    private Targeting targeting; // the order waiting for a destination, or null
 
     public GalaxyMap(Supplier<MapMemory> memory, SpeechPipeline speech, EventLog events, GraphNavigator nav) {
         this.memory = memory;
@@ -106,7 +107,19 @@ public final class GalaxyMap {
         // The map screen must be the one on top: an overlay of the mod's own
         // (the key help) leaves the map shown underneath, and its keys are
         // the overlay's.
-        return mapShown() && nav.screen() == screen && !screen.examining() && !picker.open();
+        if (picker.open()) {
+            return false;
+        }
+        MapHost host = MapHosts.shown();
+        if (host != null) {
+            return host.cursorActive();
+        }
+        return mapShown() && nav.screen() == screen && !screen.examining();
+    }
+
+    /** Another screen's map the cursor works on is showing ({@link MapHost}). */
+    boolean hostShown() {
+        return MapHosts.shown() != null;
     }
 
     MapMemory mem() {
@@ -133,6 +146,11 @@ public final class GalaxyMap {
         if (active && !GameSession.performingTurn()) {
             followSelection();
         }
+        // Targeting ends when its actor is gone (another selection, a turn starting, another screen).
+        if (targeting != null && (!active || GameSession.performingTurn() || !targeting.actorPresent())) {
+            endTargeting();
+            speech.speak(Loc.get("ui", "target.ended"), false);
+        }
         if (active && !wasActive && cursorActive()) {
             speech.speak(glanceHere(), false); // back on the map: where the cursor is
         }
@@ -150,6 +168,7 @@ public final class GalaxyMap {
         lastOverlay = null;
         screen.reset();
         picker.close();
+        targeting = null;
         MapMemory m = mem();
         if (!m.placed) {
             m.placed = true;
@@ -200,8 +219,8 @@ public final class GalaxyMap {
             return;
         }
         lastOverlay = overlay;
-        if (overlay == null || overlay instanceof MapOverlayNone) {
-            return;
+        if (overlay == null || overlay instanceof MapOverlayNone || PromptScreens.reads(overlay)) {
+            return; // nothing up, or a prompt a screen of its own reads out
         }
         String title = Prompts.title(overlay);
         if (title != null) {
@@ -215,7 +234,7 @@ public final class GalaxyMap {
     }
 
     public void paint(String where, Object component, Graphics g) {
-        if (!"rotp.ui.main.GalaxyMapPanel".equals(where) || !GameMap.inGame() || !mapShown()) {
+        if (!"rotp.ui.main.GalaxyMapPanel".equals(where) || !GameMap.inGame() || !(mapShown() || hostShown())) {
             return;
         }
         MapMemory m = mem();
@@ -224,15 +243,53 @@ public final class GalaxyMap {
 
     // ---- the cursor ----
 
+    /** The cursor cell's glance (for a host screen announcing its map). */
+    public String cursorGlance() {
+        return glanceHere();
+    }
+
     String glanceHere() {
         MapMemory m = mem();
-        return Glance.cell(GameMap.index(), m.east, m.north, m.size);
+        String glance = Glance.cell(GameMap.index(), m.east, m.north, m.size);
+        String target = targetPart();
+        if (target != null) {
+            glance = Loc.get("ui", "map.range.join", "glance", glance, "range", target);
+        }
+        if (targeting != null) {
+            // The map's label while targeting: the instruction, whenever focus comes back to the map.
+            glance = Loc.get("ui", "map.then", "first", targeting.instruction(), "then", glance);
+        }
+        return glance;
     }
 
     private Boolean rangeHere() {
         MapMemory m = mem();
         MapFrame f = GameMap.frame();
-        return GameMap.inShipRange((float) f.gameX(m.east), (float) f.gameY(m.north));
+        float x = (float) f.gameX(m.east);
+        float y = (float) f.gameY(m.north);
+        if (targeting != null) {
+            return targeting.inRange(x, y); // the actor's own range; null: the order has none
+        }
+        return GameMap.inShipRange(x, y);
+    }
+
+    // In targeting: the cell's valid destinations with their travel turns.
+    private String targetPart() {
+        if (targeting == null) {
+            return null;
+        }
+        MapMemory m = mem();
+        List<String> parts = new ArrayList<String>();
+        for (Thing t : Glance.sorted(GameMap.index().in(m.east, m.north, m.size))) {
+            if (t.kind() != Thing.Kind.SYSTEM) {
+                continue;
+            }
+            String part = targeting.glancePart((StarSystem) t.ref());
+            if (part != null) {
+                parts.add(m.size <= 1 ? part : Loc.get("ui", "target.named", "name", Glance.name(t), "part", part));
+            }
+        }
+        return parts.isEmpty() ? null : String.join(", ", parts);
     }
 
     // The cursor is on a new cell: scroll, hover, and the range word if it crossed.
@@ -245,8 +302,12 @@ public final class GalaxyMap {
         MapView.hover(here.isEmpty() || here.get(0).kind() == Thing.Kind.NEBULA ? null
                 : (Sprite) here.get(0).ref());
         String glance = Glance.cell(index, m.east, m.north, m.size);
+        String target = targetPart();
+        if (target != null) {
+            glance = Loc.get("ui", "map.range.join", "glance", glance, "range", target);
+        }
         Boolean range = rangeHere();
-        if (lastInRange != null && !lastInRange.equals(range)) {
+        if (range != null && lastInRange != null && !lastInRange.equals(range)) {
             glance = Loc.get("ui", "map.range.join", "glance", glance,
                     "range", GameText.t(range ? "MAIN_IN_RANGE_DESC" : "MAIN_OUT_OF_RANGE_DESC"));
         }
@@ -416,6 +477,10 @@ public final class GalaxyMap {
 
     /** The selected sprite as a map object, or null. */
     static IMappedObject selectionObject() {
+        MapHost host = MapHosts.shown();
+        if (host != null) {
+            return host.selection();
+        }
         MainUI main = GameMap.mainUI();
         Sprite s = main == null ? null : main.clickedSprite();
         return s instanceof StarSystem || s instanceof Ship ? (IMappedObject) s : null;
@@ -547,7 +612,7 @@ public final class GalaxyMap {
 
     private Scanner.Query query() {
         MapMemory m = mem();
-        return new Scanner.Query(Taxonomy.build(), GameMap.index(), m.east, m.north);
+        return new Scanner.Query(Taxonomy.build(targeting), GameMap.index(), m.east, m.north);
     }
 
     public void scanCategory(int delta) {
@@ -575,9 +640,16 @@ public final class GalaxyMap {
         speech.speak(item, true);
     }
 
-    private static String scanItemText(Scanner.Result r) {
+    private String scanItemText(Scanner.Result r) {
         Thing t = (Thing) r.item().entity();
-        return Loc.get("ui", "scan.item", "name", Glance.name(t), "offset", r.item().offsetText(false),
+        String name = Glance.name(t);
+        if (targeting != null && t.kind() == Thing.Kind.SYSTEM) {
+            String part = targeting.glancePart((StarSystem) t.ref());
+            if (part != null) {
+                name = Loc.get("ui", "target.named", "name", name, "part", part);
+            }
+        }
+        return Loc.get("ui", "scan.item", "name", name, "offset", r.item().offsetText(false),
                 "position", Loc.get("ui", "position", "index", r.index() + 1, "count", r.count()));
     }
 
@@ -731,6 +803,10 @@ public final class GalaxyMap {
     public void select() {
         MapMemory m = mem();
         String ended = endSweep();
+        if (targeting != null) {
+            commitTarget(ended);
+            return;
+        }
         List<Thing> here = new ArrayList<Thing>();
         for (Thing t : Glance.sorted(GameMap.index().in(m.east, m.north, m.size))) {
             if (t.pointLike()) {
@@ -758,6 +834,11 @@ public final class GalaxyMap {
      * hover is cleared so the side panel shows the selection.
      */
     void selectThing(Thing t, boolean interrupt) {
+        MapHost host = MapHosts.shown();
+        if (host != null) {
+            host.select((Sprite) t.ref());
+            return;
+        }
         MainUI main = GameMap.mainUI();
         if (main == null) {
             return;
@@ -786,7 +867,20 @@ public final class GalaxyMap {
         if (ended != null) {
             speech.speak(ended, true);
         }
-        if (selectionObject() == null && alerts.count() == 0) {
+        MapHost host = MapHosts.shown();
+        if (host != null) {
+            host.examine();
+            return;
+        }
+        if (targeting != null) {
+            // Tab while targeting: back to the side panel (the ship counts), still targeting.
+            MapView.hover(null);
+            MapView.clearHover();
+            nav.blur();
+            screen.examine(true);
+            return;
+        }
+        if (selectionObject() == null && !Examine.orderSprite() && alerts.count() == 0) {
             speech.speak(Loc.get("ui", "map.selection.none"), ended == null);
             return;
         }
@@ -801,6 +895,123 @@ public final class GalaxyMap {
         nav.blur();
         speech.speak(Loc.get("ui", "map.then", "first", Loc.get("ui", "map.back_to_map"), "then", glanceHere()),
                 true);
+    }
+
+    // ---- targeting ----
+
+    Targeting targeting() {
+        return targeting;
+    }
+
+    /** An action that needs a destination: focus to the map, its label the instruction, the scanner on valid destinations. */
+    void startTargeting(Targeting t) {
+        endSweep();
+        targeting = t;
+        t.syncPanel();
+        screen.examine(false);
+        nav.blur();
+        lastInRange = rangeHere();
+        scanner.open(Taxonomy.VALID, query());
+        MapView.hover(leadHere());
+        speech.speak(glanceHere(), true);
+    }
+
+    private Sprite leadHere() {
+        MapMemory m = mem();
+        List<Thing> here = Glance.sorted(GameMap.index().in(m.east, m.north, m.size));
+        return here.isEmpty() || here.get(0).kind() == Thing.Kind.NEBULA ? null : (Sprite) here.get(0).ref();
+    }
+
+    /** Ends targeting without a word (the caller says why). */
+    void endTargeting() {
+        if (targeting == null) {
+            return;
+        }
+        targeting = null;
+        if (GameMap.mainUI() != null) {
+            MapView.hover(null);
+            MapView.clearHover();
+        }
+        lastInRange = rangeHere();
+    }
+
+    /** Escape while targeting (on the map or in its side panel): cancelled, back to the action list. */
+    void cancelTargeting() {
+        Targeting t = targeting;
+        endTargeting();
+        if (t != null && t.fromColony) {
+            Examine.cancelOrder(); // the transport or rally panel closes: back to the colony
+        }
+        screen.examine(true);
+        nav.blur();
+        speech.speak(Loc.get("ui", "target.cancelled"), true);
+        if (t != null && t.returnTo != null) {
+            nav.focusNode(t.returnTo, true);
+        }
+    }
+
+    // The star the order would go to: the cursor cell's system (the first valid one when the cell holds several).
+    private StarSystem targetStar() {
+        MapMemory m = mem();
+        StarSystem first = null;
+        for (Thing t : Glance.sorted(GameMap.index().in(m.east, m.north, m.size))) {
+            if (t.kind() != Thing.Kind.SYSTEM) {
+                continue;
+            }
+            StarSystem s = (StarSystem) t.ref();
+            if (targeting.valid(s)) {
+                return s;
+            }
+            if (first == null) {
+                first = s;
+            }
+        }
+        return first;
+    }
+
+    /** Space while targeting: the preview, from the model (never a click). */
+    public void previewTarget() {
+        if (targeting == null) {
+            return;
+        }
+        String ended = endSweep();
+        speech.speak(join(ended, targeting.preview(targetStar())), true);
+    }
+
+    private void commitTarget(String ended) {
+        StarSystem sys = targetStar();
+        if (sys == null) {
+            speech.speak(join(ended, Loc.get("ui", "target.no_star")), true);
+            return;
+        }
+        if (!targeting.valid(sys)) {
+            speech.speak(join(ended, Loc.get("ui", "target.invalid", "preview", targeting.preview(sys))), true);
+            return;
+        }
+        if (GameSession.performingTurn()) {
+            speech.speak(Loc.get("ui", "turn.busy"), true);
+            return;
+        }
+        Targeting t = targeting;
+        MapView.hover(null);
+        MapView.clearHover();
+        Targeting.Result r;
+        try {
+            r = t.commit(sys);
+        } catch (RuntimeException e) {
+            ModLog.error("targeting commit failed", e);
+            r = Targeting.Result.failed("commit (exception)");
+        }
+        targeting = null;
+        selectionMade();
+        lastInRange = rangeHere();
+        events.say(Events.RESULT, join(ended, r.text()), true);
+        if (r.panel()) {
+            // The order goes on in its panel: the transports' population, then Send.
+            screen.examine(true);
+            nav.blur();
+            nav.focusNode(Orders.AMOUNT, false);
+        }
     }
 
     /** The cursor onto a game object (an alert's system) and say where it landed. */
