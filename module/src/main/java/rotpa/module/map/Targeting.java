@@ -387,7 +387,7 @@ final class Targeting {
                 return Result.failed("rally move " + from.name() + " -> " + sys.name());
             }
             int moved = ralliesTo(sys);
-            return Result.done(Loc.plural("ui", "target.rally_move.done", moved, "system", Glance.systemName(sys)),
+            return Result.done(Loc.plural("ui", "target.rally_move.done", moved, "system", Glance.place(sys.id)),
                     false);
         }
         syncPanel();
@@ -405,7 +405,7 @@ final class Targeting {
                     return Result.failed("fleet order to " + sys.name());
                 }
                 return Result.done(Loc.get("ui", redirect ? "target.fleet.redirected" : "target.fleet.sent",
-                        "fleet", what, "system", Glance.systemName(sys),
+                        "fleet", what, "system", Glance.place(sys.id),
                         "eta", Glance.eta(sent.isDeployed() ? sent.travelTurnsAdjusted(sys)
                                 : sent.travelTurnsRemainingAdjusted())), false);
             }
@@ -418,7 +418,7 @@ final class Targeting {
                     return Result.failed("transport destination " + sys.name());
                 }
                 StarSystem from = source();
-                return Result.done(Loc.get("ui", "target.transport.chosen", "system", Glance.systemName(sys),
+                return Result.done(Loc.get("ui", "target.transport.chosen", "system", Glance.place(sys.id),
                         "eta", GameText.t("MAIN_TRANSPORT_ETA", pl.sv.knownName(sys.id),
                                 String.valueOf((int) Math.ceil(from.transportTimeTo(sys))))), true);
             }
@@ -445,7 +445,7 @@ final class Targeting {
                 }
                 // A chain rally through stargates sets the first stop of the chain.
                 return Result.done(Loc.get("ui", "target.rally.set", "system", Glance.systemName(home),
-                        "dest", Glance.systemName(now)), false);
+                        "dest", Glance.place(now.id)), false);
             }
         }
     }

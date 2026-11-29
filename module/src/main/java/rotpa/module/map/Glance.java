@@ -456,6 +456,9 @@ final class Glance {
             if (know && fl.hasDestination()) {
                 parts.add(destination(fl.destSysId()));
                 parts.add(eta(fl.travelTurnsRemainingAdjusted()));
+            } else if (!know) {
+                // The fleet panel's red line (FleetPanel: !knowETA).
+                parts.add(GameText.t("MAIN_FLEET_ETA_UNKNOWN"));
             }
         } else if (fl.isDeployed()) {
             parts.add(GameText.t(fl.retreating() && fl.empire().isPlayer() ? "MAIN_FLEET_RETREATING"
@@ -471,10 +474,31 @@ final class Glance {
         return parts;
     }
 
+    /**
+     * "to <the destination as its cell names it> (x, y)" (owner ruling
+     * 2026-11-29): its known name, else "unexplored red star" (or "red star"
+     * when scouted without a name), always with its coordinates; the game's
+     * own "to %1".
+     */
     static String destination(int sysId) {
-        String dest = GameMap.player().sv.knownName(sysId);
-        return dest == null || dest.isEmpty() ? GameText.t("MAIN_FLEET_DEST_UNSCOUTED")
-                : GameText.t("MAIN_FLEET_DESTINATION", dest);
+        String place = place(sysId);
+        return place == null ? GameText.t("MAIN_FLEET_DEST_UNSCOUTED") : GameText.t("MAIN_FLEET_DESTINATION", place);
+    }
+
+    /** A system named as its cell names it, with its coordinates: "unexplored red star (3, 4)". */
+    static String place(int sysId) {
+        Empire pl = GameMap.player();
+        StarSystem sys = GameMap.galaxy().system(sysId);
+        if (sys == null) {
+            return null;
+        }
+        String name = pl.sv.knownName(sysId);
+        String star = name != null && !name.isEmpty() ? name
+                : Loc.get("ui", pl.sv.isScouted(sysId) ? "map.star.unnamed" : "map.star.unexplored",
+                        "colour", colour(sys));
+        MapFrame f = GameMap.frame();
+        return Loc.get("ui", "map.place.at", "place", star,
+                "coords", coords(GameMap.cellEast(f, sys.x()), GameMap.cellNorth(f, sys.y())));
     }
 
     static String eta(int turns) {
@@ -495,9 +519,9 @@ final class Glance {
         parts.add(transportTitle(tr));
         parts.add(GameText.t("MAIN_TRANSPORTS_COUNT", String.valueOf(tr.launchSize())));
         if (pl.knowETA(tr) && tr.destination() != null) {
-            String dest = pl.sv.knownName(tr.destSysId());
+            String dest = place(tr.destSysId());
             parts.add(GameText.t("MAIN_TRANSPORTS_SHOW_DEST",
-                    dest == null || dest.isEmpty() ? GameText.t("MAIN_UNSCOUTED") : dest,
+                    dest == null ? GameText.t("MAIN_UNSCOUTED") : dest,
                     String.valueOf(tr.travelTurnsRemainingAdjusted())));
         } else {
             parts.add(GameText.t("MAIN_FLEET_IN_TRANSIT"));
