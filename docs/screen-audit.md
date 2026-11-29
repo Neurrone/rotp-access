@@ -88,3 +88,24 @@ Coverage counts below are the final ones. "Without hotspot" means mod nodes that
 
 ### Shared files touched
 `Coverage.java`, `game/Hotspot.java`, `game/ModBoxes.java`, `game/ParamNodes.java`, `screens/FrontEndScreens.java` (one registration), `locale/en/ui.json` (added `param.ghost`; removed the unused `galaxy.preview.size` and `error.back`). No change to RotpaModule, RotpaInput, RotpaKeys or core.
+
+## Map orders and map prompts (phase 3), 2026-11-29
+
+Walked on a quick-start game (Darlok), dev port 8775, 1427x892, through the real turn flow to turn 54: scouts sent by targeting, ship building and research raised, the colony ship sent to Gondor, its colonize prompt answered, the new colony named and allocated, transports and rally points ordered between the two colonies. `GET /mapcoverage` is the map's own check (below).
+
+| Screen / state | /coverage | Notes |
+|---|---|---|
+| Own colony card (EmpireSystemPanel), examined | 65 areas, 9 uncovered: the main button bar (7 buttons and Next Turn) and the help sprite, all map-screen chrome outside the side panel (followup) | Every side-panel area is covered: info values (urge = title click), bases arrows and value, governor, subsidy coin, Mandate, each slider (label, bar, arrows) and its result box, ship design, build limit, rally / transports / abandon buttons, flag, colony name. `GalaxyMapPanel.shipRangeArea` / `scoutRangeArea` (painted shading, never hit-tested) are in IGNORED. |
+| Transport order card (TransportDeploymentPanel), sending and abandoning | 0 uncovered in the card (the map chrome above remains) | From and destination system panes, amount slider and arrows, prompt, Send / Abandon, Clear, Cancel. |
+| Rally point card (RallyPointPanel) | not run separately: Set Rally Point commits straight from targeting; the card's controls are declared with hotspots (forward rallies, chain rallies, start, stop, cancel) | |
+| Fleet card (FleetPanel), own fleet in orbit / deployed | ship-count rows, All, None, Move/Change destination (deploy button) declared with hotspots | Counts read back from the panel's own adjustment; partial send left the remainder selected with the game's counts (screenshot). |
+| Systems scouted (MapOverlaySystemsScouted, in turn) | 3 areas, 0 uncovered | Text matched the screenshot (title, subtitle, name, classification, environment). Flag next changed the flag; Close resumed once. |
+| Ships constructed (MapOverlayShipsConstructed, in turn) | 1 area (the map mask), 0 uncovered | "Click or Escape to continue" claims the whole map (ClickToContinueSprite takes a click anywhere). Resumed once; the next prompt followed. |
+| Colonize prompt (MapOverlayColonizePrompt, in turn) | 4 areas, 0 uncovered | Text matched the screenshot. Yes opened the naming screen. |
+| Colony naming (ColonizePlanetUI) | not run (screen left within a second) | Skip stepped the animation to naming; the name field took the keyboard as the game focuses it, and its Enter (the game's own) colonized and resumed once. |
+| Allocate new colonies (MapOverlayAllocateSystems, in turn) | 1 area, 0 uncovered (during the turn only the overlay's areas count) | Notice text matched; the new colony's panel was editable from the prompt; Close resumed once. |
+| Bombard prompt, bombarded notice, ground battle | not seen live (no war or invasion reached) | Built from the game's paint code (keys, values, guards); answers guarded once per page. |
+
+`/mapcoverage` (every star, fleet, transport and monster the main map draws in view, looked up in the mod's index at the cell the cursor lands on): at 1-ly view 24 systems, 3 fleets, 0 uncovered; at the 9-ly view 50 systems, 6 fleets, 1 transport, 0 uncovered.
+
+Operated and confirmed by read-back (speech) and screenshot: targeting for Move (partial and whole), Change destination, transports (destination, amount by arrows and Backslash fill, Send: the colony's scheduled transport read back), Abandon up to its card then Cancel, Set Rally Point (rally path drawn), Move rally points from here to..., Escape out of targeting back to the action, Tab to the panel and Shift+Tab back with the instruction respoken, Space preview, the scanner's valid destinations sorted by turns, range words with the colony ship's own (shorter) range, urge toggle, subsidy coin cycle.

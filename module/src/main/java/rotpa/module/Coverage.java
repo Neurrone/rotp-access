@@ -73,6 +73,10 @@ final class Coverage {
         // The choose-research prompt's scroll bar: every tech on offer is in
         // the list, and focusing one scrolls it into view (the game's wheel).
         IGNORED.add("SelectNewTechUI.contactsScroller");
+        // The map's ship and scout range areas (GalaxyMapPanel.drawShipRanges): painted shading,
+        // never hit-tested; the cursor speaks range transitions instead.
+        IGNORED.add("GalaxyMapPanel.shipRangeArea");
+        IGNORED.add("GalaxyMapPanel.scoutRangeArea");
         // Races screen (phase 7): texture clipping areas, painted backgrounds only.
         IGNORED.add("MainTitlePanel.textureArea"); // RacesUI title bar's texture region (paintComponent)
         IGNORED.add("ExitButton.textureClip"); // ExitButton's texture clip; its buttonBox is the control
