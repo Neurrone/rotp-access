@@ -248,9 +248,13 @@ final class Narrator {
                 parts.add(GameText.t("SHIP_COMBAT_DESTROYED"));
             }
             if (!parts.isEmpty()) {
-                // The acting stack's own changes follow its name at the head of the line.
-                out.add(st == actor ? String.join(", ", parts)
-                        : Loc.get("ui", "combat.change.stack", "name", a.name, "changes", String.join(", ", parts)));
+                // The acting stack's own changes come first, right after its
+                // name at the head of the line; then the stacks it affected.
+                if (st == actor) {
+                    out.add(0, String.join(", ", parts));
+                } else {
+                    out.add(Loc.get("ui", "combat.change.stack", "name", a.name, "changes", String.join(", ", parts)));
+                }
             }
         }
         for (Map.Entry<CombatStack, Snap> e : after.entrySet()) {
