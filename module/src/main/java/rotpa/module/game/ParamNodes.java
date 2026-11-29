@@ -130,6 +130,21 @@ public final class ParamNodes {
             return this;
         }
 
+        /** Left/Right step it with the wheel although it has no steppable parameter (the panel reads the wheel). */
+        public Spec wheel() {
+            forceAdjust = true;
+            return this;
+        }
+
+        /** The panel reads the wheel the other way round here (toward the user is "next"). */
+        public Spec invertedWheel() {
+            invertWheel = true;
+            return this;
+        }
+
+        private boolean forceAdjust;
+        private boolean invertWheel;
+
         public NodeVtable build() {
             return control(this);
         }
@@ -186,7 +201,8 @@ public final class ParamNodes {
                 }
             }
         });
-        if (s.adjusts && steps(p)) {
+        final int away = s.invertWheel ? 1 : -1;
+        if (s.adjusts && (s.forceAdjust || steps(p))) {
             vt.onAdjust = (sign, large) -> {
                 Rectangle r = where.get();
                 if (!shown(r)) {
@@ -196,7 +212,7 @@ public final class ParamNodes {
                 Point at = ModPanels.hitPoint(panel, r);
                 Mouse.hover(panel, at);
                 // Wheel away from the user (rotation -1) is the game's "next".
-                Mouse.wheel(panel, at, sign > 0 ? -1 : 1, large ? InputEvent.SHIFT_DOWN_MASK : 0);
+                Mouse.wheel(panel, at, sign > 0 ? away : -away, large ? InputEvent.SHIFT_DOWN_MASK : 0);
                 feedback.accept(value != null ? safe(value) : "");
             };
         }

@@ -124,6 +124,8 @@
 
   "help.adjust.large.down": "Large step down",
   "help.adjust.large.up": "Large step up",
+  "hint.enter": "Enter",
+  "hint.arrows": "Left or Right",
   "hint.enter_backslash": "Enter or Backslash",
   "hint.shift_backslash": "Shift+Backslash",
   "hint.ctrl_shift_enter": "Ctrl+Shift+Enter",
@@ -154,7 +156,7 @@
   "options.in_page": "in {page}",
   "dialog.field": "text",
   "dialog.default": "default",
-  "screen.galaxy_setup": "Galaxy setup",
+  "button.help": "Help",
   "galaxy.opponent": "Opponent {n}",
   "galaxy.opponent_ai": "Opponent {n} AI",
   "galaxy.opponent_abilities": "Opponent {n} abilities",
