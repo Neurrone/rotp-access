@@ -48,6 +48,18 @@ public final class Mouse {
                 0, false, MouseWheelEvent.WHEEL_UNIT_SCROLL, 1, rotation));
     }
 
+    /** A left press at p with no release (the start of a drag; the game's mousePressed only). */
+    public static void press(Component c, Point p) {
+        c.dispatchEvent(new MouseEvent(c, MouseEvent.MOUSE_PRESSED, System.currentTimeMillis(),
+                InputEvent.BUTTON1_DOWN_MASK, p.x, p.y, 1, false, MouseEvent.BUTTON1));
+    }
+
+    /** A left-button drag to p (after {@link #press}): the game's mouseDragged. */
+    public static void drag(Component c, Point p) {
+        c.dispatchEvent(new MouseEvent(c, MouseEvent.MOUSE_DRAGGED, System.currentTimeMillis(),
+                InputEvent.BUTTON1_DOWN_MASK, p.x, p.y, 0, false, MouseEvent.NOBUTTON));
+    }
+
     private static int buttonMask(int button) {
         switch (button) {
             case MouseEvent.BUTTON2:

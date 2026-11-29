@@ -54,6 +54,9 @@ public class RotpaModule implements ModModule {
         help = new HelpScreen(h, nav);
         screens.register(help);
         events = new EventLog(h.speech(), settings.announcements);
+        Narrate.install(events);
+        rotpa.module.tech.TechScreens.register(screens);
+        rotpa.module.design.DesignScreens.register(screens);
         state = new ModState(events);
         buffers = new Buffers(nav, events, h.speech());
         InputRegistry keys = RotpaKeys.build(help, buffers, nav, h.speech());

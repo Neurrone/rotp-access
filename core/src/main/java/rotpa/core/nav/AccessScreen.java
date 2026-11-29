@@ -77,4 +77,15 @@ public abstract class AccessScreen {
     public boolean exclusive() {
         return false;
     }
+
+    /**
+     * The navigator's keys (arrows, Tab, Home/End, but never Escape) stay
+     * with the mod even where they have nowhere to go: a list's edge does not
+     * hand the arrow to a game that binds it to something else (the design
+     * screen's Up/Down fall through into its O key). The game's other
+     * hotkeys still reach it.
+     */
+    public boolean holdsNavKeys() {
+        return false;
+    }
 }

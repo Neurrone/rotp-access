@@ -21,5 +21,8 @@ public final class Events {
     /** A result of the player's own action, read back from the game. */
     public static final String RESULT = "result";
 
-    public static final List<String> ALL = Arrays.asList(NOTICE, ALERT, TURN, RESULT);
+    /** Research news: a tech discovered, traded, plundered or stolen, and the research prompts. */
+    public static final String TECH = "tech";
+
+    public static final List<String> ALL = Arrays.asList(NOTICE, ALERT, TURN, RESULT, TECH);
 }
