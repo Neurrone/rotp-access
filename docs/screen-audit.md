@@ -222,3 +222,7 @@ Reached through the game's own path: `/eval` `player().learnTech("RoboticControl
 ## Governor window: restyle (follow-up), 2026-11-29
 
 "% Size" and "% Bright" make the game hide and reshow its window (GovernorOptionsPanel.resetPanel), which takes the keyboard away for a moment. The screen now remembers the focused control by the panel's field holding it and, when the window comes back within 3 seconds, lands on that field's (possibly rebuilt) control. Checked: % Bright Right then Left (101, then 100, restored): after each restyle "Governor options" then "Aspect, % Bright, slider, 100, 4 of 4" (it used to land on "All Governors ON"). The game's brief hide is still heard as "Galaxy map" in between.
+
+## On-demand advisor's X (follow-up), 2026-11-29
+
+While the on-demand advisor shows, its round "X" (IAdvisor.EXIT_BOX, added to the map's next-turn controls as it draws) is a control in the map's "Map controls" stop, clicked through its own handler (the game's `ADVISOR.advanceMap`). Opened by `/eval` `toggleOnDemandAdvisor` (the welcome was spoken), X found as "X, button, 14 of 19", Enter: the screenshot shows the advisor gone and the control left the list. Coverage with the advisor up: 64 areas, 0 uncovered.

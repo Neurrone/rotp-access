@@ -74,6 +74,13 @@ public final class MapChrome {
             sprites.addAll(base);
         }
         sprites.addAll(handler.controlSprites());
+        // The on-demand advisor's round OK button (IAdvisor.EXIT_BOX), put
+        // among the map's next-turn controls while the advisor shows.
+        Object advisorOk = rotp.ui.game.IAdvisor.EXIT_BOX;
+        if (advisorOk instanceof Sprite && rotp.ui.game.IAdvisor.ADVISOR.isShowing()
+                && handler.nextTurnSprites().contains(advisorOk)) {
+            sprites.add((Sprite) advisorOk);
+        }
         // In the order they stand on screen: top to bottom, then left to right.
         sprites.sort((a, c) -> {
             Rectangle ra = box(a);
@@ -190,6 +197,12 @@ public final class MapChrome {
             Speech.say(Loc.get("ui", "turn.busy"));
             return;
         }
+        if (s == rotp.ui.game.IAdvisor.EXIT_BOX) {
+            // Drawn on the advisor's layer, which the map's own hit test does not
+            // reach reliably: its click handler directly, as the map would call it.
+            s.click(map, 1, button == 3, true, button == 2, null);
+            return;
+        }
         Point p = Mouse.center(r);
         GameControls.withModifiers(mods, () -> Mouse.click(map, p, button, mods));
         // What changed, where the control itself shows it (the screens it opens speak for themselves).
@@ -255,6 +268,9 @@ public final class MapChrome {
         }
         if (s instanceof HelpSprite) {
             return () -> Loc.get("ui", "map.help_sprite");
+        }
+        if (s == rotp.ui.game.IAdvisor.EXIT_BOX) {
+            return () -> GameText.t("ON_DEMAND_ADVISOR_BUTTON_OK");
         }
         final AdviceBox adv = s.getBox();
         final String key = adv == null ? null : adv.getAdviceHelpKey();
