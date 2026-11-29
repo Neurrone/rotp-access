@@ -14,8 +14,7 @@ import rotpa.module.game.GameText;
 /**
  * The research facts the tech screens draw, recomputed from the same model
  * calls their paint code makes (AllocateTechUI, SelectNewTechUI): a field's
- * project and its cost or discovery chance, the info panel's lines, a tech's
- * own description. Game words throughout.
+ * project and its cost or discovery chance, a field's level effects. Game words throughout.
  */
 public final class TechText {
     private TechText() {
@@ -84,44 +83,6 @@ public final class TechText {
         String key2 = cat.techDescription2(true);
         if (!key2.isEmpty()) {
             add(lines, key2 + " " + cat.techDescription2(false));
-        }
-        return lines;
-    }
-
-    /**
-     * The info panel (AllocateTechUI.loadInfo, the game's G/H/I keys): the
-     * field's level, the level after the project, and what the level does.
-     * hovered: a tech the player stands on other than the project, or null.
-     */
-    public static List<String> fieldInfo(TechCategory cat, Tech hovered) {
-        RotPUI ui = RotPUI.instance();
-        List<String> lines = new ArrayList<String>();
-        float catLevel = cat.techLevel();
-        int maxLevel = cat.maxTechLevel();
-        add(lines, GameText.t("TECH_CURRENT_LEVEL", ui.shortFmt(catLevel)));
-        Tech current = tech(cat.currentTech());
-        if (current != null) {
-            int inc = 1 + Math.max(0, current.level() - maxLevel);
-            add(lines, GameText.t("TECH_NEXT_LEVEL", ui.shortFmt(catLevel + inc), ui.shortFmt(inc)));
-        }
-        if (hovered != null && current != hovered) {
-            int inc = 1 + Math.max(0, hovered.level() - maxLevel);
-            add(lines, GameText.t("TECH_HOVER_LEVEL", ui.shortFmt(catLevel + inc), ui.shortFmt(inc)));
-        }
-        String impact = ui.labels().realLabel(cat.id() + "_LEVEL_DESC");
-        if (impact != null && !impact.isEmpty()) {
-            add(lines, GameText.t("TECH_LEVEL_HEADER") + " " + impact);
-        }
-        return lines;
-    }
-
-    /** A tech's full info box (Tech.getTechInfo), one line per paragraph. */
-    public static List<String> info(Tech tech) {
-        List<String> lines = new ArrayList<String>();
-        if (tech != null) {
-            for (String line : tech.getTechInfo().split("<br>|<BR>|\n")) {
-                add(lines, line);
-            }
         }
         return lines;
     }

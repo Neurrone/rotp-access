@@ -129,7 +129,8 @@ final class PickerScreen extends AccessScreen {
         parts.add(new NodeAnnouncement(() -> cell(p, comp, 0), false, AnnouncementKinds.LABEL));
         parts.add(new NodeAnnouncement(() -> isCurrent(p, comp) ? Loc.get("ui", "state.selected") : null, true,
                 AnnouncementKinds.SELECTED));
-        parts.add(new NodeAnnouncement(() -> String.join(", ", otherCells(p, comp)), false, AnnouncementKinds.TOOLTIP));
+        // The row's other columns, as drawn: readout, not a tooltip.
+        parts.add(NodeAnnouncement.kinded(() -> String.join(", ", otherCells(p, comp)), "cells"));
         vt.announcements = parts;
         vt.selected = () -> isCurrent(p, comp);
         vt.searchText = () -> cell(p, comp, 0);

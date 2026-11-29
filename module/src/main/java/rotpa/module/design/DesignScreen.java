@@ -33,6 +33,7 @@ import rotpa.core.loc.Loc;
 import rotpa.core.nav.KeyOffer;
 import rotpa.module.Narrate;
 import rotpa.module.Speech;
+import rotpa.module.game.Dropdown;
 import rotpa.module.game.GameControls;
 import rotpa.module.game.GameText;
 import rotpa.module.game.Hints;
@@ -55,8 +56,17 @@ import rotpa.module.settings.Events;
  * its automation buttons, rename and scrap.
  */
 final class DesignScreen extends GameScreen {
-    DesignScreen() {
+    private final Dropdown tints;
+
+    DesignScreen(rotpa.core.nav.GraphNavigator nav) {
         super(DesignUI.class);
+        tints = new Dropdown(nav, ControlId.structural("design.tint"));
+    }
+
+    // Escape closes an open tint list first.
+    @Override
+    public boolean onCancel() {
+        return tints.cancel();
     }
 
     @Override
@@ -104,7 +114,8 @@ final class DesignScreen extends GameScreen {
             return true;
         }
         boolean ours = glass instanceof rotp.ui.design.DesignSelectionUI || glass instanceof rotp.ui.design.ConfirmScrapUI
-                || glass.getClass().getName().equals("rotp.ui.design.ConfirmCreateUI");
+                || glass.getClass().getName().equals("rotp.ui.design.ConfirmCreateUI")
+                || glass instanceof rotp.ui.game.HelpUI; // its help: focus stays where it was
         inDialog = ours;
         return ours;
     }
@@ -201,7 +212,9 @@ final class DesignScreen extends GameScreen {
             return;
         }
         b.beginStop("slots");
+        b.pushContext(CompositeKey.of("design", "slots"), () -> GameText.t("SHIP_DESIGN_SLOTS"));
         buildSlots(b);
+        b.popContext();
         b.beginStop("design");
         buildDesign(b, des);
         b.beginStop("buttons");
@@ -262,17 +275,13 @@ final class DesignScreen extends GameScreen {
         parts.add(new NodeAnnouncement(() -> slotName(slot), true, AnnouncementKinds.LABEL));
         parts.add(new NodeAnnouncement(() -> selectedSlot() == slot ? Loc.get("ui", "state.selected") : null, true,
                 AnnouncementKinds.SELECTED));
-        parts.add(new NodeAnnouncement(() -> slotSummary(slot), false, AnnouncementKinds.TOOLTIP));
+        // What the slot draws beside its ship: part of the readout, not a tooltip.
+        // (Its help text is the On-demand Advisor's, read by AdvisorWatch while it is on.)
+        parts.add(NodeAnnouncement.kinded(() -> slotSummary(slot), "summary"));
         vt.announcements = parts;
         vt.searchText = () -> slotName(slot);
         vt.selected = () -> selectedSlot() == slot;
         vt.stateText = () -> Loc.get("ui", "design.selected", "design", designTitle());
-        vt.details = () -> {
-            List<String> lines = new ArrayList<String>();
-            lines.add(slotSummary(slot));
-            lines.add(GameControls.clean(GameText.t(slot < 0 ? "SHIP_DESIGN_PROTOTYPE_HELP" : "SHIP_DESIGN_HELP_4C")));
-            return lines;
-        };
         return vt;
     }
 
@@ -337,11 +346,8 @@ final class DesignScreen extends GameScreen {
     }
 
     private NodeVtable copyNode(final int from) {
-        NodeVtable vt = GameControls.button(() -> GameText.t("SHIP_DESIGN_COPY_BUTTON"), null, null);
-        vt.announcements = new ArrayList<NodeAnnouncement>(vt.announcements);
-        vt.announcements.add(NodeAnnouncement.kinded(() -> GameControls.clean(GameText.t("SHIP_DESIGN_COPY_HELP")),
-                AnnouncementKinds.TOOLTIP).ownLine());
-        return vt;
+        // Its help (SHIP_DESIGN_COPY_HELP) is the On-demand Advisor's only.
+        return GameControls.button(() -> GameText.t("SHIP_DESIGN_COPY_BUTTON"), null, null);
     }
 
     private void copyInto(Component panel, Shape area, ShipDesign source) {
@@ -370,6 +376,8 @@ final class DesignScreen extends GameScreen {
                     mods & InputEvent.SHIFT_DOWN_MASK, "default design marker");
         };
         vt.hotspot = GameControls.spot(panel, () -> (Shape) Reflect.get(slotPanel(slot), "defaultDesignArea"));
+        // The game writes the marker's label beside it only while it is hovered.
+        vt.onFocus = () -> GameControls.hover(panel, (Shape) Reflect.get(slotPanel(slot), "defaultDesignArea"));
         vt.stateText = () -> Loc.get("ui", lab().design(slot).isDefaultDesign() ? "design.is_default" : "design.not_default",
                 "design", slotName(slot));
         return vt;
@@ -391,19 +399,14 @@ final class DesignScreen extends GameScreen {
 
         // Size
         b.addItem(ControlId.structural("design.size"), part("size", () -> GameText.t("SHIP_DESIGN_SIZE_LABEL"),
-                () -> des().sizeDesc(), "sizeFieldArea", false,
-                () -> Arrays.asList(GameControls.clean(GameText.t("SHIP_DESIGN_SIZE_HELP")))));
+                () -> des().sizeDesc(), "sizeFieldArea", false, null));
         if (editable) {
             b.addItem(ControlId.structural("design.image"), imageNode());
-            b.addItem(ControlId.structural("design.tint"), tintNode());
+            tint(b);
         }
         b.addItem(ControlId.structural("design.engine"), part("engine",
                 () -> GameText.t("SHIP_DESIGN_ENGINES_TITLE"), () -> DesignText.name(des().engine()), "engineFieldArea",
-                true, () -> {
-                    List<String> l = DesignText.engines(des());
-                    l.add(GameText.t("SHIP_DESIGN_HELP_2A"));
-                    return l;
-                }));
+                true, () -> DesignText.engines(des())));
         component(b, "computer", "SHIP_DESIGN_COMPUTER_TITLE", "computerFieldArea", () -> des().computer(),
                 "SHIP_DESIGN_COMPUTER_SPACE", false, "SHIP_DESIGN_HELP_3A");
         component(b, "armor", "SHIP_DESIGN_ARMOR_TITLE", "armorFieldArea", () -> des().armor(),
@@ -420,12 +423,7 @@ final class DesignScreen extends GameScreen {
                     () -> Loc.get("ui", "design.weapon_bank", "label", GameText.t("SHIP_DESIGN_WEAPON_TITLE"),
                             "n", bank + 1),
                     () -> DesignText.name(des().weapon(bank)), () -> des().weapon(bank).desc(des()),
-                    "weaponFieldArea:" + i, true,
-                    () -> {
-                        List<String> l = DesignText.weapon(des(), bank);
-                        l.add(GameText.t("SHIP_DESIGN_HELP_3F"));
-                        return l;
-                    }));
+                    "weaponFieldArea:" + i, true, () -> DesignText.weapon(des(), bank)));
             // Its own row, below the type: Left/Right adjust both, so they cannot share one.
             b.addItem(ControlId.structural(CompositeKey.of("design", "count", i)), countNode(bank));
         }
@@ -435,23 +433,26 @@ final class DesignScreen extends GameScreen {
                     () -> Loc.get("ui", "design.special_slot", "label", GameText.t("SHIP_DESIGN_SPECIAL_TITLE"),
                             "n", slot + 1),
                     () -> DesignText.name(des().special(slot)), () -> des().special(slot).desc(des()),
-                    "specialsFieldArea:" + i, true,
-                    () -> {
-                        List<String> l = DesignText.special(des(), slot);
-                        l.add(GameText.t("SHIP_DESIGN_HELP_3G"));
-                        return l;
-                    }));
+                    "specialsFieldArea:" + i, true, () -> DesignText.special(des(), slot)));
         }
         // The summary and the engines panel, as drawn.
-        b.pushContext("design.stats", () -> GameText.t("SHIP_DESIGN_COMBAT_STATS_TITLE"));
+        // The first five (range to available space) are drawn under the
+        // design's name; the rest under the "Combat Stats" heading.
         List<String> stats = DesignText.stats(des);
+        b.pushContext(CompositeKey.of("design", "summary"), this::designTitle);
         for (int i = 0; i < stats.size(); i++) {
             final int n = i;
+            if (i == 5) {
+                b.popContext();
+                b.pushContext(CompositeKey.of("design", "combat"), () -> GameText.t("SHIP_DESIGN_COMBAT_STATS_TITLE"));
+            }
             b.addItem(ControlId.structural(CompositeKey.of("design", "stat", i)),
                     stat(() -> DesignText.stats(des()).get(n), "combatStatsArea"));
         }
         b.popContext();
         b.pushContext("design.engines", () -> GameText.t("SHIP_DESIGN_ENGINES_TITLE"));
+        b.addItem(ControlId.structural("design.engines_desc"),
+                stat(() -> GameText.t("SHIP_DESIGN_ENGINES_DESC"), "engineStatsArea"));
         List<String> engines = DesignText.engines(des);
         for (int i = 0; i < engines.size(); i++) {
             final int n = i;
@@ -470,11 +471,8 @@ final class DesignScreen extends GameScreen {
     private void component(GraphBuilder b, String id, final String titleKey, String areaField,
             final Supplier<ShipComponent> comp, final String spaceKey, final boolean plainCost, final String helpKey) {
         b.addItem(ControlId.structural("design." + id), part(id, () -> GameText.t(titleKey),
-                () -> DesignText.name(comp.get()), () -> comp.get().desc(des()), areaField, true, () -> {
-                    List<String> l = DesignText.row(des(), comp.get(), spaceKey, plainCost);
-                    l.add(GameText.t(helpKey));
-                    return l;
-                }));
+                () -> DesignText.name(comp.get()), () -> comp.get().desc(des()), areaField, true,
+                () -> DesignText.row(des(), comp.get(), spaceKey, plainCost)));
     }
 
     // The game's area for a part: "field" or "field:index" for the banks.
@@ -505,8 +503,8 @@ final class DesignScreen extends GameScreen {
         List<NodeAnnouncement> parts = new ArrayList<NodeAnnouncement>();
         parts.add(new NodeAnnouncement(label, false, AnnouncementKinds.LABEL));
         parts.add(new NodeAnnouncement(value, true, AnnouncementKinds.VALUE));
-        if (desc != null) {
-            parts.add(new NodeAnnouncement(desc, true, AnnouncementKinds.TOOLTIP));
+        if (desc != null) { // drawn in the row beside the part: readout, not a tooltip
+            parts.add(NodeAnnouncement.kinded(desc, "description"));
         }
         vt.announcements = parts;
         vt.searchText = label;
@@ -604,7 +602,6 @@ final class DesignScreen extends GameScreen {
         vt.announcements = new ArrayList<NodeAnnouncement>(Arrays.asList(
                 new NodeAnnouncement(label, false, AnnouncementKinds.LABEL),
                 new NodeAnnouncement(value, true, AnnouncementKinds.VALUE)));
-        vt.details = () -> Arrays.asList(GameText.t("SHIP_DESIGN_HELP_2J"));
         vt.onFocus = () -> GameControls.hover(config(), (Shape) area("shipImageArea"));
         vt.hotspot = GameControls.spot(config(), () -> (Shape) area("shipImageArea"), () -> (Shape) area("shipImageDecr"),
                 () -> (Shape) area("shipImageIncr"));
@@ -614,39 +611,56 @@ final class DesignScreen extends GameScreen {
         return vt;
     }
 
-    private NodeVtable tintNode() {
+    // The tint: the game's colour squares (shipColorArea), each clicked on
+    // its own, no wheel. A dropdown (owner ruling on drawn choices): closed it
+    // reads the current tint; open, one choice per square, named by its
+    // closest common colour (the first square is no tint).
+    private void tint(GraphBuilder b) {
+        final BasePanel cfg = config();
         final Supplier<String> label = () -> GameText.t("SHIP_DESIGN_COLORS");
-        final Supplier<String> value = () -> {
-            int idx = tintIndex();
-            return idx <= 0 ? Loc.get("ui", "design.tint_none")
-                    : Loc.get("ui", "design.of", "n", idx, "count", ShipDesign.shipColors.length - 1);
-        };
-        NodeVtable vt = new NodeVtable();
-        vt.controlType = ControlTypes.SLIDER;
-        vt.announcements = new ArrayList<NodeAnnouncement>(Arrays.asList(
-                new NodeAnnouncement(label, false, AnnouncementKinds.LABEL),
-                new NodeAnnouncement(value, true, AnnouncementKinds.VALUE)));
-        vt.details = () -> Arrays.asList(GameText.t("SHIP_DESIGN_HELP_1L"));
-        vt.hotspot = new rotpa.module.game.Hotspot(config(), () -> {
-            java.awt.Rectangle out = null;
-            for (int c = 0; c < ShipDesign.shipColors.length; c++) {
-                Shape box = area("shipColorArea", c);
-                if (GameControls.painted(box)) {
-                    out = out == null ? box.getBounds() : out.union(box.getBounds());
-                }
-            }
-            return out;
-        });
-        vt.onAdjust = (sign, large) -> {
-            int next = tintIndex() + sign;
-            if (next < 0 || next >= ShipDesign.shipColors.length) {
-                Speech.say(Loc.get("ui", sign < 0 ? "design.first" : "design.last", "value", value.get()));
-                return;
-            }
-            GameControls.click(config(), (Shape) area("shipColorArea", next), 1, 0, "tint box");
-        };
-        vt.stateText = () -> label.get() + " " + value.get();
-        return vt;
+        List<Dropdown.Option> options = new ArrayList<Dropdown.Option>();
+        rotpa.module.game.Hotspot all = new rotpa.module.game.Hotspot(cfg,
+                () -> {
+                    Shape s = area("shipColorArea", Math.max(0, tintIndex()));
+                    return s == null ? null : s.getBounds();
+                });
+        for (int i = 0; i < ShipDesign.shipColors.length; i++) {
+            final int c = i;
+            final Supplier<Rectangle> square = () -> {
+                Shape s = area("shipColorArea", c);
+                return s == null ? null : s.getBounds();
+            };
+            all = all.with(square);
+            options.add(new Dropdown.Option(ControlId.structural(CompositeKey.of("design", "tint", c)),
+                    () -> tintName(c), () -> tintIndex() == c,
+                    (button, mods) -> {
+                        if (button == 1) {
+                            GameControls.click(cfg, square.get(), 1, 0, "tint box");
+                        }
+                    },
+                    () -> GameControls.hover(cfg, square.get()), new rotpa.module.game.Hotspot(cfg, square)));
+        }
+        tints.build(b, label, () -> tintName(tintIndex()), all,
+                () -> GameControls.hover(cfg, (Shape) area("shipColorArea", Math.max(0, tintIndex()))),
+                null, null, options);
+    }
+
+    private static String tintName(int i) {
+        int id = ShipDesign.shipColors[Math.max(0, Math.min(ShipDesign.shipColors.length - 1, i))];
+        // Named as the game's own colour ids name them (ImageColorizer).
+        switch (id) {
+            case rotp.util.ImageColorizer.YELLOW: return Loc.get("ui", "color.yellow");
+            case rotp.util.ImageColorizer.ORANGE: return Loc.get("ui", "color.orange");
+            case rotp.util.ImageColorizer.PURPLE: return Loc.get("ui", "color.purple");
+            case rotp.util.ImageColorizer.AQUA: return Loc.get("ui", "color.aqua");
+            case rotp.util.ImageColorizer.WHITE: return Loc.get("ui", "color.white");
+            case rotp.util.ImageColorizer.GRAY: return Loc.get("ui", "color.grey");
+            case rotp.util.ImageColorizer.RED: return Loc.get("ui", "color.red");
+            case rotp.util.ImageColorizer.GREEN: return Loc.get("ui", "color.green");
+            case rotp.util.ImageColorizer.BLUE: return Loc.get("ui", "color.blue");
+            case rotp.util.ImageColorizer.LIGHT_BLUE: return Loc.get("ui", "color.light_blue");
+            default: return Loc.get("ui", "design.tint_none");
+        }
     }
 
     private int tintIndex() {
@@ -672,7 +686,6 @@ final class DesignScreen extends GameScreen {
                 autoToggle(b, "colonize", "SHIP_DESIGN_AUTO_COLONIZE", "colonizeButtonArea", "SHIP_DESIGN_HELP_4J");
             }
             NodeVtable rename = GameControls.button(() -> GameText.t("SHIP_DESIGN_RENAME_BUTTON"), null, null);
-            rename.details = () -> Arrays.asList(GameText.t("SHIP_DESIGN_HELP_4A"));
             rename.onActivate = () -> {
                 GameControls.click(config(), (Shape) area("renameButtonArea"), 1, 0, "rename button");
             };
@@ -680,7 +693,6 @@ final class DesignScreen extends GameScreen {
             b.addItem(ControlId.structural("design.rename"), rename);
             if (lab().canScrapADesign()) {
                 NodeVtable scrap = GameControls.button(() -> GameText.t("SHIP_DESIGN_SCRAP_BUTTON"), null, null);
-                scrap.details = () -> Arrays.asList(GameText.t("SHIP_DESIGN_HELP_4B"));
                 scrap.onActivate = () -> {
                     ShipDesign target = des();
                     String name = target.name();
@@ -709,11 +721,6 @@ final class DesignScreen extends GameScreen {
             NodeVtable auto = GameControls.button(() -> GameText.t("SHIP_DESIGN_AUTO_BUTTON"), null,
                     () -> Hints.of().add("hint.shift_enter", Loc.get("ui", "design.auto_size")).lines());
             auto.announcements = new ArrayList<NodeAnnouncement>(auto.announcements);
-            auto.details = () -> {
-                List<String> l = new ArrayList<String>(GameControls.lines(GameText.t("SHIP_DESIGN_AUTO_HELP")));
-                l.add(Hints.of().add("hint.shift_enter", Loc.get("ui", "design.auto_size")).lines().get(0));
-                return l;
-            };
             auto.onClick = (button, mods) -> {
                 if (button == 1) {
                     GameControls.click(config(), (Shape) area("autoButtonArea"), 1, mods & InputEvent.SHIFT_DOWN_MASK,
@@ -727,7 +734,6 @@ final class DesignScreen extends GameScreen {
             if (GameControls.painted(area("createButtonArea"))) {
                 NodeVtable deploy = GameControls.button(() -> GameText.t("SHIP_DESIGN_DEPLOY_BUTTON"),
                         () -> des().validConfiguration(), null);
-                deploy.details = () -> Arrays.asList(GameText.t("SHIP_DESIGN_HELP_4G"));
                 deploy.onActivate = () -> {
                     if (!des().validConfiguration()) {
                         Speech.say(Loc.get("ui", "design.invalid", "totals", DesignText.totals(des())));
@@ -759,7 +765,6 @@ final class DesignScreen extends GameScreen {
             }
         }
         NodeVtable options = GameControls.button(() -> GameText.t("SETTINGS_MOD_AUTO_SEND_FLEET_UI"), null, null);
-        options.details = () -> Arrays.asList(GameText.t("SETTINGS_MOD_AUTO_SEND_FLEET_UI_DESC"));
         options.onActivate = () -> GameControls.key(ui(), KeyEvent.VK_O, 0);
         b.addItem(ControlId.structural("design.options"), options);
 
@@ -825,11 +830,7 @@ final class DesignScreen extends GameScreen {
                 new NodeAnnouncement(() -> GameText.t(labelKey), false, AnnouncementKinds.LABEL),
                 new NodeAnnouncement(state, true, AnnouncementKinds.VALUE),
                 NodeAnnouncement.kinded(() -> String.join(". ", hints.get()), Hints.KIND)));
-        vt.details = () -> {
-            List<String> l = new ArrayList<String>(GameControls.lines(GameText.t(helpKey)));
-            l.addAll(hints.get());
-            return l;
-        };
+        vt.details = hints; // its help text (helpKey) is the On-demand Advisor's only
         vt.onFocus = () -> GameControls.hover(config(), (Shape) area(areaField));
         vt.hotspot = GameControls.spot(config(), () -> (Shape) area(areaField));
         vt.onClick = (button, mods) -> GameControls.click(config(), (Shape) area(areaField), button, 0,
@@ -854,7 +855,6 @@ final class DesignScreen extends GameScreen {
         gvt.controlType = ControlTypes.SLIDER;
         gvt.announcements = new ArrayList<NodeAnnouncement>(Arrays.asList(
                 new NodeAnnouncement(govCount, true, AnnouncementKinds.LABEL)));
-        gvt.details = () -> GameControls.lines(GameText.t(helpKey));
         gvt.onFocus = vt.onFocus;
         gvt.hotspot = vt.hotspot;
         gvt.onAdjust = (sign, large) -> GameControls.wheel(config(), (Shape) area(areaField), -sign,

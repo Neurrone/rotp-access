@@ -184,6 +184,7 @@ final class DiscoverScreen extends GameScreen {
                     skip.onActivate = () -> act(() -> GameControls.click(ui(), (Rectangle) Reflect.get(ui(), "skipButton"),
                             1, 0, "skip next reports"), null);
                     skip.hotspot = GameControls.spot(ui(), () -> Reflect.get(ui(), "skipButton"));
+                    skip.onFocus = () -> hover("skipButton");
                     b.addItem(ControlId.structural("discover.skip"), skip);
                 }
                 break;
@@ -204,6 +205,7 @@ final class DiscoverScreen extends GameScreen {
         vt.onActivate = () -> act(() -> GameControls.key(ui(), KeyEvent.VK_0 + n, 0),
                 () -> Loc.get("ui", "tech.framed", "empire", emp.name()));
         vt.hotspot = GameControls.spot(ui(), () -> Reflect.get(ui(), buttonField));
+        vt.onFocus = () -> hover(buttonField);
         b.addItem(ControlId.referenced(emp, CompositeKey.of("discover", "frame", n)), vt);
     }
 
@@ -212,7 +214,17 @@ final class DiscoverScreen extends GameScreen {
         vt.onActivate = () -> act(() -> GameControls.key(ui(), KeyEvent.VK_0 + n, 0),
                 () -> Loc.get("ui", "tech.chose", "choice", label.get()));
         vt.hotspot = GameControls.spot(ui(), () -> Reflect.get(ui(), "button" + n));
+        vt.onFocus = () -> hover("button" + n);
         b.addItem(ControlId.structural(CompositeKey.of("discover", "choice", n)), vt);
+    }
+
+    // The hover mirror: the game lights the button under the mouse.
+    private void hover(String field) {
+        DiscoverTechUI ui = ui();
+        Rectangle box = ui == null ? null : Reflect.get(ui, field);
+        if (box != null && !ui.stillFading()) {
+            GameControls.hover(ui, box);
+        }
     }
 
     // The game ignores keys and clicks while the page fades in: hold the

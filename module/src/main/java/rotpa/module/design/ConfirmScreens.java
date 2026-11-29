@@ -136,8 +136,8 @@ final class ConfirmScreens {
             parts.add(new NodeAnnouncement(() -> Loc.get("ui", "design.name"), false, AnnouncementKinds.LABEL));
             parts.add(NodeAnnouncement.kinded(field::getText, AnnouncementKinds.VALUE));
             if (!renaming) {
-                parts.add(NodeAnnouncement.kinded(() -> GameText.t("SHIP_DESIGN_DEPLOY_DESC"),
-                        AnnouncementKinds.TOOLTIP));
+                // Drawn in the dialog under its question: readout, not a tooltip.
+                parts.add(NodeAnnouncement.kinded(() -> GameText.t("SHIP_DESIGN_DEPLOY_DESC"), "description"));
             }
             parts.add(NodeAnnouncement.kinded(() -> String.join(". ", hints), Hints.KIND));
             vt.announcements = parts;
