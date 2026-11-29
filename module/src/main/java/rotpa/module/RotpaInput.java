@@ -182,7 +182,8 @@ final class RotpaInput {
             return exclusive;
         }
         if (action.nav != null) {
-            return owns && (nav.onAction(action.nav) || exclusive);
+            return owns && (nav.onAction(action.nav) || exclusive
+                    || (action.nav != rotpa.core.nav.NavAction.CANCEL && screens.current().holdsNavKeys()));
         }
         if (exclusive && !action.worksOverOverlay()) {
             return true;

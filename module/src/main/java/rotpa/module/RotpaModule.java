@@ -61,6 +61,9 @@ public class RotpaModule implements ModModule {
         help = new HelpScreen(h, nav);
         screens.register(help);
         events = new EventLog(h.speech(), settings.announcements);
+        Narrate.install(events);
+        rotpa.module.tech.TechScreens.register(screens);
+        rotpa.module.design.DesignScreens.register(screens);
         state = new ModState(events);
         buffers = new Buffers(nav, events, h.speech());
         map = new rotpa.module.map.GalaxyMap(state::map, h.speech(), events, nav);

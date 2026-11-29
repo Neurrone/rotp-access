@@ -1,0 +1,200 @@
+package rotpa.module.tech;
+
+import java.awt.Point;
+import java.awt.Rectangle;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+import rotp.model.tech.Tech;
+import rotp.model.tech.TechCategory;
+import rotp.ui.tech.SelectNewTechUI;
+import rotp.util.AdviceBox;
+import rotpa.core.graph.AnnouncementKinds;
+import rotpa.core.graph.CompositeKey;
+import rotpa.core.graph.ControlId;
+import rotpa.core.graph.GraphBuilder;
+import rotpa.core.graph.NodeAnnouncement;
+import rotpa.core.graph.NodeVtable;
+import rotpa.core.loc.Loc;
+import rotpa.module.Narrate;
+import rotpa.module.game.GameText;
+import rotpa.module.game.Mouse;
+import rotpa.module.game.Reflect;
+import rotpa.module.screens.GameScreen;
+import rotpa.module.settings.Events;
+
+/**
+ * The "choose the next research" prompt (SelectNewTechUI), which holds the
+ * turn until answered. Its question is spoken and logged when it comes up;
+ * the techs on offer are a list, each with its cost and description as the
+ * prompt draws them, its full info box in the control buffer. Enter commits
+ * the choice through the game's own path (the prompt's console entry, which
+ * is its click handler's selectTech) and the turn resumes; the field's new
+ * project is read back.
+ */
+final class SelectTechScreen extends GameScreen {
+    private Object announced;
+
+    SelectTechScreen() {
+        super(SelectNewTechUI.class);
+    }
+
+    @Override
+    public String key() {
+        return "select-tech";
+    }
+
+    @Override
+    public int layer() {
+        return 10;
+    }
+
+    @Override
+    public boolean holdsNavKeys() {
+        return true; // the prompt's own Up/Down scroll past its list's end
+    }
+
+    private SelectNewTechUI ui() {
+        return (SelectNewTechUI) panel();
+    }
+
+    @Override
+    public boolean isActive() {
+        SelectNewTechUI ui = ui();
+        if (ui == null || !ui.isShowing() || ui.category() == null) {
+            return false;
+        }
+        Boolean finished = Reflect.get(ui, "finished");
+        return (finished == null || !finished) && super.isActive();
+    }
+
+    private List<String> offered() {
+        List<String> ids = Reflect.get(ui(), "availableTechs");
+        return ids == null ? new ArrayList<String>() : ids;
+    }
+
+    // Each prompt builds a new list of techs on offer: its identity is the occasion.
+    @Override
+    public Object occasion() {
+        List<String> ids = Reflect.get(ui(), "availableTechs");
+        if (ids != null && ids != announced) {
+            announced = ids;
+            Narrate.queue(Events.TECH, question());
+        }
+        return ids;
+    }
+
+    private String question() {
+        TechCategory cat = ui().category();
+        String q = GameText.t(cat.researchKey());
+        if (offered().size() > 1) {
+            q = q + " " + GameText.t("TECH_CAN_CHANGE");
+        }
+        return q;
+    }
+
+    @Override
+    public void build(GraphBuilder b) {
+        SelectNewTechUI ui = ui();
+        if (ui == null) {
+            return;
+        }
+        TechCategory cat = ui.category();
+        List<String> ids = offered();
+        b.beginStop("techs");
+        for (int i = 0; i < ids.size(); i++) {
+            Tech tech = TechText.tech(ids.get(i));
+            if (tech != null) {
+                b.addItem(ControlId.referenced(tech, CompositeKey.of("select-tech", tech.id())), node(cat, tech, i));
+            }
+        }
+    }
+
+    private NodeVtable node(final TechCategory cat, final Tech tech, final int index) {
+        NodeVtable vt = new NodeVtable();
+        vt.subject = tech;
+        List<NodeAnnouncement> parts = new ArrayList<NodeAnnouncement>();
+        parts.add(new NodeAnnouncement(tech::name, false, AnnouncementKinds.LABEL));
+        parts.add(new NodeAnnouncement(() -> GameText.t("TECH_CHOOSE_RESEARCH_COST",
+                rotp.ui.RotPUI.instance().shortFmt(cat.costForTech(tech))), false, AnnouncementKinds.VALUE));
+        parts.add(new NodeAnnouncement(() -> detail(cat, tech), false, AnnouncementKinds.TOOLTIP).ownLine());
+        vt.announcements = parts;
+        vt.searchText = tech::name;
+        vt.details = () -> TechText.info(tech);
+        vt.onFocus = () -> reveal(tech.id());
+        SelectNewTechUI owner = ui();
+        vt.hotspot = new rotpa.module.game.Hotspot(owner, () -> {
+            Map<String, AdviceBox> boxes = Reflect.get(owner, "techBoxes");
+            Rectangle list = Reflect.get(owner, "techListBox");
+            AdviceBox box = boxes == null ? null : boxes.get(tech.id());
+            return box == null || list == null ? null : box.intersection(list);
+        });
+        vt.onActivate = () -> choose(cat, tech, index);
+        return vt;
+    }
+
+    // SelectNewTechUI.paintToImage's description: the detail, plus the
+    // top-tier or obsolete note.
+    private static String detail(TechCategory cat, Tech tech) {
+        String detail = tech.detail();
+        if (tech.quintile() == cat.maxResearchableQuintile()) {
+            detail = detail + " " + GameText.t("TECH_TOP_TIER_DETAIL");
+        } else if (tech.isObsolete(TechText.player())) {
+            detail = detail + " " + GameText.t("TECH_OBSOLETE_DETAIL");
+        }
+        return detail;
+    }
+
+    private void choose(TechCategory cat, Tech tech, int index) {
+        SelectNewTechUI ui = ui();
+        List<String> ids = offered();
+        if (ui == null || index >= ids.size() || !ids.get(index).equals(tech.id())) {
+            rotpa.contracts.ModLog.error("research choice out of step with the prompt: " + tech.id(), null);
+            rotpa.module.Speech.say(Loc.get("ui", "state.unavailable"));
+            return;
+        }
+        ui.softClick();
+        ui.consoleEntry(String.valueOf(index + 1));
+        if (tech.id().equals(cat.currentTech())) {
+            Narrate.say(Events.RESULT, TechText.researching(cat));
+        } else {
+            Narrate.say(Events.RESULT, Loc.get("ui", "tech.chosen", "tech", tech.name()));
+        }
+    }
+
+    // The hover mirror: scroll the prompt's list (its wheel) until the box
+    // is in view, then hover it.
+    private void reveal(String id) {
+        SelectNewTechUI ui = ui();
+        if (ui == null || !ui.isShowing()) {
+            return;
+        }
+        Map<String, AdviceBox> boxes = Reflect.get(ui, "techBoxes");
+        Rectangle list = Reflect.get(ui, "techListBox");
+        if (boxes == null || list == null || list.width <= 0) {
+            return;
+        }
+        Point inList = new Point(list.x + list.width / 2, list.y + list.height / 2);
+        for (int guard = 0; guard < 100; guard++) {
+            AdviceBox box = boxes.get(id);
+            if (box == null) {
+                return;
+            }
+            Integer before = Reflect.get(ui, "techsY");
+            if (box.y < list.y) {
+                Mouse.wheel(ui, inList, -1, 0);
+            } else if (box.y + box.height > list.y + list.height && box.height < list.height) {
+                Mouse.wheel(ui, inList, 1, 0);
+            } else {
+                Mouse.hover(ui, Mouse.center(box));
+                return;
+            }
+            Integer after = Reflect.get(ui, "techsY");
+            if (before == null || before.equals(after)) {
+                return; // the list scrolls no further
+            }
+            ui.paintImmediately(0, 0, ui.getWidth(), ui.getHeight()); // the boxes move only when painted
+        }
+    }
+}
