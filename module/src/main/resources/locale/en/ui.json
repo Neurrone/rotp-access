@@ -711,6 +711,7 @@
   "combat.change.lost": "lost {count} ships, {left} left",
   "combat.change.lost.one": "lost 1 ship, {left} left",
   "combat.change.moved": "moved to {position}",
+  "combat.stack_at": "{name} at {position}",
   "combat.change.stasis_end": "out of stasis",
   "combat.change.destroyed": "{name} destroyed",
   "combat.change.vanished": "{name} vanished",

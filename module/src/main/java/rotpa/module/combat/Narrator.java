@@ -81,7 +81,7 @@ final class Narrator {
             }
             if (actor == null) {
                 actor = cur; // the segment turnDone opened now has its stack
-                actorName = cur == null ? null : Battle.name(cur);
+                actorName = cur == null ? null : label(cur);
                 return;
             }
             if (cur != actor && mgr.autoComplete) {
@@ -118,7 +118,9 @@ final class Narrator {
         }
         boolean report = reportEmpty && st == actor;
         actor = st;
-        actorName = Battle.name(st);
+        // Named where it stood when its turn began (the snapshot then), not where it ended.
+        Snap start = base.get(st);
+        actorName = start != null ? start.name : label(st);
         reportEmpty = report;
         // The player's own turn is feedback to a key: said at once; the AI's queued.
         close(st.isPlayer() && !st.usingAI());
@@ -139,7 +141,7 @@ final class Narrator {
         }
         if (actor == null) {
             actor = mgr.currentStack();
-            actorName = actor == null ? null : Battle.name(actor);
+            actorName = actor == null ? null : label(actor);
         }
         close(true);
         open(mgr.currentStack());
@@ -148,7 +150,7 @@ final class Narrator {
     private void open(CombatStack cur) {
         reportEmpty = false;
         actor = cur;
-        actorName = cur == null ? null : Battle.name(cur);
+        actorName = cur == null ? null : label(cur);
         base = snap();
     }
 
@@ -166,11 +168,19 @@ final class Narrator {
         events.say(line, interrupt);
     }
 
+    // A stack as the narration names it: its design and the square it stood on
+    // when the action began, so two stacks of one design stay apart and a
+    // move says where it came from.
+    private static String label(CombatStack st) {
+        return Loc.get("ui", "combat.stack_at", "name", Battle.name(st),
+                "position", Battle.position(Battle.col(st), Battle.row(st)));
+    }
+
     private Map<CombatStack, Snap> snap() {
         Map<CombatStack, Snap> out = new IdentityHashMap<CombatStack, Snap>();
         for (CombatStack st : Battle.drawn(mgr)) {
             Snap s = new Snap();
-            s.name = Battle.name(st);
+            s.name = label(st);
             s.missile = st.isMissile();
             s.colony = st.isColony();
             s.num = st.num;
@@ -180,7 +190,7 @@ final class Narrator {
             s.y = Battle.row(st);
             s.stasis = st.inStasis;
             s.destroyed = st.destroyed();
-            s.target = st.isMissile() && st.target != null ? Battle.name(st.target) : null;
+            s.target = st.isMissile() && st.target != null ? label(st.target) : null;
             if (st.isColony()) {
                 rotp.model.colony.Colony c = ((rotp.model.combat.CombatStackColony) st).colony;
                 s.pop = (int) Math.ceil(c.population());
@@ -238,9 +248,13 @@ final class Narrator {
                 parts.add(GameText.t("SHIP_COMBAT_DESTROYED"));
             }
             if (!parts.isEmpty()) {
-                // The acting stack's own changes follow its name at the head of the line.
-                out.add(st == actor ? String.join(", ", parts)
-                        : Loc.get("ui", "combat.change.stack", "name", a.name, "changes", String.join(", ", parts)));
+                // The acting stack's own changes come first, right after its
+                // name at the head of the line; then the stacks it affected.
+                if (st == actor) {
+                    out.add(0, String.join(", ", parts));
+                } else {
+                    out.add(Loc.get("ui", "combat.change.stack", "name", a.name, "changes", String.join(", ", parts)));
+                }
             }
         }
         for (Map.Entry<CombatStack, Snap> e : after.entrySet()) {
@@ -252,7 +266,7 @@ final class Narrator {
                 out.add(Loc.get("ui", "combat.change.launched", "name", a.name, "count", Battle.count(e.getKey()),
                         "target", a.target == null ? "" : a.target));
             } else {
-                out.add(Loc.get("ui", "combat.change.appeared", "name", a.name,
+                out.add(Loc.get("ui", "combat.change.appeared", "name", Battle.name(e.getKey()),
                         "position", Battle.position(a.x, a.y)));
             }
         }

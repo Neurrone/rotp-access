@@ -66,6 +66,7 @@ These are settled: don't ask about them again. `plan.md` holds the design detail
 - Each combat round is announced as just "Turn <n>" (the game's round counter, from 1), and that line is the round boundary in the Combat buffer. The battle's opening reads "Battle at <system>, Turn 1", then the acting stack.
 - When one of the player's stacks' turn starts, the grid cursor moves to it and its cell is read (again, if the cursor was already there). The acting stack's readout starts with "Acting" and includes its moves and weapons left. There is no separate "Your turn" sentence. Ctrl+/ still jumps there at any time.
 - The scanner works in combat (your ships, enemy, missiles, planet).
+- Narration names every stack by the square it stood on when the action began ("Silicoid Marble at (2, 4): moved to (1, 4)"), so a move says where it came from and two stacks of one design stay apart.
 - Previews say only what the game draws: no hit chance.
 
 ## Positions (ruled 2026-11-29)
