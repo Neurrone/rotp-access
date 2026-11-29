@@ -58,3 +58,6 @@ These are settled: don't ask about them again. `plan.md` holds the design detail
 ## Glances (ruled 2026-11-29)
 - Readouts say what the game shows on screen; nothing derived that a sighted player cannot see. The research glance (Ctrl+.) gives each field's share, project and "RP Remaining" as the map's research widget does, with no turns-left estimate (this overrides keymap.md's "turns left").
 - The turn glance (Ctrl+K) says both turn and year, although the game's display shows one at a time (a click toggles it).
+
+## Races Status charts (ruled 2026-11-29)
+- Each chart is read as a full table, one row per turn, nothing summarised.
