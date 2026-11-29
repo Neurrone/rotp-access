@@ -118,13 +118,14 @@ final class EspionageMissionScreen extends NoticeScreen {
             rotpa.core.graph.NodeVtable vt = Ctl.button(() -> label(cat), () -> overlay().canSelect(cat),
                     () -> choose(cat));
             // Hovered, a field offering several techs grows to list them
-            // (paintTechCategoryButton): focus hovers it, and the list is read
-            // while the game draws it.
+            // (paintTechCategoryButton): focus hovers it, so the list is part
+            // of the focused button's readout (the game repaints the hover a
+            // moment after the readout is composed, so its hover field is not
+            // waited for).
             vt.announcements = new ArrayList<rotpa.core.graph.NodeAnnouncement>(vt.announcements);
             vt.announcements.add(rotpa.core.graph.NodeAnnouncement.kinded(() -> {
-                Integer hover = Reflect.get(overlay(), "techCategoryHoverButton");
                 List<String> names = techs(cat);
-                return hover != null && hover == cat && names.size() > 1 ? String.join(", ", names) : null;
+                return names.size() > 1 ? String.join(", ", names) : null;
             }, rotpa.core.graph.AnnouncementKinds.VALUE));
             vt.hotspot = new rotpa.module.game.Hotspot(rotp.ui.RotPUI.instance().mainUI().map(), () -> sprite(cat));
             vt.onFocus = () -> {
