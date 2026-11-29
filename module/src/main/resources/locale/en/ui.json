@@ -660,7 +660,7 @@
   "help.combat.next_occupied": "Next occupied cell in that direction",
   "help.combat.active": "Speak the active stack",
   "help.combat.active_jump": "Jump to the active stack",
-  "help.combat.position": "Column and row",
+  "help.combat.position": "Coordinates",
   "help.combat.preview": "Preview at the cursor",
   "help.combat.scan_category_prev": "Scanner: previous category",
   "help.combat.scan_category_next": "Scanner: next category",
