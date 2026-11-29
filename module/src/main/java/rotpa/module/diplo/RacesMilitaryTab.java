@@ -67,7 +67,7 @@ public final class RacesMilitaryTab {
                             large ? InputEvent.SHIFT_DOWN_MASK : 0));
             Ctl.atFields(bases, this::panel, "maxBasesDecr", "maxBasesIncr", "maxBasesBox");
             Decl.item(b, "mil-bases", Ctl.hinted(bases, () -> Hints.of()
-                    .add("races.hint.shift_arrows", Loc.get("ui", "races.hint.bases_shift")).lines()));
+                    .add("races.hint.shift_arrows", Loc.get("ui", "races.hint.step5")).lines()));
         }
         Decl.end(b);
 

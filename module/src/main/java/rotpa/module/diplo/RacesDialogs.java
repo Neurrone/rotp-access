@@ -240,7 +240,7 @@ final class RacesDialogs {
                     b.addItem(ControlId.referenced(v, CompositeKey.of("ms", "name", v.empId())),
                             scrolls(Ctl.line(v::raceName), i, views.size()));
                     b.addItem(ControlId.structural(CompositeKey.of("ms", "spend", v.empId())), at(scrolls(rotpa.module.game.Sliders.withEnds(Ctl.stepper(
-                            () -> Game.t("RACES_INTEL_SPENDING"), () -> Ctl.join(spending(v), v.spies().newSpiesExpected()),
+                            () -> Game.t("RACES_INTEL_SPENDING"), () -> Loc.get("ui", "races.bar", "value", Ctl.join(spending(v), v.spies().newSpiesExpected()), "fill", Math.round(v.spies().allocationPct() * 100)),
                             (sign, large) -> {
                                 Invoke.call(pane(), sign > 0 ? "increaseSliderValue" : "decreaseSliderValue",
                                         new Class<?>[] {int.class}, index);
@@ -295,14 +295,17 @@ final class RacesDialogs {
         @Override
         public void build(GraphBuilder b) {
             Decl.line(b, "color-desc", () -> Game.t("RACES_SET_COLOR_DESC"));
-            List<Shape> shapes = Reflect.get(pane(), "hoverShapes");
             int n = GameSession.instance().options().numColors();
             for (int i = 0; i < n; i++) {
                 final int c = i;
                 NodeVtable vt = Ctl.shapeButton(() -> colorName(c), pane(), () -> {
                     List<Shape> now = Reflect.get(pane(), "hoverShapes");
                     return now != null && c < now.size() ? now.get(c) : null;
-                }, () -> shapes != null && c < shapes.size());
+                }, () -> {
+                    // Read live: before the dialog's first paint its shapes are not there yet.
+                    List<Shape> now = Reflect.get(pane(), "hoverShapes");
+                    return now != null && c < now.size();
+                });
                 vt.announcements = new ArrayList<NodeAnnouncement>(vt.announcements);
                 vt.announcements.add(new NodeAnnouncement(() -> iconEmpire().colorId() == c
                         ? Loc.get("ui", "state.selected") : null, true, rotpa.core.graph.AnnouncementKinds.SELECTED));

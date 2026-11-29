@@ -60,16 +60,19 @@ final class RacesStatusTab {
         } else {
             Decl.line(b, "st-ai",() -> screen.selected().replaceTokens(Game.t("RACES_STATUS_THE_EMPIRE"), "alien"));
         }
-        if (GameSession.instance().galaxy().numberTurns() > 0) {
+        // Left to right as drawn: the player's history, the scale, then the
+        // other empire's history (or, for the player, the value view).
+        boolean history = GameSession.instance().galaxy().numberTurns() > 0;
+        if (history) {
             Decl.item(b, "st-history-pl", box(() -> pl.replaceTokens(Game.t("RACES_STATUS_HISTORY"), "alien"),
                     "playerHistoryButton"));
-            if (!emp.isPlayer()) {
-                Decl.item(b, "st-history-ai", box(() -> screen.selected().replaceTokens(
-                        Game.t("RACES_STATUS_HISTORY"), "alien"), "aiHistoryButton"));
-            }
         }
         Decl.item(b, "st-scale", box(() -> Game.t(opts().selectedRaceStatusLog()
                 ? "SETTINGS_MOD_RACE_STATUS_LOG_YES_UI" : "SETTINGS_MOD_RACE_STATUS_LOG_NO_UI"), "scaleButton"));
+        if (history && !emp.isPlayer()) {
+            Decl.item(b, "st-history-ai", box(() -> screen.selected().replaceTokens(
+                    Game.t("RACES_STATUS_HISTORY"), "alien"), "aiHistoryButton"));
+        }
         if (emp.isPlayer()) {
             Decl.item(b, "st-value", box(() -> opts().raceStatusViewText(), "valueButton"));
             for (final int cat : CATS) {

@@ -78,7 +78,8 @@ final class RacesIntelTab {
                     Game.t("RACES_INTEL_SPENDING_ANNUAL", cost == null ? 0 : (int) (float) cost));
         });
         Decl.item(b, "int-tax", bar(() -> Game.t("RACES_INTEL_SECURITY_TAX"),
-                () -> Game.t("RACES_INTEL_PERCENT_AMT", pl.internalSecurity())));
+                () -> Loc.get("ui", "races.bar", "value", Game.t("RACES_INTEL_PERCENT_AMT", pl.internalSecurity()),
+                        "fill", Math.round(pl.internalSecurityPct() * 100))));
         Decl.line(b, "int-tax-desc", () -> {
             String desc = Game.t("RACES_INTEL_TAX_DESC");
             return pl.inRangeOfAnyEmpire() ? desc : desc + " " + Game.t("RACES_INTEL_TAX_OUT_OF_RANGE");
