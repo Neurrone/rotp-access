@@ -104,6 +104,11 @@ final class EspionageMissionScreen extends NoticeScreen {
 
     @Override
     public void build(GraphBuilder b) {
+        // The turn (or year) the panel draws at its top left.
+        b.addItem(ControlId.structural("esp-turn"), Ctl.line(() -> {
+            MapOverlayEspionageMission o = overlay();
+            return o == null ? "" : o.displayYearOrTurn();
+        }));
         b.addItem(ControlId.structural("esp-title"), Ctl.line(this::title));
         b.addItem(ControlId.structural("esp-subtitle"), Ctl.line(() -> Game.t("NOTICE_ESPIONAGE_SUBTITLE")));
         ControlId first = null;

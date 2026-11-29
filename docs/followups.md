@@ -2,8 +2,7 @@
 
 Loose ends found while building and merging, with where they came from. Remove a line when it is done.
 
-- Tech news prompt (DiscoverTechUI): the frame-empire mode is implemented but not seen live: it needs a successful tech theft from an empire while two other empires are known to frame (spies placed and a theft rolled during a turn); the reallocate mode was walked live 2026-11-29. (phase 4)
-- Races (phase 7): not reached live yet: the council's accept/reject ruling, the sabotage result screen, the frame-an-empire choice (DiscoverTechUI steal mode), Manage Spies and the Manage Diplomats rows with empires in range, Status charts with many turns of data.
+- Races (phase 7): not reached live yet: the council's accept/reject ruling, the sabotage result screen, Manage Spies and the Manage Diplomats rows with empires in range, Status charts with many turns of data.
 - Combat: narration during the game's Auto-Play runs on its thread and is caught by the per-frame check, so it can lag. (phase 5)
 - Front end (audit): the main menu's restart-only state (canRestart) is untested; it needs a display change, and Restart relaunches the JVM.
 - Map prompts not seen live: fleet redirect in flight (needs hyperspace communications) and retreat destination. (phase 3)

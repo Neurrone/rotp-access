@@ -90,7 +90,10 @@ final class Prompts {
             return GameText.t("MAIN_ALLOCATE_TITLE");
         }
         if (o instanceof MapOverlayEspionageMission) {
-            return GameText.t("NOTICE_ESPIONAGE_TITLE");
+            // The title names the victim ("a Meklar base"), as the overlay draws it.
+            Integer empId = Reflect.get(o, "empId");
+            String t = GameText.t("NOTICE_ESPIONAGE_TITLE");
+            return empId == null ? t : GameMap.galaxy().empire(empId).replaceTokens(t, "alien");
         }
         if (o instanceof MapOverlaySpies) {
             return GameText.t("NOTICE_SPIES_TITLE");
