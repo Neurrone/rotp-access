@@ -207,12 +207,10 @@ final class FleetsScreen extends MapHostScreen {
             b.pushContext(W.t("FLEETS_SELECT_SYSTEMS"));
             b.addItem(W.id("fleets", "sys.count"), W.line(() -> W.t("FLEETS_SYSTEMS_SELECTED",
                     ui().filteredSystems.size()), sysQuery, () -> null));
-            b.startRow(W.id("fleets", "sys.all"));
             button(b, "sys.select_all", sysQuery, "selectAllBox", () -> W.t("FLEETS_SELECT_ALL"),
                     () -> W.t("FLEETS_SYSTEMS_SELECTED", ui().filteredSystems.size()));
             button(b, "sys.deselect_all", sysQuery, "deselectAllBox", () -> W.t("FLEETS_DESELECT_ALL"),
                     () -> W.t("FLEETS_SYSTEMS_SELECTED", ui().filteredSystems.size()));
-            b.endRow();
             b.addItem(W.id("fleets", "sys.filter_by"), W.line(() -> W.t("FLEETS_FILTER_BY"), sysQuery, () -> null));
             filter(b, "f.resource", sysQuery, ui.resourceFilter, true);
             filter(b, "f.rally", sysQuery, ui.rallyPointFilter, true);
@@ -233,12 +231,10 @@ final class FleetsScreen extends MapHostScreen {
             b.pushContext(W.t("FLEETS_SELECT_FLEETS"));
             b.addItem(W.id("fleets", "fl.count"), W.line(() -> W.t("FLEETS_FLEETS_SELECTED",
                     ui().filteredFleets.size()), fleetQuery, () -> null));
-            b.startRow(W.id("fleets", "fl.all"));
             button(b, "fl.select_all", fleetQuery, "selectAllBox", () -> W.t("FLEETS_SELECT_ALL"),
                     () -> W.t("FLEETS_FLEETS_SELECTED", ui().filteredFleets.size()));
             button(b, "fl.deselect_all", fleetQuery, "deselectAllBox", () -> W.t("FLEETS_DESELECT_ALL"),
                     () -> W.t("FLEETS_FLEETS_SELECTED", ui().filteredFleets.size()));
-            b.endRow();
             b.addItem(W.id("fleets", "fl.filter_by"), W.line(() -> W.t("FLEETS_FILTER_BY"), fleetQuery, () -> null));
             filter(b, "f.orders", fleetQuery, ui.inTransitFilter, false);
             b.addItem(W.id("fleets", "fl.cons"), W.line(() -> W.t("FLEETS_INCLUDES_SHIP_TYPE"), fleetQuery, () -> null));

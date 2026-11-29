@@ -139,7 +139,8 @@ final class ColonyTable {
                 if (attr == null || attr.isEmpty()) {
                     return "";
                 }
-                Function<StarSystem, String> provider = Reflect.get(col, "valueProvider");
+                Function<StarSystem, String> provider = cls.equals("PlanetTypeColumn") ? null
+                        : Reflect.get(col, "valueProvider");
                 return provider == null ? sys.getAttribute(attr) : provider.apply(sys);
             }
         }
