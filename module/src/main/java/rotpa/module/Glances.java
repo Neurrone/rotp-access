@@ -21,7 +21,7 @@ import rotpa.module.game.GameText;
  * Live on in-game screens only: a game is running and the game is not on its
  * front-end screens.
  */
-final class Glances {
+public final class Glances {
     private Glances() {
     }
 
@@ -56,7 +56,7 @@ final class Glances {
     }
 
     /** Ctrl+B: the treasury widget: reserve, tax rate, tax revenue per turn (TreasurySprite). */
-    static String treasury() {
+    public static String treasury() {
         Empire pl = GameSession.instance().galaxy().player();
         RotPUI ui = RotPUI.instance();
         String reserve = GameText.t("MAIN_TECH_RESERVE_BC", String.valueOf((int) pl.totalReserve()));
@@ -89,6 +89,12 @@ final class Glances {
                     "project", project(cat)));
         }
         return String.join(". ", fields);
+    }
+
+    /** One research field as its map widget shows it (TechStatusSprite): name, share, project. */
+    public static String researchField(TechCategory cat) {
+        return Loc.get("ui", "glance.research_field", "field", GameText.t(cat.key()),
+                "pct", Math.round(cat.allocationPct() * 100), "project", project(cat));
     }
 
     // What the field is working on, as the map's research status widget

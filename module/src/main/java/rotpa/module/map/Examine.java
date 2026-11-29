@@ -64,6 +64,10 @@ final class Examine {
             transport(b, (Transport) o);
         }
         map.alerts.build(b);
+        if (main != null) {
+            MapChrome.controls(b, main.map(), "main");
+            MapChrome.buttons(b, main);
+        }
     }
 
     /** The selection is an order card (a colony's transports or rally point being set). */

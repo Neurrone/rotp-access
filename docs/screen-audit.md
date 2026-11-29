@@ -134,7 +134,7 @@ Operated and confirmed:
 
 Not reached or open:
 - Fleets: an actual mass deployment (the test fleet could not reach the targets tried; the button follows the game's own check), Rally to stargates (no stargates), the stop-rallies and cancel-transports buttons (shown only when such orders exist), undeploy.
-- The map's control sprites on the map's left edge (zoom, ranges, flight paths and so on) are not reachable on these screens, as on the main map (they are sprites, not fields).
+- Map control sprites (follow-up, 2026-11-29): reachable on all maps, see "Map chrome" below.
 - Planets: the "accrued" Military column (F12) and the governor options windows (Mandate opens the separate GovernorFrame, read by the generic window screen if any) were not walked.
 
 ## Remaining screens (phase 8), 2026-11-29
@@ -171,3 +171,15 @@ Operated and confirmed: Auto Scout on (Enter), Right, Shift+Right: "checked, 2 s
 ## Sliders: Home/End (keymap), 2026-11-29
 
 Home/End on a slider with ends take it to its minimum / maximum (`NodeVtable.onExtreme`, run by the navigator; `game/Sliders.withEnds` repeats the slider's own large step, the game's click or wheel, until the readout stops changing). Given to: colony spending sliders (map card and Planets/Fleets panes), the Planets tax rate, research allocation, fleet ship counts, the transport amount, mass transports, funds transfer amount, the History turn bar, the design weapon counts, the Races spending bars (intelligence, diplomacy, Manage Spies), bounded number settings of the options pages (not wrapping, range up to 10000), and the governor window's spinners (the model's own minimum and maximum). Not given to choosers that wrap round (language, ship set, design to build, colour, flags, component pickers, missions) nor to counters the game leaves open or wraps (missile bases, build limit, default max bases), where Home/End keep their list meaning. Checked on the homeworld's Ind slider (Eco locked): Home 0% ("Need 75.0", Tech took 66%), End 66% again, read back as the game's values; the F1 help says "on a slider, its minimum / maximum".
+
+## Map chrome: control sprites and the main button bar (follow-up), 2026-11-29
+
+`map/MapChrome`: the map's own controls outside the side panels are a "Map controls" stop in each map's Tab state (main map examine graph, Fleets and Systems panels), in screen order (top to bottom): the help "?", Star Display, Ship Display, flight paths, circular grid, ranges (each a display setting with its value as the sprite writes it on hover, e.g. "Every moving things"; Enter next, Backslash previous), zoom in, zoom out, Settings, Rules, colony cleanliness, spy reports (only while the game draws its icon), the treasury and six research fields (only where the game draws them: `showTreasuryResearchBar`, the main map), the year/turn display, A few more turns (only in that state). The main map adds a "main-buttons" stop: Game, Systems, Fleets, Designs, Empires, Colonies, Tech and Next Turn (its label as the game paints it). Every control is clicked where the game draws it through the map's own hover and release.
+
+| Screen / state | /coverage | Notes |
+|---|---|---|
+| Main map, homeworld examined | 64 areas, 0 uncovered (61 controls) | Was 9 uncovered (button bar and help sprite). |
+| Fleets, panels | 14 areas, 0 uncovered | 10 map controls (no treasury or research bar, as drawn). |
+| Systems, panels | 11 areas, 0 uncovered | 10 map controls. |
+
+Operated: Ship Display (Enter: "Transports and armed ships", Backslash back: "Every moving things", /eval `shipDisplay` All), zoom in, the year display (Enter twice: "Year 14215", "Turn 1"; /eval `displayYear` restored), main bar Fleets (opened the Fleets screen). Screenshots of the main map and the Fleets map matched the lists (hover highlight on the focused sprite; the Fleets map draws no research bar, so none is offered).
