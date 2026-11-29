@@ -74,3 +74,7 @@ These are settled: don't ask about them again. `plan.md` holds the design detail
 
 ## Advisor (ruled 2026-11-29)
 - The mod's F1 shadows the game's F1, which opens the on-demand advisor on the map, design and planets screens while the game's "show advisor" option is on. The advisor is reached from an "Advisor" row in the F1 key help on those screens (Enter sends F1 to the game). With the option off, the game's own Ctrl+F1 opens it, unchanged.
+
+## Hot seat (ruled 2026-11-29)
+- While the hand-off privacy cover is up, the mod uses its own neutral state, always on, so the next player always hears the hand-off ("Pass the computer to <name>"). Each seat's own on/off returns when that seat's turn starts.
+- The reports panel at a seat's turn start is read on the panel only; its lines are not added to the seat's event log.
