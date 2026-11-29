@@ -279,11 +279,13 @@ public final class GalaxyMap {
 
     String glanceHere() {
         MapMemory m = mem();
-        String glance = Glance.cell(GameMap.index(), m.east, m.north, m.size);
+        // Targeting's travel turns go before the coordinates, which end every cell (owner ruling).
+        List<String> extra = new ArrayList<String>();
         String target = targetPart();
         if (target != null) {
-            glance = Loc.get("ui", "map.range.join", "glance", glance, "range", target);
+            extra.add(target);
         }
+        String glance = Glance.cell(GameMap.index(), m.east, m.north, m.size, extra);
         if (targeting != null) {
             // The map's label while targeting: the instruction, whenever focus comes back to the map.
             glance = Loc.get("ui", "map.then", "first", targeting.instruction(), "then", glance);
@@ -330,18 +332,18 @@ public final class GalaxyMap {
         List<Thing> here = Glance.sorted(index.in(m.east, m.north, m.size));
         MapView.hover(here.isEmpty() || here.get(0).kind() == Thing.Kind.NEBULA ? null
                 : (Sprite) here.get(0).ref());
-        String glance = Glance.cell(index, m.east, m.north, m.size);
+        // Travel turns and the range word go before the coordinates, which end every cell (owner ruling).
+        List<String> extra = new ArrayList<String>();
         String target = targetPart();
         if (target != null) {
-            glance = Loc.get("ui", "map.range.join", "glance", glance, "range", target);
+            extra.add(target);
         }
         Boolean range = rangeHere();
         if (range != null && lastInRange != null && !lastInRange.equals(range)) {
-            glance = Loc.get("ui", "map.range.join", "glance", glance,
-                    "range", GameText.t(range ? "MAIN_IN_RANGE_DESC" : "MAIN_OUT_OF_RANGE_DESC"));
+            extra.add(GameText.t(range ? "MAIN_IN_RANGE_DESC" : "MAIN_OUT_OF_RANGE_DESC"));
         }
         lastInRange = range;
-        return glance;
+        return Glance.cell(index, m.east, m.north, m.size, extra);
     }
 
     /** Puts the cursor on a cell; a jump remembers where it was for Backspace. */
@@ -1050,6 +1052,13 @@ public final class GalaxyMap {
         }
         String ended = endSweep();
         speech.speak(join(ended, targeting.preview(targetStar())), true);
+    }
+
+    /** The order panel's own send button while targeting (the fleet panel's Deploy Fleet): the same commit. */
+    void commitFromPanel() {
+        if (targeting != null) {
+            commitTarget(null);
+        }
     }
 
     private void commitTarget(String ended) {

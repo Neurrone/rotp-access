@@ -146,7 +146,9 @@ public final class PromptScreens {
             if (o == null) {
                 return occasion;
             }
-            String key = type.getSimpleName() + "|" + pageKey(o);
+            // With the turn: the same page next turn (the same fleet over the same
+            // colony, asked again) is a new occasion, announced and answerable.
+            String key = type.getSimpleName() + "|" + GameMap.galaxy().currentTurn() + "|" + pageKey(o);
             if (!key.equals(announced)) {
                 announced = key;
                 occasion = new Object();
@@ -224,16 +226,33 @@ public final class PromptScreens {
         }
 
         static void flagButtons(OverlayScreen<?> scr, GraphBuilder b, Object overlay, final int sysId) {
+            // The prompt's one flag (SystemFlagSprite): drawn in the system's flag colour;
+            // left click next colour, right click previous, middle click reset.
             Empire pl = GameMap.player();
-            Hotspot spot = sprite(overlay, "flagButton");
-            scr.button(b, "flag.next", () -> Loc.get("ui", "action.flag.next"), spot, () -> {
-                pl.sv.toggleFlagColor(sysId, false);
+            List<String> hints = rotpa.module.game.Hints.of()
+                    .add("hint.backslash", Loc.get("ui", "combat.prompt.flag_back"))
+                    .add("hint.delete", Loc.get("ui", "action.flag.reset")).lines();
+            NodeVtable vt = GameControls.button(() -> Loc.get("ui", "combat.prompt.flag"), null, () -> hints);
+            List<rotpa.core.graph.NodeAnnouncement> parts = new ArrayList<rotpa.core.graph.NodeAnnouncement>(
+                    vt.announcements);
+            parts.add(1, rotpa.core.graph.NodeAnnouncement.kinded(() -> flagText(sysId),
+                    rotpa.core.graph.AnnouncementKinds.VALUE));
+            vt.announcements = parts;
+            vt.onClick = (button, mods) -> {
+                if (button == 2) {
+                    pl.sv.resetFlagColor(sysId);
+                } else {
+                    pl.sv.toggleFlagColor(sysId, button == 3);
+                }
                 flagSaid(sysId);
-            });
-            scr.button(b, "flag.prev", () -> Loc.get("ui", "action.flag.prev"), spot, () -> {
-                pl.sv.toggleFlagColor(sysId, true);
-                flagSaid(sysId);
-            });
+            };
+            vt.hotspot = sprite(overlay, "flagButton");
+            b.addItem(ControlId.structural(CompositeKey.of(scr.key(), "flag")), vt);
+        }
+
+        private static String flagText(int sysId) {
+            List<String> flags = Glance.flags(GameMap.galaxy().system(sysId));
+            return flags.isEmpty() ? Loc.get("ui", "empire.flag.none") : String.join(", ", flags);
         }
 
         private static void flagSaid(int sysId) {
@@ -360,6 +379,7 @@ public final class PromptScreens {
             StarSystem sys = GameMap.galaxy().system(id);
             Empire pl = GameMap.player();
             List<String> out = new ArrayList<String>();
+            out.add(o.displayYearOrTurn()); // the year or turn the prompt draws at its left
             out.add(GameText.t("MAIN_COLONIZE_TITLE", pl.sv.name(id)));
             if (sys.hasPlague()) {
                 out.add(GameControls.clean(GameText.t("MAIN_COLONIZE_PLAGUE")));
@@ -530,6 +550,7 @@ public final class PromptScreens {
             Empire pl = GameMap.player();
             StarSystem sys = current(o);
             List<String> out = new ArrayList<String>();
+            out.add(o.displayYearOrTurn()); // the year or turn the notice draws at its left
             out.add(GameText.t("MAIN_SCOUT_TITLE"));
             if (sys == null) {
                 return out;
@@ -556,10 +577,11 @@ public final class PromptScreens {
         void choices(GraphBuilder b, MapOverlaySystemsScouted o) {
             List<StarSystem> list = Reflect.get(o, "orderedSystems");
             if (list != null && list.size() > 1) {
-                button(b, "next", () -> GameText.t("MAIN_SCOUT_NEXT_SYSTEM"), sprite(o, "nextSystemButton"),
-                        () -> key(o, KeyEvent.VK_N));
+                // In screen order: Previous, "1 of 3", Next.
                 button(b, "prev", () -> GameText.t("MAIN_SCOUT_PREV_SYSTEM"), sprite(o, "prevSystemButton"),
                         () -> key(o, KeyEvent.VK_P));
+                button(b, "next", () -> GameText.t("MAIN_SCOUT_NEXT_SYSTEM"), sprite(o, "nextSystemButton"),
+                        () -> key(o, KeyEvent.VK_N));
             }
             answer(b, "close", () -> GameText.t("MAIN_SCOUT_CLOSE"), sprite(o, "continueButton"), o::advanceMap);
             StarSystem sys = current(o);
@@ -600,6 +622,7 @@ public final class PromptScreens {
         @Override
         List<String> lines(MapOverlayShipsConstructed o) {
             List<String> out = new ArrayList<String>();
+            out.add(o.displayYearOrTurn()); // the year or turn the notice draws
             out.add(GameText.t("MAIN_FLEET_PRODUCTION_TITLE"));
             List<ShipDesign> designs = Reflect.get(o, "designs");
             Map<ShipDesign, Integer> built = GameSession.instance().shipsConstructed();
@@ -662,6 +685,7 @@ public final class PromptScreens {
             List<String> out = new ArrayList<String>();
             StarSystem sys = current(o);
             List<StarSystem> list = Reflect.get(o, "orderedSystems");
+            out.add(o.displayYearOrTurn()); // the year or turn the notice draws
             out.add(GameText.t("MAIN_ALLOCATE_TITLE"));
             if (sys == null || list == null) {
                 return out;

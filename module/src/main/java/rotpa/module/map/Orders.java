@@ -118,9 +118,15 @@ final class Orders {
     }
 
     /** The fleet panel's ship counts (sending of each design), with All and None. */
+    /** The fleet's ship counts are controls (the fleet panel shows its adjust arrows). */
+    static boolean countsShown(ShipFleet fl) {
+        Empire pl = GameMap.player();
+        return fl.empId() == pl.id && fl.canBeAdjustedBy(pl) && !fl.isDeployed() && panelHolds(fl);
+    }
+
     static void fleetCounts(GraphBuilder b, final ShipFleet fl) {
         final Empire pl = GameMap.player();
-        if (fl.empId() != pl.id || !fl.canBeAdjustedBy(pl) || fl.isDeployed() || !panelHolds(fl)) {
+        if (!countsShown(fl)) {
             return;
         }
         b.beginStop("ships");
@@ -138,9 +144,12 @@ final class Orders {
                 if (d == null) {
                     return "";
                 }
+                // As FleetDetailPane.drawShip writes it: "6", or "3/6" while fewer are chosen.
+                int sending = sending(fl, d.id());
+                int all = fl.num(d.id());
                 return Loc.get("ui", "order.ship_count", "design", d.name(),
-                        "count", GameText.t("MAIN_FLEET_SHIP_COUNT", String.valueOf(sending(fl, d.id())),
-                                String.valueOf(fl.num(d.id()))));
+                        "count", sending == all ? String.valueOf(all)
+                                : GameText.t("MAIN_FLEET_SHIP_COUNT", String.valueOf(sending), String.valueOf(all)));
             };
             vt.announcements = Arrays.asList(new NodeAnnouncement(text, true, AnnouncementKinds.LABEL));
             vt.stateText = text;
@@ -228,9 +237,22 @@ final class Orders {
         String key = fl.isRetreatingThisTurn() ? "action.retreat_to" : fl.inTransit() ? "action.redirect"
                 : fl.isDeployed() ? "action.change_destination" : "action.move";
         final ControlId back = actionId("fleet.move");
-        action(b, "fleet.move", () -> Loc.get("ui", key), SidePanes.spot(() -> SidePanes.find("FleetButtonPane"),
+        // While a destination is being chosen and the panel shows a valid one, the
+        // game's button is "Deploy Fleet" (FleetButtonPane): it sends to that star.
+        java.util.function.BooleanSupplier deploy = () -> {
+            StarSystem shown = Examine.displayedDestination();
+            return map.targeting() != null && shown != null && fl.canReach(shown) && fl.canSendTo(shown.id);
+        };
+        action(b, "fleet.move", () -> deploy.getAsBoolean() ? GameText.t("MAIN_FLEET_DEPLOY_FLEET")
+                : Loc.get("ui", key), SidePanes.spot(() -> SidePanes.find("FleetButtonPane"),
                 "deployBox", "undeployBox"),
-                () -> map.startTargeting(new Targeting(Targeting.Kind.FLEET, -1, back, false)));
+                () -> {
+                    if (deploy.getAsBoolean()) {
+                        map.commitFromPanel();
+                    } else {
+                        map.startTargeting(new Targeting(Targeting.Kind.FLEET, -1, back, false));
+                    }
+                });
     }
 
     /** The colony's order actions (EmpireShipPane's buttons and the map's rally gestures). */
@@ -362,13 +384,12 @@ final class Orders {
         Supplier<Component> buttons = () -> SidePanes.find("TransportButtonPane");
         b.beginStop("info");
         b.pushContext(GameText.t(abandon ? "MAIN_TRANSPORT_ABANDON_TITLE" : "MAIN_TRANSPORT_TITLE"));
-        line(b, "from", () -> Glance.systemName(from), SidePanes.spot(() -> SidePanes.nth("SystemGraphicPane", 0), "starCircle", "planetCircle"));
+        // The source's picture pane, which shows its population ("Pop 50/100").
+        // In screen order: the source's picture pane (it shows the population,
+        // "Pop 50/100", and no heading), the order pane (prompt, amount, travel
+        // time), then the destination's picture and the pane under it.
+        line(b, "from", () -> Glance.panelLine(from, true, false), SidePanes.spot(() -> SidePanes.nth("SystemGraphicPane", 0), "starCircle", "planetCircle"));
         line(b, "prompt", () -> transportPrompt(spr), SidePanes.whole(detail));
-        line(b, "dest", () -> {
-            StarSystem dest = spr.starSystem();
-            return dest == null ? GameText.t("MAIN_TRANSPORT_NO_SELECTION")
-                    : Loc.get("ui", "order.destination", "system", Glance.system(dest));
-        }, SidePanes.whole(() -> SidePanes.find("ToSystemDetailPane")).with(SidePanes.paneArea(() -> SidePanes.nth("SystemGraphicPane", 1))));
         final StarSystem dest = spr.starSystem();
         if (pl.canSendTransportsTo(dest) && dest != from) {
             if (abandon) {
@@ -380,6 +401,16 @@ final class Orders {
             line(b, "eta", () -> spr.starSystem() == null ? "" : GameText.t("MAIN_TRANSPORT_ETA",
                     pl.sv.knownName(spr.starSystem().id),
                     String.valueOf((int) Math.ceil(from.transportTimeTo(spr.starSystem())))), null);
+        }
+        line(b, "dest", () -> {
+            StarSystem d = spr.starSystem();
+            return d == null ? GameText.t("MAIN_TRANSPORT_NO_SELECTION")
+                    : Loc.get("ui", "order.destination", "system", Glance.panelLine(d, false));
+        }, SidePanes.whole(() -> SidePanes.find("ToSystemDetailPane")).with(SidePanes.paneArea(() -> SidePanes.nth("SystemGraphicPane", 1))));
+        // The destination pane under it (ToSystemDetailPane): its error, or the colony's figures.
+        if (!destDetail(dest).isEmpty()) {
+            line(b, "dest.detail", () -> destDetail(spr.starSystem()),
+                    SidePanes.whole(() -> SidePanes.find("ToSystemDetailPane")));
         }
         b.popContext();
         b.beginStop("actions");
@@ -420,6 +451,44 @@ final class Orders {
         return Reflect.get(main.displayPanel(), "transportDeployPane");
     }
 
+    // TransportDeploymentPanel's ToSystemDetailPane below the destination's name:
+    // the error in red, or the colony's population, factories, shield and bases.
+    private static String destDetail(StarSystem sys) {
+        Empire pl = GameMap.player();
+        boolean abandon = TransportDeploymentPanel.enableAbandon;
+        String abandonError = GameText.t("MAIN_TRANSPORT_ABANDON_ERROR", pl.raceName());
+        if (sys == null || (!pl.sv.isColonized(sys.id) && !pl.sv.isAbandoned(sys.id))) {
+            return abandon ? abandonError : GameText.t("MAIN_TRANSPORT_ERROR");
+        }
+        int id = sys.id;
+        String error = null;
+        if (!pl.sv.inShipRange(id)) {
+            error = GameText.t("MAIN_TRANSPORT_OUT_OF_RANGE");
+        } else if (!pl.sv.isScouted(id)) {
+            error = GameText.t("MAIN_TRANSPORT_UNSCOUTED");
+        } else if (!pl.canColonize(sys.planet().type())) {
+            error = GameText.t("MAIN_TRANSPORT_HOSTILE");
+        }
+        if (error != null) {
+            return abandon ? abandonError : error;
+        }
+        if (pl.sv.empire(id) == null) {
+            return "";
+        }
+        boolean spied = pl.sv.isSpied(id);
+        String unknown = GameText.t("RACES_UNKNOWN_DATA");
+        List<String> parts = new ArrayList<String>();
+        parts.add(Loc.get("ui", "panel.value", "label", GameText.t("MAIN_COLONY_POPULATION"),
+                "value", spied ? String.valueOf(pl.sv.population(id)) : unknown));
+        parts.add(Loc.get("ui", "panel.value", "label", GameText.t("MAIN_COLONY_FACTORIES"),
+                "value", spied ? String.valueOf(pl.sv.factories(id)) : unknown));
+        parts.add(Loc.get("ui", "panel.value", "label", GameText.t("MAIN_COLONY_SHIELD"),
+                "value", spied ? String.valueOf(pl.sv.shieldLevel(id)) : unknown));
+        parts.add(Loc.get("ui", "panel.value", "label", GameText.t("MAIN_COLONY_BASES"),
+                "value", spied ? String.valueOf(pl.sv.bases(id)) : unknown));
+        return String.join(", ", parts);
+    }
+
     // The card's prompt, as its paint composes it.
     private static String transportPrompt(SystemTransportSprite spr) {
         Empire pl = GameMap.player();
@@ -446,8 +515,10 @@ final class Orders {
         NodeVtable vt = new NodeVtable();
         vt.controlType = ControlTypes.SLIDER;
         Supplier<String> text = () -> {
-            String v = Loc.get("ui", "panel.value_of", "label", GameText.t("MAIN_TRANSPORT_POP_LABEL"),
-                    "value", spr.amt(), "max", pl.sv.maxTransportsToSend(from.id));
+            // The slider's label and the amount drawn beside it (no maximum is drawn;
+            // the prompt above says "up to half").
+            String v = Loc.get("ui", "panel.value", "label", GameText.t("MAIN_TRANSPORT_POP_LABEL"),
+                    "value", spr.amt());
             return from.transportAutoEco() ? Loc.get("ui", "panel.slider_value", "pct", v, "result",
                     Loc.get("ui", "order.auto_eco")) : v;
         };
@@ -523,13 +594,11 @@ final class Orders {
         final Object panel = Reflect.get(main.displayPanel(), "shipRelocationPane");
         b.beginStop("info");
         b.pushContext(GameText.t("MAIN_RALLY_TITLE"));
-        line(b, "from", () -> Glance.systemName(from), SidePanes.spot(() -> SidePanes.nth("SystemGraphicPane", 0), "starCircle", "planetCircle"));
+        // In screen order: the source's picture pane, the order pane (prompt, two
+        // check boxes), then the destination shown (being chosen or chosen) and
+        // the pane under it (RallyPointPanel).
+        line(b, "from", () -> Glance.panelLine(from, false, false), SidePanes.spot(() -> SidePanes.nth("SystemGraphicPane", 0), "starCircle", "planetCircle"));
         line(b, "prompt", () -> GameText.t("MAIN_RALLY_PROMPT"), null);
-        line(b, "current", () -> {
-            StarSystem r = pl.sv.rallySystem(from.id);
-            return r == null ? GameText.t("MAIN_RALLY_NO_SELECTION")
-                    : Loc.get("ui", "order.rally_current", "system", Glance.systemName(r));
-        }, SidePanes.whole(() -> SidePanes.find("ToSystemDetailPane")).with(SidePanes.paneArea(() -> SidePanes.nth("SystemGraphicPane", 1))));
         NodeVtable fwd = GameControls.check(() -> GameText.t("MAIN_RALLY_FORWARD"), spr::forwardRallies);
         fwd.onActivate = () -> {
             spr.toggleForwardRallies();
@@ -545,15 +614,32 @@ final class Orders {
         };
         chain.hotspot = SidePanes.spot(detail, "chainRallyBox");
         b.addItem(ControlId.structural(CompositeKey.of("order", "chain")), chain);
+        line(b, "dest", () -> {
+            StarSystem d = spr.starSystem();
+            return d == null ? GameText.t("MAIN_RALLY_NO_SELECTION")
+                    : Loc.get("ui", "order.destination", "system", Glance.panelLine(d, false, false));
+        }, SidePanes.whole(() -> SidePanes.find("ToSystemDetailPane")).with(SidePanes.paneArea(() -> SidePanes.nth("SystemGraphicPane", 1))));
+        if (!rallyDetail(spr).isEmpty()) {
+            line(b, "dest.detail", () -> rallyDetail(spr), SidePanes.whole(() -> SidePanes.find("ToSystemDetailPane")));
+        }
         b.popContext();
         b.beginStop("actions");
         b.pushContext(Loc.get("ui", "panel.actions"));
         if (!GameSession.performingTurn()) {
             final ControlId back = actionId("order.destination");
-            action(b, "order.destination", () -> Loc.get("ui", "order.choose_destination"),
-                    SidePanes.spot(buttons, "startBox"),
-                    () -> map.startTargeting(new Targeting(Targeting.Kind.RALLY, from.id, back, false)));
-            if (pl.sv.hasRallyPoint(from.id)) {
+            StarSystem shown = spr.starSystem();
+            boolean cancelling = shown != null && (shown == from || shown == pl.sv.rallySystem(from.id));
+            boolean starting = shown != null && !cancelling;
+            if (map.targeting() != null && (cancelling || starting)) {
+                // RallyPointButtonPane's own button for the star shown: Stop Rally or Start Rally.
+                action(b, "order.destination", () -> GameText.t(cancelling ? "MAIN_RALLY_STOP" : "MAIN_RALLY_START"),
+                        SidePanes.spot(buttons, cancelling ? "stopBox" : "startBox"), map::commitFromPanel);
+            } else {
+                action(b, "order.destination", () -> Loc.get("ui", "order.choose_destination"),
+                        SidePanes.spot(buttons, "startBox"),
+                        () -> map.startTargeting(new Targeting(Targeting.Kind.RALLY, from.id, back, false)));
+            }
+            if (pl.sv.hasRallyPoint(from.id) && !cancelling) {
                 action(b, "order.stop", () -> GameText.t("MAIN_RALLY_STOP"), SidePanes.spot(buttons, "stopBox"), () -> {
                     pl.sv.stopRally(from.id);
                     cancelOrder();
@@ -568,6 +654,32 @@ final class Orders {
                     });
         }
         b.popContext();
+    }
+
+    // RallyPointPanel's ToSystemDetailPane under the destination: its heading, then its
+    // error, "will clear", or the travel time (only while the colony builds ships).
+    private static String rallyDetail(ShipRelocationSprite spr) {
+        Empire pl = GameMap.player();
+        StarSystem dest = spr.starSystem();
+        StarSystem sys = spr.homeSystemView();
+        if (dest == null || sys == null) {
+            return "";
+        }
+        String heading = pl.sv.descriptiveName(dest.id);
+        String line;
+        if (!pl.canRallyFleetsTo(dest.id)) {
+            line = GameText.t("MAIN_RALLY_ERROR");
+        } else if (sys == dest) {
+            line = GameText.t("MAIN_RALLY_WILL_CANCEL");
+        } else if (sys.colony() == null || !sys.colony().isBuildingShip()) {
+            line = "";
+        } else {
+            int turns = (int) Math.ceil(sys.rallyTimeTo(dest));
+            String destName = pl.sv.knownName(dest.id);
+            line = turns == 0 ? GameText.t("MAIN_RALLY_INSTANT_TIME", destName)
+                    : GameText.t("MAIN_RALLY_TRAVEL_TIME", destName, String.valueOf(turns));
+        }
+        return line.isEmpty() ? heading : heading + ". " + line;
     }
 
     // ---- transports in flight (TransportPanel) ----
@@ -596,12 +708,24 @@ final class Orders {
             });
             b.addItem(actionId("surrender"), vt);
         }
-        if (tr.destination() != null && pl.knowETA(tr)) {
-            action(b, "show_dest", () -> GameText.t("MAIN_TRANSPORTS_SHOW_DEST",
-                    pl.sv.knownName(tr.destSysId()), String.valueOf(tr.travelTurnsRemainingAdjusted())),
-                    SidePanes.spot(() -> SidePanes.find("TransportButtonPane"), "destBox"),
-                    () -> GameMap.mainUI().clickedSprite(tr.destination())); // the cursor follows the selection
+        transportButton(b, tr);
+    }
+
+    /**
+     * TransportPanel's one button: "ETA to Alnitak: 2 years" where the player knows
+     * the destination, else "Cancel"; either selects the destination (the game's click).
+     */
+    static void transportButton(GraphBuilder b, final Transport tr) {
+        Empire pl = GameMap.player();
+        if (tr.destination() == null) {
+            return;
         }
+        boolean know = pl.knowETA(tr);
+        action(b, "show_dest", () -> know ? GameText.t("MAIN_TRANSPORTS_SHOW_DEST",
+                pl.sv.knownName(tr.destSysId()), String.valueOf(tr.travelTurnsRemainingAdjusted()))
+                : GameText.t("MAIN_TRANSPORT_CANCEL"),
+                SidePanes.spot(() -> SidePanes.find("TransportButtonPane"), "destBox"),
+                () -> GameMap.mainUI().clickedSprite(tr.destination())); // the cursor follows the selection
     }
 
     static BooleanSupplier always() {

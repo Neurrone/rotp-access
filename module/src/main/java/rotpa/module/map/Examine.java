@@ -32,6 +32,7 @@ import rotpa.core.graph.NodeVtable;
 import rotpa.core.loc.Loc;
 import rotpa.module.Speech;
 import rotpa.module.game.GameText;
+import rotpa.module.game.Reflect;
 
 /**
  * The selection examined (Tab on the map): its side panel as a graph, one
@@ -137,17 +138,21 @@ final class Examine {
         final Empire pl = GameMap.player();
         final int id = sys.id;
         boolean own = pl.sv.empId(id) == pl.id && sys.colony() != null && sys.colony().empire() == pl;
+        // War view: a colonized system's card is the game's WarViewPanel (SpriteDisplayPanel.selectBestPanel).
+        boolean war = GalaxyMapPanel.isWarView() && pl.sv.isScouted(id) && pl.sv.isColonized(id);
         b.beginStop("info");
         b.pushContext(CompositeKey.of("system", id), () -> Glance.systemName(sys));
-        text(b, id("sys", "line"), () -> Glance.system(sys)).hotspot = SidePanes.spot(
+        text(b, id("sys", "line"), () -> Glance.panelLine(sys, false, !war)).hotspot = SidePanes.spot(
                 () -> SidePanes.find("SystemGraphicPane"), "starCircle", "planetCircle");
-        if (own) {
+        if (war) {
+            warView(b, sys);
+        } else if (own) {
             colonyInfo(b, sys);
         } else {
             otherSystemInfo(b, sys);
         }
         b.popContext();
-        if (own) {
+        if (own && !war) {
             spending(b, sys);
             shipyard(b, sys);
         }
@@ -162,11 +167,89 @@ final class Examine {
         b.popContext();
     }
 
+    // ---- war view (WarViewPanel) ----
+
+    // The incoming-fleets pane (its title and one row per arrival year and side, as
+    // IncomingFleetsPane.buildLists and paintComponent make them: the player's in
+    // green, others' in red), then its Exit War View button.
+    private static void warView(GraphBuilder b, final StarSystem sys) {
+        // The pane (its title; the rows below; its clicks only scroll, and the game resets the scroll as it paints).
+        text(b, id("war", "title"), () -> GameText.t("WAR_VIEW_TITLE")).hotspot =
+                SidePanes.whole(() -> SidePanes.find("IncomingFleetsPane"));
+        List<String> rows = warRows(sys);
+        for (int i = 0; i < rows.size(); i++) {
+            final int k = i;
+            text(b, id("war", "row", i), () -> {
+                List<String> now = warRows(sys);
+                return k < now.size() ? now.get(k) : "";
+            }).hotspot = SidePanes.whole(() -> SidePanes.find("IncomingFleetsPane"));
+        }
+        NodeVtable exit = rotpa.module.game.GameControls.button(() -> GameText.t("WAR_VIEW_EXIT"), null, null);
+        exit.onActivate = () -> {
+            SidePanes.click(() -> SidePanes.find("ExitWarViewButton"), "exitBox", 1, 0);
+            Speech.say(Loc.get("ui", "action.war_view.now_off"));
+        };
+        exit.hotspot = SidePanes.spot(() -> SidePanes.find("ExitWarViewButton"), "exitBox");
+        b.addItem(id("war", "exit"), exit);
+    }
+
+    static List<String> warRows(StarSystem sys) {
+        Empire pl = GameMap.player();
+        java.util.TreeMap<Integer, Map<Boolean, Map<String, Integer>>> years =
+                new java.util.TreeMap<Integer, Map<Boolean, Map<String, Integer>>>();
+        java.util.function.BiConsumer<Integer, rotp.model.galaxy.Ship> add = (turn, sh) -> {
+            boolean mine = sh.empire() == pl;
+            Map<String, Integer> m = years.computeIfAbsent(turn, t -> new java.util.HashMap<Boolean, Map<String, Integer>>())
+                    .computeIfAbsent(mine, t -> new java.util.HashMap<String, Integer>() /* the pane's own HashMap order */);
+            if (sh instanceof Transport) {
+                m.merge(GameText.t("WAR_VIEW_TRANSPORT"), ((Transport) sh).size(), Integer::sum);
+            } else {
+                ShipFleet fl = (ShipFleet) sh;
+                for (int d = 0; d < rotp.model.ships.ShipDesignLab.MAX_DESIGNS; d++) {
+                    if (fl.num(d) > 0 && !fl.design(d).allowsCloaking()) {
+                        m.merge(fl.design(d).name(), fl.num(d), Integer::sum);
+                    }
+                }
+            }
+        };
+        years.put(0, new java.util.HashMap<Boolean, Map<String, Integer>>());
+        for (ShipFleet fl : pl.visibleOrbitingFleet(sys)) {
+            add.accept(0, fl);
+        }
+        for (rotp.model.galaxy.Ship sh : pl.incomingKnownETAFleets(sys.id)) {
+            add.accept(sh.travelTurnsRemainingAdjusted(), sh);
+        }
+        for (StarSystem s : pl.allColonizedSystems()) {
+            if (s != null && s.transportAmt() > 0 && s.transportDestId == sys.id) {
+                int turn = (int) Math.ceil(s.colony().transport().travelTimeAdjusted(sys));
+                years.computeIfAbsent(turn, t -> new java.util.HashMap<Boolean, Map<String, Integer>>())
+                        .computeIfAbsent(true, t -> new java.util.HashMap<String, Integer>() /* the pane's own HashMap order */)
+                        .merge(GameText.t("WAR_VIEW_TRANSPORT"), s.transportAmt(), Integer::sum);
+            }
+        }
+        List<String> out = new ArrayList<String>();
+        for (Map.Entry<Integer, Map<Boolean, Map<String, Integer>>> y : years.entrySet()) {
+            for (boolean mine : new boolean[] {true, false}) {
+                Map<String, Integer> m = y.getValue().get(mine);
+                if (m == null || m.isEmpty()) {
+                    continue;
+                }
+                List<String> ships = new ArrayList<String>();
+                for (Map.Entry<String, Integer> e : m.entrySet()) {
+                    ships.add(e.getValue() + " " + e.getKey());
+                }
+                out.add(Loc.get("ui", mine ? "war.row.own" : "war.row.other", "years", y.getKey(),
+                        "ships", String.join(", ", ships)));
+            }
+        }
+        return out;
+    }
+
     /** The colony's side panel without its actions (a prompt that leaves the panel editable). */
     static void colonyPanel(GraphBuilder b, GalaxyMap map, final StarSystem sys) {
         b.beginStop("info");
         b.pushContext(CompositeKey.of("system", sys.id), () -> Glance.systemName(sys));
-        text(b, id("sys", "line"), () -> Glance.system(sys)).hotspot = SidePanes.spot(
+        text(b, id("sys", "line"), () -> Glance.panelLine(sys, false)).hotspot = SidePanes.spot(
                 () -> SidePanes.find("SystemGraphicPane"), "starCircle", "planetCircle");
         colonyInfo(b, sys);
         b.popContext();
@@ -195,6 +278,20 @@ final class Examine {
         if (!sv.isScouted(id) && sys.inNebula()) {
             text(b, id("sys", "nebula"), () -> GameText.t("MAIN_NEBULA_DESC"));
         }
+        // The grey description the panel draws at its foot: the planet's (an explored or
+        // spied-on planet: ExploredSystemPanel, AlienSystemPanel), else the star's
+        // (UnexploredSystemPanel, UnexploredAlienSystemPanel).
+        text(b, id("sys", "desc"), () -> {
+            String key;
+            if (sv.isColonized(id)) {
+                key = sv.isScouted(id) ? sv.planetType(id).description(pl) : sys.starType().description();
+            } else if (sv.isScouted(id)) {
+                key = sys.planet().type().description(pl);
+            } else {
+                key = sys.starType().description();
+            }
+            return rotpa.module.game.GameControls.clean(GameText.t(key));
+        });
         // SystemRangePane: the distance from the nearest colony and the range it is in.
         text(b, id("sys", "range"), () -> rangeLine(sys));
     }
@@ -202,10 +299,8 @@ final class Examine {
     static String rangeLine(StarSystem sys) {
         Empire pl = GameMap.player();
         int id = sys.id;
-        int owner = pl.sv.empId(id);
-        if (owner != Empire.NULL_ID && owner != pl.id && pl.alliedWith(owner)) {
-            return GameText.t("MAIN_ALLIED_COLONY");
-        }
+        // SystemRangePane: the label (an ally's colony, else the distance), then the range word, both drawn.
+        boolean allied = sys.empire() != null && pl.alliedWith(sys.empire().id);
         float dist = (float) Math.ceil(pl.sv.distance(id) * 10) / 10;
         String range;
         if (pl.sv.inShipRange(id)) {
@@ -215,11 +310,9 @@ final class Examine {
         } else {
             range = GameText.t("MAIN_OUT_OF_RANGE_DESC");
         }
-        return Loc.get("ui", "panel.range", "distance", GameText.t("MAIN_SYSTEM_RANGE", fmt(dist)), "range", range);
-    }
-
-    private static String fmt(float f) {
-        return f == Math.floor(f) ? String.valueOf((int) f) : String.valueOf(f);
+        String label = allied ? GameText.t("MAIN_ALLIED_COLONY")
+                : GameText.t("MAIN_SYSTEM_RANGE", new java.text.DecimalFormat("0.0").format(dist));
+        return Loc.get("ui", "panel.range", "distance", label, "range", range);
     }
 
     private static String value(String labelKey, String value) {
@@ -675,7 +768,12 @@ final class Examine {
                 // The green icon the panel draws on the default design (EmpireSystemPanel).
                 name = Loc.get("ui", "design.with_default", "name", name);
             }
-            return Loc.get("ui", "panel.design", "design", name);
+            String line = Loc.get("ui", "panel.design", "design", name);
+            // The count the pane draws over the ship image (EmpireShipPane.drawShipIcon):
+            // only when ships are expected; nothing is drawn for none.
+            int n = y.design().scrapped() ? 0 : y.upcomingShipCount();
+            return n > 0 ? Loc.get("ui", "panel.slider_value", "pct", line, "result",
+                    Loc.plural("ui", "empire.ships_expected", n)) : line;
         };
         design.announcements = Arrays.asList(new NodeAnnouncement(designText, true, AnnouncementKinds.LABEL));
         design.stateText = designText;
@@ -705,10 +803,6 @@ final class Examine {
         };
         design.hotspot = SidePanes.spot(() -> SidePanes.find("EmpireShipPane"), "shipDesignBox", "shipNameBox", "prevDesign", "nextDesign");
         b.addItem(id("ships", "design"), design);
-        text(b, id("ships", "result"), () -> {
-            Colony c = sys.colony();
-            return c == null ? "" : c.shipyard().upcomingResult()[0];
-        });
         NodeVtable limit = new NodeVtable();
         limit.controlType = ControlTypes.SLIDER;
         Supplier<String> limitText = () -> {
@@ -800,6 +894,17 @@ final class Examine {
                     null, null);
             races.onActivate = () -> SidePanes.click(() -> SidePanes.find("EmpireColonyFoundedPane"), "nameBox", 1, 0);
             races.hotspot = SidePanes.spot(() -> SidePanes.find("EmpireColonyFoundedPane"), "nameBox");
+            if (!GalaxyMapPanel.isWarView()) { // war view's card has no colony name to click
+                b.addItem(id("action", "empire_view"), races);
+            }
+        } else if (sv.isColonized(id) && !GalaxyMapPanel.isWarView()) {
+            // Another empire's colony: its name's click (DetailBasePane.nameBox) opens
+            // the Races screen's diplomacy tab on that empire.
+            NodeVtable races = rotpa.module.game.GameControls.button(() -> Loc.get("ui", "action.empire_view"),
+                    null, null);
+            races.onActivate = () -> SidePanes.click(() -> SidePanes.find("DetailBasePane", x -> true),
+                    "nameBox", 1, 0);
+            races.hotspot = SidePanes.spot(() -> SidePanes.find("DetailBasePane", x -> true), "nameBox");
             b.addItem(id("action", "empire_view"), races);
         }
         if (sv.isColonized(id)) {
@@ -822,81 +927,178 @@ final class Examine {
 
     private static void fleet(GraphBuilder b, GalaxyMap map, final ShipFleet fl) {
         final Empire pl = GameMap.player();
+        boolean own = fl.empId() == pl.id;
+        boolean counts = own && !turnRunning() && Orders.countsShown(fl);
         b.beginStop("info");
         b.pushContext(CompositeKey.of("fleet", fl), () -> Glance.fleetTitle(fl));
-        text(b, id("fleet", "line"), () -> Glance.fleet(fl));
-        // The fleet panel's pane title: deployment when it can be sent, display otherwise.
+        // FleetGraphicPane: the title and its status lines, read top-down as drawn.
+        text(b, id("fleet", "line"), () -> Glance.fleetPanelLine(fl));
+        if (hiddenFleets() > 0) {
+            // The red line the graphic pane adds while other fleets overlap this one.
+            text(b, id("fleet", "swarm"), () -> GameText.t("MAIN_FLEET_SWARM"));
+        }
+        // FleetDetailPane: its title (deployment when it can be sent, display otherwise).
         text(b, id("fleet", "pane"), () -> GameText.t(fl.canBeSentBy(pl) ? "MAIN_FLEET_DEPLOYMENT"
                 : "MAIN_FLEET_DISPLAY"));
-        if (fl.isOrbiting() || (fl.isDeployed() && fl.empId() == pl.id)) {
-            text(b, id("fleet", "where"), () -> fleetWhere(fl));
+        // The pane's destination line, as it draws it (none for a fleet in orbit without a destination).
+        if (!fleetDetail(fl)[0].isEmpty()) {
+            text(b, id("fleet", "eta"), () -> fleetDetail(fl)[0]);
         }
-        Map<ShipDesign, Integer> designs = fl.empId() == pl.id ? null : fl.visibleShipDesigns(pl.id);
-        if (fl.empId() == pl.id) {
-            for (int i = 0; i < rotp.model.ships.ShipDesignLab.MAX_DESIGNS; i++) {
-                final int d = i;
-                if (fl.num(d) <= 0) {
-                    continue;
+        // The ships, each design's count as drawn; for an own fleet whose counts
+        // can be changed they are the ship-count controls instead.
+        if (!counts) {
+            Map<ShipDesign, Integer> designs = own ? null : fl.visibleShipDesigns(pl.id);
+            if (own) {
+                for (int i = 0; i < rotp.model.ships.ShipDesignLab.MAX_DESIGNS; i++) {
+                    final int d = i;
+                    if (fl.num(d) <= 0) {
+                        continue;
+                    }
+                    text(b, id("fleet", "design", d), () -> Loc.get("ui", "panel.design_count", "count", fl.num(d),
+                            "design", fl.design(d).name()));
                 }
-                text(b, id("fleet", "design", d), () -> Loc.get("ui", "panel.design_count", "count", fl.num(d),
-                        "design", fl.design(d).name()));
-            }
-        } else if (designs != null) {
-            int k = 0;
-            for (Map.Entry<ShipDesign, Integer> en : designs.entrySet()) {
-                final String name = en.getKey().name();
-                final int count = en.getValue();
-                text(b, id("fleet", "design", k++), () -> Loc.get("ui", "panel.design_count", "count", count,
-                        "design", name));
+            } else if (designs != null) {
+                int k = 0;
+                for (Map.Entry<ShipDesign, Integer> en : designs.entrySet()) {
+                    final String name = en.getKey().name();
+                    final int count = en.getValue();
+                    text(b, id("fleet", "design", k++), () -> Loc.get("ui", "panel.design_count", "count", count,
+                            "design", name));
+                }
             }
         }
-        text(b, id("fleet", "eta"), () -> fleetEta(fl));
+        // The nebula warning the pane draws in red under the ships.
+        if (!fleetDetail(fl)[1].isEmpty()) {
+            text(b, id("fleet", "nebula"), () -> fleetDetail(fl)[1]);
+        }
+        if (!own || turnRunning()) {
+            fleetButtons(b, fl);
+        }
         b.popContext();
-        if (fl.empId() == pl.id && !turnRunning()) {
+        if (own && !turnRunning()) {
             Orders.fleetCounts(b, fl);
             b.beginStop("actions");
             b.pushContext(Loc.get("ui", "panel.actions"));
             Orders.fleetMove(b, map, fl);
             fleetActions(b, fl);
+            fleetButtons(b, fl);
             b.popContext();
         }
     }
 
-    private static String fleetWhere(ShipFleet fl) {
-        Empire pl = GameMap.player();
-        if (fl.isOrbiting() && fl.system() != null) {
-            return GameText.t("MAIN_FLEET_LOCATION", pl.sv.knownName(fl.system().id));
-        }
-        if (fl.isDeployed() && fl.empId() == pl.id && fl.system() != null) {
-            return GameText.t("MAIN_FLEET_ORIGIN", pl.sv.knownName(fl.system().id));
-        }
-        return "";
-    }
 
     // The fleet panel's ETA line (FleetPanel.drawInfo).
-    private static String fleetEta(ShipFleet fl) {
+    // The fleet panel's own state: the destination it shows (being chosen or chosen).
+    static StarSystem displayedDestination() {
+        MainUI main = GameMap.mainUI();
+        FleetPanel panel = main == null ? null : main.displayPanel().fleetPane();
+        return panel == null ? null : Reflect.call(panel, "displayedDestination");
+    }
+
+    // FleetPanel.countHiddenFleets: other fleets drawn under this one ("L" loops through them).
+    private static int hiddenFleets() {
+        MainUI main = GameMap.mainUI();
+        FleetPanel panel = main == null ? null : main.displayPanel().fleetPane();
+        Integer n = panel == null ? null : Reflect.call(panel, "countHiddenFleets");
+        return n == null ? 0 : n;
+    }
+
+    /**
+     * FleetDetailPane.drawInfo's text lines for the fleet: [0] the destination
+     * line, [1] the nebula line (drawn under the ships), [2] "y" when its
+     * rally and retreat check boxes are drawn; empty strings where it draws none.
+     */
+    static String[] fleetDetail(ShipFleet fl) {
         Empire pl = GameMap.player();
-        if (fl.isOrbiting()) {
-            return fl.empId() == pl.id ? GameText.t("MAIN_FLEET_CHOOSE_DEST") : "";
+        StarSystem dest = displayedDestination();
+        String text = "";
+        String nebula = "";
+        boolean checks = false;
+        if (fl.canBeSentBy(pl)) {
+            if (!fl.canSendTo(dest == null ? StarSystem.NULL_ID : dest.id)) {
+                if (dest == null) {
+                    StarSystem curr = fl.destination();
+                    if (curr != null) {
+                        checks = fl.empire().isPlayer();
+                        text = eta(pl.sv.knownName(curr.id), fl.travelTurnsAdjusted(curr));
+                    }
+                } else {
+                    String name = pl.sv.knownName(dest.id);
+                    text = name.isEmpty() ? GameText.t("MAIN_FLEET_INVALID_DESTINATION2")
+                            : GameText.t("MAIN_FLEET_INVALID_DESTINATION", name);
+                }
+            } else if (fl.isDeployed() || fl.inTransit()) {
+                checks = fl.empire().isPlayer();
+                StarSystem d = dest == null ? fl.destination() : dest;
+                int turns = fl.travelTurnsAdjusted(d);
+                text = eta(pl.sv.knownName(d.id), turns);
+                if (turns > 1 && fl.passesThroughNebula(d)) {
+                    nebula = GameText.t("MAIN_FLEET_THROUGH_NEBULA", fl.speedInNebulaeStr());
+                }
+            } else {
+                int turns;
+                if (fl.canReach(dest)) {
+                    turns = fl.travelTurnsAdjusted(dest);
+                    text = eta(pl.sv.knownName(dest.id), turns);
+                } else {
+                    turns = pl.rangeTo(dest);
+                    text = GameText.t("MAIN_FLEET_OUT_OF_RANGE_DESC", String.valueOf(turns));
+                }
+                if (turns > 1 && fl.passesThroughNebula(dest)) {
+                    nebula = GameText.t("MAIN_FLEET_THROUGH_NEBULA", fl.speedInNebulaeStr());
+                }
+            }
+        } else if (fl.inTransit() || fl.isDeployed()) {
+            checks = fl.empire().isPlayer();
+            if (pl.knowETA(fl)) {
+                if (fl.hasDestination()) {
+                    text = eta(pl.sv.knownName(fl.destSysId()), fl.travelTurnsRemainingAdjusted());
+                }
+            } else {
+                text = GameText.t("MAIN_FLEET_ETA_UNKNOWN");
+            }
         }
-        if (!pl.knowETA(fl)) {
-            return GameText.t("MAIN_FLEET_ETA_UNKNOWN");
+        return new String[] {text, nebula, checks ? "y" : ""};
+    }
+
+    private static String eta(String destName, int turns) {
+        return destName.isEmpty() ? GameText.t("MAIN_FLEET_ETA_UNNAMED", String.valueOf(turns))
+                : GameText.t("MAIN_FLEET_ETA_NAMED", destName, String.valueOf(turns));
+    }
+
+    // FleetButtonPane's grey button: Cancel (deselects the fleet), or in its
+    // place "Out of Range" / "Invalid Retreat" while such a destination is shown.
+    // Deploy and Undeploy are the fleet's actions (Move, Undeploy).
+    private static void fleetButtons(GraphBuilder b, final ShipFleet fl) {
+        // Only while the pane draws it (it draws nothing when the game has no adjusted
+        // fleet for the selection, as for some fleets of other empires in flight).
+        // (FleetButtonPane.paintButtonPane returns before drawing when FleetPanel.adjustedFleet
+        // is null; its boxes keep their last bounds then, so they cannot tell.)
+        MainUI main = GameMap.mainUI();
+        FleetPanel panel = main == null ? null : main.displayPanel().fleetPane();
+        if (panel == null || Reflect.call(panel, "adjustedFleet") == null) {
+            return;
         }
-        if (!fl.hasDestination()) {
-            return "";
+        StarSystem dest = displayedDestination();
+        String key = "MAIN_FLEET_CANCEL";
+        if (fl.empire().isPlayer() && dest != null) {
+            if (!fl.canReach(dest)) {
+                key = "MAIN_FLEET_OUT_OF_RANGE";
+            } else if (!fl.canSendTo(dest.id) && fl.retreating()) {
+                key = "MAIN_FLEET_INVALID_RETREAT";
+            }
         }
-        int turns = fl.isDeployed() && fl.destination() != null ? fl.travelTurnsAdjusted(fl.destination())
-                : fl.travelTurnsRemainingAdjusted();
-        String dest = pl.sv.knownName(fl.destSysId());
-        return dest.isEmpty() ? GameText.t("MAIN_FLEET_ETA_UNNAMED", String.valueOf(turns))
-                : GameText.t("MAIN_FLEET_ETA_NAMED", dest, String.valueOf(turns));
+        final String label = key;
+        NodeVtable vt = rotpa.module.game.GameControls.button(() -> GameText.t(label), null, null);
+        vt.onActivate = () -> SidePanes.click(() -> SidePanes.find("FleetButtonPane"), "cancelBox", 1, 0);
+        vt.hotspot = SidePanes.spot(() -> SidePanes.find("FleetButtonPane"), "cancelBox");
+        b.addItem(id("action", "fleet.cancel"), vt);
     }
 
     private static void fleetActions(GraphBuilder b, final ShipFleet fl) {
-        if (fl.inTransit() || fl.isDeployed()) {
+        // The detail pane's two check boxes, drawn together (FleetDetailPane.drawInfo).
+        if (!fleetDetail(fl)[2].isEmpty()) {
             toggle(b, "rally", () -> GameText.t("MAIN_FLEET_SET_RALLY"), fl::isRallied, fl::toggleRally);
-        }
-        if (fl.inTransit() && !fl.retreating()) {
             toggle(b, "retreat", () -> GameText.t("MAIN_FLEET_AUTO_RETREAT"), fl::retreatOnArrival,
                     fl::toggleRetreatOnArrival);
         }
@@ -939,7 +1141,29 @@ final class Examine {
         Empire pl = GameMap.player();
         b.beginStop("info");
         b.pushContext(CompositeKey.of("transport", tr), () -> Glance.transportTitle(tr));
-        text(b, id("tr", "line"), () -> Glance.transport(tr));
+        // TransportPanel's picture pane (title; In transit, from, to as drawn) and
+        // detail pane (the count; the troops' equipment when bound for another's colony).
+        text(b, id("tr", "line"), () -> {
+            List<String> parts = new ArrayList<String>();
+            parts.add(Glance.transportTitle(tr));
+            parts.add(GameText.t("MAIN_FLEET_IN_TRANSIT"));
+            if (pl.knowETA(tr) && tr.destination() != null) {
+                parts.add(GameText.t("MAIN_FLEET_ORIGIN", pl.sv.knownName(tr.from().id)));
+                parts.add(Glance.destination(tr.destSysId()));
+            }
+            return String.join(", ", parts);
+        });
+        text(b, id("tr", "count"), () -> GameText.t("MAIN_TRANSPORTS_COUNT", String.valueOf(tr.launchSize())));
+        Colony destCol = tr.destination() == null ? null : tr.destination().colony();
+        if (tr.empId() == pl.id && destCol != null && !destCol.empire().isPlayer()) {
+            text(b, id("tr", "equipment"), () -> String.join(", ",
+                    GameText.t("INVASION_TROOP_ARMOR_DESC", tr.armorDesc(), tr.battleSuitDesc()).trim(),
+                    tr.shieldDesc(), tr.weaponDesc()));
+        }
+        if (tr.empId() != pl.id) {
+            // The button pane: Cancel for a transport whose destination is not known.
+            Orders.transportButton(b, tr);
+        }
         b.popContext();
         if (tr.empId() == pl.id) {
             b.beginStop("actions");

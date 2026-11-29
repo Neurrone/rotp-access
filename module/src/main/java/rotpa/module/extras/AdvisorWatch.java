@@ -47,7 +47,23 @@ final class AdvisorWatch {
             return;
         }
         AdviceBox box = target.getBox();
+        // AdvisorPanel.drawAdvice: the box's top-left advice (where it has one), then its help.
+        AdviceBox exit = AdvisorPanel.getButtonBox();
+        if (target == IAdvisor.EXIT_BOX || box == exit) {
+            say(IAdvisor.ADVISOR.helpText(null, null));
+            sayKey(exit == null ? null : exit.getTopLefteHelpKey());
+            return;
+        }
+        if (box != null) {
+            sayKey(box.getTopLefteHelpKey());
+        }
         say(IAdvisor.ADVISOR.helpText(target, box));
+    }
+
+    private static void sayKey(String key) {
+        if (key != null && !key.isEmpty()) {
+            say(IAdvisor.ADVISOR.text(key));
+        }
     }
 
     private static void say(String html) {

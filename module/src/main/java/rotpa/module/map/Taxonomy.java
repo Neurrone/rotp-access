@@ -113,7 +113,16 @@ final class Taxonomy {
     static List<Empire> otherEmpires(Empire pl) {
         List<Empire> out = new ArrayList<Empire>();
         for (Empire e : GameMap.galaxy().empires()) {
-            if (e != null && e != pl && !e.isMonster() && pl.hasContacted(e.id)) {
+            if (e == null || e == pl || e.isMonster()) {
+                continue;
+            }
+            // Contacted, or a colony of theirs scouted (the map labels it, "Human Homeworld",
+            // before any contact): their systems are listed either way.
+            boolean known = pl.hasContacted(e.id);
+            for (int i = 0; !known && i < GameMap.galaxy().numStarSystems(); i++) {
+                known = pl.sv.empId(i) == e.id;
+            }
+            if (known) {
                 out.add(e);
             }
         }

@@ -33,6 +33,11 @@ final class Glance {
 
     /** The cell glance: its things, own first, then the nebula; an empty cell is its coordinates. */
     static String cell(MapIndex index, int east, int north, int size) {
+        return cell(index, east, north, size, null);
+    }
+
+    /** The cell glance with more parts (targeting's travel turns, a range word) before its coordinates. */
+    static String cell(MapIndex index, int east, int north, int size, List<String> extra) {
         List<Thing> things = sorted(index.in(east, north, size));
         MapFrame f = index.frame();
         float[] box = GameMap.box(f, east, north, size);
@@ -47,6 +52,9 @@ final class Glance {
         }
         if (nebula) {
             parts.add(Loc.get("ui", "map.glance.nebula"));
+        }
+        if (extra != null) {
+            parts.addAll(extra);
         }
         // The cell's coordinates always come last (owner ruling 2026-11-29),
         // alone on an empty cell.
@@ -148,6 +156,9 @@ final class Glance {
     /** A thing in full, as the glance says it. */
     static String line(Thing t) {
         String extra = MapHosts.extra(t.ref());
+        if (extra == null && t.kind() == Thing.Kind.SYSTEM && MapHosts.shown() == null) {
+            extra = starLabels((StarSystem) t.ref());
+        }
         String base = baseLine(t);
         return extra == null || extra.isEmpty() ? base : base + ". " + extra;
     }
@@ -165,6 +176,42 @@ final class Glance {
             default:
                 return nebulaName();
         }
+    }
+
+    /**
+     * What the main map writes under a colonized star in its "Data" star display
+     * (StarSystem.drawName): the factories and bases of its "P: F: B:" box (the
+     * population is already in the line), or the game's "No Data"; then the
+     * player's shipyard project. Null where the map writes only the name.
+     */
+    static String starLabels(StarSystem sys) {
+        rotp.ui.main.MainUI main = GameMap.mainUI();
+        Empire pl = GameMap.player();
+        int id = sys.id;
+        if (main == null || !pl.sv.isColonized(id) || main.showSystemName(sys) || !main.showSystemData(sys)) {
+            return null;
+        }
+        List<String> parts = new ArrayList<String>();
+        int pop = pl.sv.isSpied(id) ? pl.sv.population(id) : 0;
+        if (pop == 0) {
+            parts.add(GameText.t("MAIN_SYSTEM_DETAIL_NO_DATA"));
+        } else {
+            parts.add(Loc.get("ui", "map.glance.population", "label", GameText.t("MAIN_COLONY_FACTORIES"),
+                    "value", pl.sv.factories(id)));
+            if (pl.sv.bases(id) > 0) {
+                parts.add(Loc.get("ui", "map.glance.population", "label", GameText.t("MAIN_COLONY_BASES"),
+                        "value", pl.sv.bases(id)));
+            }
+        }
+        Colony c = sys.colony();
+        if (c != null && c.empire() == pl && !main.map().showGridCircular()) {
+            String project = c.shipyardProject();
+            if (project != null && !project.isEmpty()) {
+                parts.add(Loc.get("ui", "map.glance.labelled",
+                        "label", GameText.t("MAIN_COLONY_SHIPYARD_CONSTRUCTION"), "value", project));
+            }
+        }
+        return String.join(", ", parts);
     }
 
     /** A thing's short name, for lists (scanner, sweep, picker). */
@@ -248,6 +295,141 @@ final class Glance {
             parts.add(Loc.get("ui", "map.stargate"));
         }
         return String.join(", ", parts);
+    }
+
+    /**
+     * The side panel's picture pane (SystemGraphicPane, SystemPanel.drawPlanetInfo)
+     * for an explored system, top-down as drawn, after the name and the heading of
+     * the pane below it: treaty status, planet type, environment, resources and
+     * artifacts, the event, the size (or "Pop 50/100" where the pane shows the
+     * population), the incoming and outgoing transports, other empires' factories.
+     * An unexplored system's pane is the cell's line.
+     */
+    static String panelLine(StarSystem sys, boolean showPopulation) {
+        return panelLine(sys, showPopulation, true);
+    }
+
+    /** As above; heading: with the heading of the pane under the picture ("Mrrshan World"), where one is drawn. */
+    static String panelLine(StarSystem sys, boolean showPopulation, boolean heading) {
+        Empire pl = GameMap.player();
+        int id = sys.id;
+        if (!pl.sv.isScouted(id)) {
+            return system(sys);
+        }
+        List<String> parts = new ArrayList<String>();
+        String name = pl.sv.knownName(id);
+        parts.add(name != null && !name.isEmpty() ? name : Loc.get("ui", "map.star.unnamed", "colour", colour(sys)));
+        if (heading) {
+            parts.add(pl.sv.descriptiveName(id));
+        }
+        int empId = pl.sv.empId(id);
+        if (pl.sv.isColonized(id) && empId != pl.id) {
+            if (pl.alliedWith(empId)) {
+                parts.add(GameText.t("MAIN_FLEET_ALLY"));
+            } else if (pl.atWarWith(empId)) {
+                parts.add(GameText.t("MAIN_FLEET_ENEMY"));
+            }
+        }
+        PlanetType pt = sys.planet().type();
+        if (!pt.isAsteroids()) {
+            String type = GameText.t(pt.key());
+            if (!pl.sv.isColonized(id) && pl.canColonize(pt)) {
+                type = Loc.get("ui", "map.planet.colonizable", "type", type);
+            }
+            parts.add(type);
+        }
+        if (pl.isEnvironmentHostile(sys)) {
+            parts.add(GameText.t("PLANET_HOSTILE"));
+        } else if (pl.isEnvironmentFertile(sys)) {
+            parts.add(GameText.t("PLANET_FERTILE"));
+        } else if (pl.isEnvironmentGaia(sys)) {
+            parts.add(GameText.t("PLANET_GAIA"));
+        }
+        String res = resources(sys);
+        if (!res.isEmpty()) {
+            parts.add(res);
+        }
+        if (sys.hasEvent()) {
+            parts.add(GameText.t(sys.eventKey()));
+        }
+        rotp.model.planet.Planet planet = sys.planet();
+        if (showPopulation) {
+            if (planet.maxSize() > 0) {
+                int size = pl.sv.currentSize(id);
+                int pop = pl.sv.population(id);
+                if (pl.sv.isColonized(id) && pl.sv.colony(id).inRebellion()) {
+                    parts.add(GameText.t("MAIN_PLANET_REBELLION"));
+                } else if (size == pop) {
+                    parts.add(GameText.t("MAIN_PLANET_POP", String.valueOf(pop)));
+                } else {
+                    parts.add(GameText.t("MAIN_PLANET_POP_SIZE", String.valueOf(pop), String.valueOf(size)));
+                }
+            }
+        } else {
+            String size = planetSize(sys);
+            if (size != null) {
+                parts.add(size);
+            }
+        }
+        if (sys.canShowIncomingTransports()) {
+            Colony c = sys.colony();
+            if (c != null) {
+                if (sys.empire() != pl) {
+                    parts.add(GameText.t("MAIN_TRANSPORT_INCOMING_TROOP",
+                            String.valueOf(c.playerPopApproachingSystem())));
+                } else {
+                    int sent = (int) c.inTransport();
+                    int friend = c.playerPopApproachingSystem();
+                    int enemy = c.enemyPopApproachingPlayerSystem();
+                    if (friend > 0) {
+                        String s = GameText.t("MAIN_TRANSPORT_INCOMING_POP", String.valueOf(friend));
+                        if (sent > 0) {
+                            s += GameText.t("MAIN_TRANSPORT_OUTGOING_POP", String.valueOf(-sent));
+                        }
+                        parts.add(s);
+                    } else if (sent > 0) {
+                        parts.add(GameText.t("MAIN_TRANSPORT_INCOMING_POP", String.valueOf(-sent)));
+                    }
+                    if (enemy > 0) {
+                        parts.add(GameText.t("MAIN_TRANSPORT_INCOMING_TROOP", String.valueOf(enemy)));
+                    }
+                }
+            }
+        }
+        if (sys.empire() == pl) {
+            for (int e = 0; e < GameMap.galaxy().numEmpires(); e++) {
+                if (planet.alienFactories(e) > 0) {
+                    Empire emp = GameMap.galaxy().empire(e);
+                    parts.add(emp.replaceTokens(GameText.t("MAIN_COLONY_ALIEN_FACTORIES",
+                            String.valueOf(planet.alienFactories(e))), "alien"));
+                }
+            }
+        }
+        if (pl.sv.isColonized(id) && pl.sv.hasStargate(id)) {
+            parts.add(Loc.get("ui", "map.stargate"));
+        }
+        parts.addAll(flags(sys));
+        return String.join(", ", parts);
+    }
+
+    // SystemPanel.drawSystemResources: resources, artifacts, or both as "Artifacts + Rich".
+    private static String resources(StarSystem sys) {
+        rotp.model.planet.Planet planet = sys.planet();
+        String res = "";
+        if (planet.isResourceUltraPoor()) {
+            res = GameText.t("PLANET_ULTRA_POOR");
+        } else if (planet.isResourcePoor()) {
+            res = GameText.t("PLANET_POOR");
+        } else if (planet.isResourceUltraRich()) {
+            res = GameText.t("PLANET_ULTRA_RICH");
+        } else if (planet.isResourceRich()) {
+            res = GameText.t("PLANET_RICH");
+        }
+        if (planet.isArtifact()) {
+            String art = GameText.t(planet.isOrionArtifact() ? "PLANET_VESTIGES" : "PLANET_ARTIFACTS");
+            res = res.isEmpty() ? art : art + " + " + res;
+        }
+        return res;
     }
 
     /** The planet size line of the system panel (SystemPanel.drawSystemSize). */
@@ -379,16 +561,60 @@ final class Glance {
 
     /** The fleet as the fleet panel's header shows it: title, ships, status, destination and ETA where known. */
     static String fleet(ShipFleet fl) {
-        Empire pl = GameMap.player();
         List<String> parts = new ArrayList<String>();
         parts.add(fleetTitle(fl));
         parts.add(ships(shipCount(fl)));
         parts.addAll(fleetStatus(fl));
-        if (fl.empId() != pl.id && !fl.empire().isMonster()) {
-            if (pl.alliedWith(fl.empId())) {
-                parts.add(GameText.t("MAIN_FLEET_ALLY"));
-            } else if (pl.atWarWith(fl.empId())) {
-                parts.add(GameText.t("MAIN_FLEET_ENEMY"));
+        // Ally / Enemy only where the fleet panel draws it: a fleet under way.
+        String relation = relation(fl);
+        if (relation != null) {
+            parts.add(relation);
+        }
+        return String.join(", ", parts);
+    }
+
+    // FleetGraphicPane's Ally / Enemy line: drawn for another empire's fleet under way only.
+    private static String relation(ShipFleet fl) {
+        Empire pl = GameMap.player();
+        boolean underWay = fl.launched() || (fl.isDeployed() && !pl.knowETA(fl));
+        if (!underWay || fl.empire().isPlayer() || fl.empire().isMonster()) {
+            return null;
+        }
+        if (pl.alliedWith(fl.empId())) {
+            return GameText.t("MAIN_FLEET_ALLY");
+        }
+        return pl.atWarWith(fl.empId()) ? GameText.t("MAIN_FLEET_ENEMY") : null;
+    }
+
+    /**
+     * The fleet panel's picture pane (FleetGraphicPane) as drawn: its title,
+     * then its status lines top-down (Ally/Enemy, In transit, to; or
+     * Deployed, from, to; or In orbit, by).
+     */
+    static String fleetPanelLine(ShipFleet fl) {
+        Empire pl = GameMap.player();
+        List<String> parts = new ArrayList<String>();
+        parts.add(fleetTitle(fl));
+        if (fl.launched() || (fl.isDeployed() && !pl.knowETA(fl))) {
+            String relation = relation(fl);
+            if (relation != null) {
+                parts.add(relation);
+            }
+            parts.add(GameText.t(fl.retreating() ? "MAIN_FLEET_RETREATING" : "MAIN_FLEET_IN_TRANSIT"));
+            if (pl.knowETA(fl) && fl.hasDestination()) {
+                parts.add(destination(fl.destSysId()));
+            }
+        } else if (fl.isDeployed()) {
+            parts.add(GameText.t(fl.retreating() && fl.empire().isPlayer() ? "MAIN_FLEET_RETREATING"
+                    : "MAIN_FLEET_DEPLOYED"));
+            if (fl.system() != null) {
+                parts.add(GameText.t("MAIN_FLEET_ORIGIN", pl.sv.knownName(fl.system().id)));
+            }
+            parts.add(destination(fl.destSysId()));
+        } else {
+            parts.add(GameText.t("MAIN_FLEET_IN_ORBIT"));
+            if (fl.system() != null) {
+                parts.add(GameText.t("MAIN_FLEET_LOCATION", pl.sv.knownName(fl.system().id)));
             }
         }
         return String.join(", ", parts);
