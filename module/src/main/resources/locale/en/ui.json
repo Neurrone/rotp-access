@@ -626,6 +626,7 @@
   "settings.page.keys": "Keys",
   "settings.page.keys_desc": "Every key of the mod, by where it works. Press Enter on a key, then the new key; one already used there by the mod or the game is refused.",
   "game_version.other": "ROTP Access is tested with {tested}, and this is {running}. Some screens may not read correctly; the ROTP Access documentation says which game release to use.",
+  "help.tech.info": "On a tech: its info panel (the game's right click, G, H or I)",
   "find.prompt": "Find: type a name, then Enter",
   "find.cancelled": "Find closed",
   "find.blank": "Blank",

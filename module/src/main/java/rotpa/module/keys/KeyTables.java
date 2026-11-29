@@ -91,7 +91,7 @@ public final class KeyTables {
         if (id.startsWith("adjust.")) {
             return SLIDERS;
         }
-        if (id.startsWith("glance.")) {
+        if (id.startsWith("glance.") || id.equals("tech.info")) {
             return IN_GAME;
         }
         if (id.equals("map.examine.leave")) {

@@ -168,11 +168,22 @@ public final class GalaxyMap {
             endTargeting();
             speech.speak(Loc.get("ui", "target.ended"), false);
         }
-        if (active && !wasActive && cursorActive()) {
-            speech.speak(glanceHere(), false); // back on the map: where the cursor is
+        // Back on the map: where the cursor is. Not while a turn is being
+        // processed (owner ruling 2026-11-29: the map shown between a prompt
+        // and a battle is a transition, not read); said once the turn is done.
+        if (active && !wasActive) {
+            glancePending = true;
+        }
+        if (!active) {
+            glancePending = false;
+        } else if (glancePending && cursorActive() && !GameSession.performingTurn()) {
+            glancePending = false;
+            speech.speak(glanceHere(), false);
         }
         wasActive = active;
     }
+
+    private boolean glancePending;
 
     private void newGame(Object g) {
         game = g;

@@ -54,7 +54,8 @@ public final class MapScreen extends AccessScreen {
 
     @Override
     public String screenName() {
-        return Loc.get("ui", "screen.galaxy_map");
+        // Silent while a turn is being processed: the map is only a transition then.
+        return rotp.model.game.GameSession.performingTurn() ? null : Loc.get("ui", "screen.galaxy_map");
     }
 
     @Override
