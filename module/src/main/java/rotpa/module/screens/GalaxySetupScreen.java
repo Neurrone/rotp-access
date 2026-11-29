@@ -487,4 +487,10 @@ public final class GalaxySetupScreen extends GameScreen {
     public boolean onCancel() {
         return false; // Escape is the game's Back
     }
+
+    /** The game's own hot keys here, in its words (SETUP_GALAXY_HELP_HK, its Shift+F1 list); F1 is the mod's key help. */
+    @Override
+    public java.util.List<rotpa.core.nav.KeyOffer> keys() {
+        return rotpa.module.game.HelpHotkeys.offers("SETUP_GALAXY_HELP_HK", "galaxy-setup.game", rotpa.module.game.HelpHotkeys::modHelpKey);
+    }
 }

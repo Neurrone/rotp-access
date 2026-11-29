@@ -348,4 +348,10 @@ public final class OptionsScreen extends AccessScreen {
         };
         return vt;
     }
+
+    /** The game's own hot keys here, in its words (MOD_OPTIONS_HELP_HK, its Shift+F1 list); F1 is the mod's key help. */
+    @Override
+    public java.util.List<rotpa.core.nav.KeyOffer> keys() {
+        return rotpa.module.game.HelpHotkeys.offers("MOD_OPTIONS_HELP_HK", "options.game", rotpa.module.game.HelpHotkeys::modHelpKey);
+    }
 }

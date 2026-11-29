@@ -66,8 +66,25 @@ final class GovernorScreen extends AccessScreen implements WindowScreen {
         boolean on = frame() != null;
         if (!on) {
             swing.forget();
+            if (wasOpen && !anyShowing()) {
+                // Closed (OK, Cancel, its close box): the keyboard goes back to the game's window.
+                rotp.Rotp.getFrame().toFront();
+                rotp.ui.RotPUI.instance().requestFocusInWindow();
+            }
         }
+        wasOpen = on;
         return on;
+    }
+
+    private boolean wasOpen;
+
+    private static boolean anyShowing() {
+        for (Frame f : Frame.getFrames()) {
+            if (f.isShowing() && f.getClass().getName().equals("rotp.ui.main.GovernorFrame")) {
+                return true;
+            }
+        }
+        return false;
     }
 
     @Override
@@ -103,6 +120,6 @@ final class GovernorScreen extends AccessScreen implements WindowScreen {
         }
         Container content = f.getContentPane();
         b.beginStop("governor");
-        swing.walk(content, b, null, c -> c instanceof JPanel && SwingNodes.title(c) != null);
+        swing.walk(content, b, null, c -> c instanceof JPanel && SwingNodes.title(c) != null, true);
     }
 }

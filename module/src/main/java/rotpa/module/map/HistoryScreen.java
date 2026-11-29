@@ -133,15 +133,25 @@ public final class HistoryScreen extends AccessScreen {
             return;
         }
         if (turn != lastTurn) {
-            String line = turnText(h);
+            // On the turn bar its own value already says the turn: only the changes are added.
+            boolean onBar = nav.screen() == this && SLIDER.equals(nav.focusedId());
+            String line = onBar ? null : turnText(h);
             if (paused && Math.abs(turn - lastTurn) == 1) {
                 String changes = changes(h, Math.min(turn, lastTurn), Math.max(turn, lastTurn));
                 if (changes != null) {
-                    line = Loc.get("ui", "map.then", "first", line, "then", changes);
+                    line = line == null ? changes : Loc.get("ui", "map.then", "first", line, "then", changes);
                 }
             }
             lastTurn = turn;
-            Narrate.say(Events.NOTICE, line);
+            if (line != null) {
+                if (!paused) {
+                    rotpa.module.Speech.say(line); // playing: each turn supersedes the last, kept out of the log
+                } else if (onBar) {
+                    Narrate.queue(Events.NOTICE, line);
+                } else {
+                    Narrate.say(Events.NOTICE, line);
+                }
+            }
         }
         if (lastPaused != null && lastPaused != paused) {
             lastPaused = paused;
@@ -226,7 +236,7 @@ public final class HistoryScreen extends AccessScreen {
         button(b, h, buttons, "play", () -> playLabel(h), "playBox", null);
         button(b, h, buttons, "forward", () -> stripArrows(GameText.t("HISTORY_FORWARD")), "nextTurnBox",
                 () -> HistoryMap.turn(h) < HistoryMap.maxTurn(h));
-        button(b, h, buttons, "exit", () -> GameText.t("HISTORY_EXIT"), "exitBox", null);
+        button(b, h, buttons, "exit", () -> stripArrows(GameText.t("HISTORY_EXIT")), "exitBox", null);
         zoom(b, h, mapPanel, 1, "history.zoom_in");
         zoom(b, h, mapPanel, 0, "history.zoom_out");
 
@@ -282,14 +292,14 @@ public final class HistoryScreen extends AccessScreen {
 
     static String playLabel(HistoryUI h) {
         if (HistoryMap.turn(h) >= HistoryMap.maxTurn(h)) {
-            return GameText.t("HISTORY_RESET");
+            return stripArrows(GameText.t("HISTORY_RESET"));
         }
-        return GameText.t(Boolean.TRUE.equals(Reflect.get(h, "paused")) ? "HISTORY_PLAY" : "HISTORY_PAUSE");
+        return stripArrows(GameText.t(Boolean.TRUE.equals(Reflect.get(h, "paused")) ? "HISTORY_PLAY" : "HISTORY_PAUSE"));
     }
 
     // The game's button labels carry arrow glyphs ("Forward ▷"); the word is what is said.
     private static String stripArrows(String s) {
-        return s.replaceAll("[\\u2190-\\u21FF\\u25A0-\\u25FF\\u2B00-\\u2BFF]", "").trim();
+        return s.replaceAll("[\\u2190-\\u21FF\\u2300-\\u23FF\\u25A0-\\u25FF\\u2B00-\\u2BFF]", "").trim();
     }
 
     private static Hotspot boxSpot(Component owner, String field) {
@@ -310,7 +320,7 @@ public final class HistoryScreen extends AccessScreen {
             }
             Rectangle r = owner == null ? null : Reflect.get(owner, field);
             GameControls.click(owner, r, 1, 0, "history " + id);
-            if (!"exit".equals(id)) {
+            if ("play".equals(id)) { // Back and Forward: the turn they move to is spoken by tick
                 nav.speakState(label.get());
             }
         };

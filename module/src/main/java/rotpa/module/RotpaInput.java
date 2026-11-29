@@ -243,7 +243,9 @@ final class RotpaInput {
     // the game is in the background) counts as the game's.
     private boolean inGameWindow() {
         Window focused = KeyboardFocusManager.getCurrentKeyboardFocusManager().getFocusedWindow();
-        if (focused == null || focused == rotp.Rotp.getFrame()) {
+        // A window no longer showing (the governor's, just hidden) can stay the
+        // focused one until the system activates another: the game's again.
+        if (focused == null || focused == rotp.Rotp.getFrame() || !focused.isShowing()) {
             return true;
         }
         rotpa.core.nav.AccessScreen top = screens.current();

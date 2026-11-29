@@ -73,20 +73,35 @@ final class SwingNodes {
         this.nav = nav;
     }
 
-    /** Declares root's controls; isStop says which containers start a Tab stop of their own. */
+    /** Declares root's controls in the order the game adds them; isStop says which containers start a Tab stop. */
     void walk(Container root, GraphBuilder b, Custom custom, Predicate<Container> isStop) {
+        walk(root, b, custom, isStop, false);
+    }
+
+    /**
+     * byPosition: in reading order instead (rows top to bottom, left to right
+     * within a row), for a window whose layout adds its parts in no reading
+     * order (the governor's GroupLayout).
+     */
+    void walk(Container root, GraphBuilder b, Custom custom, Predicate<Container> isStop, boolean byPosition) {
         Map<String, JLabel> named = new HashMap<String, JLabel>();
         collectNamedLabels(root, named);
-        walk(root, b, custom, isStop, named, new ArrayList<Component>());
+        walk(root, b, custom, isStop, named, byPosition);
     }
 
     private void walk(Container c, GraphBuilder b, Custom custom, Predicate<Container> isStop,
-            Map<String, JLabel> named, List<Component> consumed) {
-        Component[] children = c.getComponents();
-        for (int i = 0; i < children.length; i++) {
-            Component child = children[i];
-            if (!child.isShowing() || consumed.contains(child)) {
-                continue;
+            Map<String, JLabel> named, boolean byPosition) {
+        List<Component> children = new ArrayList<Component>(java.util.Arrays.asList(c.getComponents()));
+        if (byPosition) {
+            sortReading(children);
+        }
+        Map<Component, JLabel> pairs = new java.util.IdentityHashMap<Component, JLabel>();
+        java.util.Set<Component> paired = java.util.Collections.newSetFromMap(
+                new java.util.IdentityHashMap<Component, Boolean>());
+        pair(children, named, pairs, paired);
+        for (Component child : children) {
+            if (!child.isShowing() || paired.contains(child)) {
+                continue; // a label is read as the name of the control it labels
             }
             if (custom != null && custom.build(child, b)) {
                 continue;
@@ -95,17 +110,17 @@ final class SwingNodes {
                 continue;
             }
             if (child instanceof JSpinner) {
-                spinner(b, (JSpinner) child, labelFor(child, children, i, named, consumed));
+                spinner(b, (JSpinner) child, labelText(child, pairs.get(child)));
                 continue;
             }
             if (child instanceof JComboBox) {
-                combo(b, (JComboBox<?>) child, labelFor(child, children, i, named, consumed));
+                combo(b, (JComboBox<?>) child, labelText(child, pairs.get(child)));
                 continue;
             }
             if (child instanceof JTextComponent) {
                 JTextComponent t = (JTextComponent) child;
                 if (t.isEditable()) {
-                    field(b, t, labelFor(child, children, i, named, consumed));
+                    field(b, t, labelText(child, pairs.get(child)));
                 } else if (!t.getText().trim().isEmpty()) {
                     text(b, child, () -> HtmlLines.flat(t.getText()));
                 }
@@ -117,10 +132,7 @@ final class SwingNodes {
             }
             if (child instanceof JLabel) {
                 JLabel l = (JLabel) child;
-                if (isFieldLabel(l, children, i, named)) {
-                    continue; // read as the name of the control it labels
-                }
-                if (l.getText() != null && !HtmlLines.flat(l.getText()).isEmpty()) {
+                if (l.getLabelFor() == null && l.getText() != null && !HtmlLines.flat(l.getText()).isEmpty()) {
                     text(b, l, () -> HtmlLines.flat(l.getText()));
                 }
                 continue;
@@ -138,12 +150,26 @@ final class SwingNodes {
                 if (title != null) {
                     b.pushContext(title);
                 }
-                walk(sub, b, custom, isStop, named, consumed);
+                walk(sub, b, custom, isStop, named, byPosition);
                 if (title != null) {
                     b.popContext();
                 }
             }
         }
+    }
+
+    // Rows top to bottom (parts overlapping by half their height share a row), left to right in a row.
+    private static void sortReading(List<Component> list) {
+        list.sort((a, b) -> {
+            Rectangle ra = a.getBounds();
+            Rectangle rb = b.getBounds();
+            int overlap = Math.min(ra.y + ra.height, rb.y + rb.height) - Math.max(ra.y, rb.y);
+            int least = Math.min(ra.height, rb.height);
+            if (least > 0 && overlap * 2 >= least) {
+                return Integer.compare(ra.x, rb.x);
+            }
+            return Integer.compare(ra.y, rb.y);
+        });
     }
 
     // ---- labels ----
@@ -163,43 +189,69 @@ final class SwingNodes {
                 || (c instanceof JTextComponent && ((JTextComponent) c).isEditable());
     }
 
-    // A label naming the control after it (the game's label-then-field rows), or one sharing a spinner's name.
-    private static boolean isFieldLabel(JLabel l, Component[] siblings, int i, Map<String, JLabel> named) {
-        if (l.getLabelFor() != null) {
-            return true;
-        }
-        if (l.getName() != null) {
-            for (Component s : siblings) {
-                if (s != l && labels(s) && l.getName().equals(s.getName())) {
-                    return true;
-                }
+    /**
+     * Which label names each field, spinner or combo box: the label the game
+     * gives the same name, its own label (the game's label-and-field pairs), a
+     * label set to label it, else the label beside it on its row (nearest
+     * first), else the label added just before it.
+     */
+    private static void pair(List<Component> children, Map<String, JLabel> named, Map<Component, JLabel> pairs,
+            java.util.Set<Component> paired) {
+        for (int i = 0; i < children.size(); i++) {
+            Component c = children.get(i);
+            if (!labels(c)) {
+                continue;
+            }
+            JLabel label = c.getName() == null ? null : named.get(c.getName());
+            if (label == null && c instanceof rotp.ui.components.RotPTextFields.RFieldAndLabel) {
+                Object own = rotpa.module.game.Reflect.get(c, "rotPLabel");
+                label = own instanceof JLabel ? (JLabel) own : null;
+            }
+            Object labelled = c instanceof JComponent ? ((JComponent) c).getClientProperty("labeledBy") : null;
+            if (label == null && labelled instanceof JLabel) {
+                label = (JLabel) labelled;
+            }
+            if (label == null) {
+                label = besideOnRow(c, children, paired);
+            }
+            if (label == null && i > 0 && children.get(i - 1) instanceof JLabel
+                    && !paired.contains(children.get(i - 1))) {
+                label = (JLabel) children.get(i - 1);
+            }
+            if (label != null) {
+                pairs.put(c, label);
+                paired.add(label);
             }
         }
-        return i + 1 < siblings.length && labels(siblings[i + 1]) && siblings[i + 1].getName() == null
-                && !(siblings[i + 1] instanceof JComboBox);
     }
 
-    private static Supplier<String> labelFor(Component c, Component[] siblings, int i, Map<String, JLabel> named,
-            List<Component> consumed) {
-        JLabel label = null;
-        if (c.getName() != null) {
-            label = named.get(c.getName());
+    private static JLabel besideOnRow(Component c, List<Component> children, java.util.Set<Component> paired) {
+        Rectangle rc = c.getBounds();
+        if (rc.height <= 0) {
+            return null;
         }
-        if (label == null && i > 0 && siblings[i - 1] instanceof JLabel && c.getName() == null) {
-            label = (JLabel) siblings[i - 1];
+        int cy = rc.y + rc.height / 2;
+        JLabel best = null;
+        int bestGap = Integer.MAX_VALUE;
+        for (Component o : children) {
+            if (!(o instanceof JLabel) || paired.contains(o) || !o.isShowing()) {
+                continue;
+            }
+            Rectangle r = o.getBounds();
+            int oy = r.y + r.height / 2;
+            if (Math.abs(oy - cy) > Math.max(rc.height, r.height) / 2) {
+                continue;
+            }
+            int gap = r.x >= rc.x + rc.width ? r.x - (rc.x + rc.width) : rc.x - (r.x + r.width);
+            if (gap >= 0 && gap < bestGap) {
+                bestGap = gap;
+                best = (JLabel) o;
+            }
         }
-        Object labelled = c instanceof JComponent ? ((JComponent) c).getClientProperty("labeledBy") : null;
-        if (label == null && labelled instanceof JLabel) {
-            label = (JLabel) labelled;
-        }
-        // The game's label-and-field pair (RFieldAndLabel keeps its label as rotPLabel).
-        Object own = c instanceof rotp.ui.components.RotPTextFields.RFieldAndLabel
-                ? rotpa.module.game.Reflect.get(c, "rotPLabel") : null;
-        if (label == null && own instanceof JLabel) {
-            label = (JLabel) own;
-            consumed.add(label);
-        }
-        final JLabel l = label;
+        return best;
+    }
+
+    private static Supplier<String> labelText(Component c, JLabel l) {
         return () -> {
             if (l != null && l.getText() != null && !HtmlLines.flat(l.getText()).isEmpty()) {
                 return stripColon(HtmlLines.flat(l.getText()));

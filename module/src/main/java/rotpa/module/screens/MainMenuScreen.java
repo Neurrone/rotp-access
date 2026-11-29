@@ -159,4 +159,10 @@ public final class MainMenuScreen extends GameScreen {
         }
         return () -> Hints.of().add("hint.ctrl_enter", GameText.t(ctrlLabel)).lines();
     }
+
+    /** The game's own hot keys here, in its words (SETUP_GAME_HELP_HK, its Shift+F1 list); F1 is the mod's key help. */
+    @Override
+    public java.util.List<rotpa.core.nav.KeyOffer> keys() {
+        return rotpa.module.game.HelpHotkeys.offers("SETUP_GAME_HELP_HK", "main-menu.game", rotpa.module.game.HelpHotkeys::modHelpKey);
+    }
 }

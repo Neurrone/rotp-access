@@ -117,12 +117,16 @@ final class ColonyViewScreen extends GameScreen {
         b.addItem(ControlId.structural(CompositeKey.of("colony-view", "exit")), exit);
     }
 
-    private static void line(GraphBuilder b, String id, java.util.function.Supplier<String> text) {
-        b.addItem(ControlId.structural(CompositeKey.of("colony-view", id)), GameControls.text(text));
+    // Every line is part of the one picture the panel paints (createImage): its hotspot is the panel.
+    private void line(GraphBuilder b, String id, java.util.function.Supplier<String> text) {
+        NodeVtable vt = GameControls.text(text);
+        ColonyViewUI ui = ui();
+        vt.hotspot = new Hotspot(ui, () -> new Rectangle(0, 0, ui.getWidth(), ui.getHeight()));
+        b.addItem(ControlId.structural(CompositeKey.of("colony-view", id)), vt);
     }
 
     // ColonyViewUI.createImage's fleet groups, in its drawing order.
-    private static void fleets(GraphBuilder b, StarSystem s) {
+    private void fleets(GraphBuilder b, StarSystem s) {
         List<ShipFleet> fleets = s.orbitingFleets();
         if (fleets == null || fleets.isEmpty()) {
             return;
@@ -141,8 +145,7 @@ final class ColonyViewScreen extends GameScreen {
                 }
                 String text = Loc.get("ui", "colony_view.fleet", "group", Loc.get("ui", "colony_view.group." + g),
                         "empire", e.raceName(), "ships", String.join(", ", ships));
-                b.addItem(ControlId.referenced(fl, CompositeKey.of("colony-view", "fleet", System.identityHashCode(fl))),
-                        GameControls.text(() -> text));
+                line(b, "fleet-" + System.identityHashCode(fl), () -> text);
             }
         }
     }
