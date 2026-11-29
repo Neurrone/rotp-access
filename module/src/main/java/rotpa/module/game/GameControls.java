@@ -145,7 +145,7 @@ public final class GameControls {
         if (s == null) {
             return "";
         }
-        return s.replaceAll("<br>|<BR>|<p>", ". ").replaceAll("<[^>]*>", " ").replace("&ensp;", " ")
+        return s.replaceAll("</h[1-6]>|<hr>", ". ").replaceAll("<br>|<BR>|<p>", ". ").replaceAll("<[^>]*>", " ").replace("&ensp;", " ")
                 .replace("&emsp;", " ").replace("&nbsp;", " ").replaceAll("\\s+", " ").trim();
     }
 

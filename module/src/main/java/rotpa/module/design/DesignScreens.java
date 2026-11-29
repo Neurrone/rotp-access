@@ -8,5 +8,9 @@ public final class DesignScreens {
     }
 
     public static void register(ScreenManager screens) {
+        screens.register(new DesignScreen());
+        screens.register(new PickerScreen());
+        screens.register(new ConfirmScreens.Create());
+        screens.register(new ConfirmScreens.Scrap());
     }
 }

@@ -205,6 +205,11 @@ final class DevDriver {
         Graphics2D g = img.createGraphics();
         try {
             content.paint(g);
+            // A visible glass pane (pickers, dialogs, help) is drawn over the content, as on screen.
+            Component glass = frame.getGlassPane();
+            if (glass != null && glass.isVisible()) {
+                glass.paint(g);
+            }
         } finally {
             g.dispose();
         }
