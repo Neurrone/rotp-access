@@ -59,6 +59,11 @@ try {
     if ($LASTEXITCODE -ne 0) { Fail "Tag '$VersionTag' does not exist on remote 'origin' (or there is no origin)." }
 
     $notes = Get-ChangelogSection $changelogPath $releaseTitle
+    # The game release this version is tested with (gradle.properties testedGame).
+    $gameLine = (Get-Content (Join-Path $root 'gradle.properties')) | Where-Object { $_ -match '^testedGame=(.+)$' } | Select-Object -First 1
+    if ($null -eq $gameLine) { Fail "gradle.properties has no testedGame." }
+    $testedGame = ($gameLine -split '=', 2)[1].Trim()
+    $notes = $notes.TrimEnd() + "`n`nTested with Remnants of the Precursors $testedGame. Use that game release: see Installation in the documentation (rotp-access-docs in the zip, or https://neurrone.github.io/rotp-access/installation.html).`n"
     $notesFile = Join-Path ([System.IO.Path]::GetTempPath()) "RotpAccess-$VersionTag-release-notes.md"
     # UTF-8 without a byte-order mark: gh would keep a BOM in the release body.
     [System.IO.File]::WriteAllText($notesFile, $notes, (New-Object System.Text.UTF8Encoding $false))

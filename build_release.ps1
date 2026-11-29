@@ -26,6 +26,15 @@ if ($null -eq $versionLine) { throw "Could not read modVersion from $propsPath" 
 $version = ($versionLine -split '=', 2)[1].Trim()
 if ($version -notmatch '^\d+\.\d+\.\d+$') { throw "modVersion '$version' in $propsPath is not a three-part version" }
 
+# The tested game release: the player docs must name the same one.
+$gameLine = (Get-Content $propsPath) | Where-Object { $_ -match '^testedGame=(.+)$' } | Select-Object -First 1
+if ($null -eq $gameLine) { throw "Could not read testedGame from $propsPath" }
+$testedGame = ($gameLine -split '=', 2)[1].Trim()
+$installDoc = Join-Path $root 'docs_src\src\installation.md'
+if (-not (Select-String -LiteralPath $installDoc -Pattern ([regex]::Escape("**$testedGame**")) -Quiet)) {
+    throw "docs_src\src\installation.md does not name the tested game release **$testedGame** (gradle.properties testedGame)."
+}
+
 $changelog = Join-Path $root 'CHANGELOG.md'
 if (-not (Select-String -LiteralPath $changelog -Pattern "^## V$([regex]::Escape($version))\s*$" -Quiet)) {
     throw "CHANGELOG.md has no '## V$version' section; add the release notes first."

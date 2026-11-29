@@ -90,13 +90,24 @@ public class RotpaModule implements ModModule {
         ModLog.info("module generation " + h.generation() + " loaded, version " + ModVersion.current());
         if (h.generation() > 1) {
             h.speech().speak(Loc.get("ui", "module_reloaded", "generation", h.generation()), true);
+        } else {
+            // Said once the first screen has been read (its title interrupts
+            // speech), and kept in the log buffer.
+            gameWarning = GameCheck.warning();
         }
     }
+
+    // The game-release warning, until the first screen is up (GameCheck).
+    private String gameWarning;
 
     @Override
     public void tick() {
         if (rotp.ui.RotPUI.instance() == null) {
             return;
+        }
+        if (gameWarning != null && screens.current() != null) {
+            events.say(rotpa.module.settings.Events.NOTICE, gameWarning, false);
+            gameWarning = null;
         }
         Locales.tick(); // follow the game's live language option
         if (!greeted) {

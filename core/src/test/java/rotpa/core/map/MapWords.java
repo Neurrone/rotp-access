@@ -30,7 +30,7 @@ final class MapWords {
             {"map.offset.join", "{first}, {second}"}, {"map.offset.here", "here"},
             {"map.distance", "{n} light years"}, {"map.distance.one", "1 light year"},
             {"map.sweep.entities", "{count} entities"}, {"map.sweep.entities.one", "1 entity"},
-            {"map.sweep.span", "{from} to {to}"},
+            {"map.sweep.span", "{from} up to {to}"},
             {"map.sweep.start", "Entities {span} of {from}, {entities}"},
             {"map.sweep.ended", "Sweep ended"}, {"map.sweep.nothing", "0 entities {span} of {from}"},
             {"map.scanner.empty", "Nothing to scan"},

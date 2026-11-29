@@ -12,6 +12,14 @@ dependencies {
     testImplementation files(rootProject.file(gameJar))
 }
 
+// The tested Fusion release, read by GameCheck at startup.
+processResources {
+    inputs.property 'testedGame', testedGame
+    filesMatching('rotpa/tested-game.properties') {
+        expand(testedGame: testedGame)
+    }
+}
+
 jar {
     archiveBaseName = 'rotpa-module'
     manifest { attributes('Implementation-Title': 'ROTP Access', 'Implementation-Version': modVersion) }

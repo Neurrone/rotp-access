@@ -217,7 +217,11 @@ public final class Sweep {
             double dN = n - fromNorth;
             double along = h.along(dE, dN);
             double across = h.across(dE, dN);
-            if (along <= 0 || Math.abs(across) > along) {
+            // Half-open (owner ruling 2026-11-29): the counter-clockwise
+            // diagonal is in the fan, the clockwise one is the next fan's,
+            // so the four fans never overlap (north: from northwest, up to
+            // but not including northeast).
+            if (along <= 0 || across < -along || across >= along) {
                 continue;
             }
             if (include != null && !include.test(map.get(i))) {
@@ -276,7 +280,7 @@ public final class Sweep {
 
     // ---- Wording (owner ruling 2026-11-29) ----
 
-    /** The fan's span: north is "northwest to northeast", east "northeast to southeast", and so on. */
+    /** The fan's span: north is "northwest up to northeast", east "northeast up to southeast", and so on (the second diagonal is the next fan's). */
     public static String spanText(Heading h) {
         String from;
         String to;

@@ -23,7 +23,7 @@ When the cursor leaves your ships' range the mod says "out of range" once, and "
 
 ## Sweep
 
-`Shift+Arrow` sweeps in that direction. It lists what lies in the quarter of the map in that direction, nearest first, and goes to the first one. It says the span, where it starts and the count, for example "Entities northwest to northeast of Sol, 7 entities".
+`Shift+Arrow` sweeps in that direction. It lists what lies in the quarter of the map in that direction, nearest first, and goes to the first one. The quarter for `Shift+Up` runs from exactly northwest up to, but not including, exactly northeast, which belongs to `Shift+Right`; the other three turn the same way, so a thing is never in two quarters. It says the span, where it starts and the count, for example "Entities northwest up to northeast of Sol, 7 entities".
 
 - Press the same `Shift+Arrow` again for the next one, and the opposite one to go back. Each step says "2 of 7" and describes the cell.
 - At either end, the key stays put and says the step again, such as "7 of 7".

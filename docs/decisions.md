@@ -20,7 +20,7 @@ These are settled: don't ask about them again. `plan.md` holds the design detail
   - Pressing the same arrow again moves to the next item; the opposite arrow goes back.
   - Start and end of a sweep are announced.
   - At the last item, pressing again stays put and speaks exactly what a step speaks ("7 of 7" and the glance); the same at the first item with the opposite arrow ("1 of 7"). No special wording for either end (ruled 2026-11-29, replacing "starts a new sweep from there": an unlimited fan's last item is already the farthest, so a new fan from it finds nothing).
-  - Wording (owner, 2026-11-29): a start says the fan's span and the start point, then the count: "Entities northwest to northeast of Sol, 7 entities" (north: northwest to northeast; east: northeast to southeast; south: southeast to southwest; west: southwest to northwest). The start point is the named system in the start cell, else the start cell's coordinates. An empty fan says "0 entities northwest to northeast of Sol" and the cursor does not move. Steps say "2 of 7" and the glance.
+  - Wording (owner, 2026-11-29): a start says the fan's span and the start point, then the count: "Entities northwest up to northeast of Sol, 7 entities" (north: northwest up to northeast; east: northeast up to southeast; south: southeast up to southwest; west: southwest up to northwest). The start point is the named system in the start cell, else the start cell's coordinates. An empty fan says "0 entities northwest up to northeast of Sol" and the cursor does not move. Steps say "2 of 7" and the glance.
   - An empty fan doesn't move the cursor and says "0 entities <span> of <start point>" (see the wording below).
 - Scanner: the per-other-empire system subcategories come last.
 - Surveyor radius: default 10 ly, steps of 5, from 5 to 30.
@@ -89,3 +89,9 @@ These are settled: don't ask about them again. `plan.md` holds the design detail
 - One setting, "Read tooltips automatically" (on at first): a control's tooltip is read after its readout when focus lands on it, never repeating what the readout said; it is always in the UI buffer. There is no short/long distinction (ROTP has none). For an option, its one-line description is part of its readout and its full guide is its tooltip.
 - The review buffer for the focused control is called the UI buffer.
 - On landing the order is: the readout, then the tooltip (when "Read tooltips automatically" is on), then the usage hint (when "Read usage hints automatically" is on). The UI buffer has the same order, with one line per usage hint.
+
+## Sweep fans, map highlight, game release (ruled 2026-11-29)
+- Sweep fans are half-open: each keeps its counter-clockwise diagonal and leaves the clockwise one to the next fan (north: from exactly northwest up to but not including exactly northeast), so no thing is in two fans. Spoken "Entities northwest up to northeast of Sol, 7 entities".
+- The map highlights only the cursor cell. The scanner has no highlight of its own: Alt+Home moves the cursor (and the outline) as a normal move, and Backspace moves it back. Targeting is a mode of the same map cursor.
+- Each mod release is tested with one Fusion release (gradle.properties `testedGame`), named in the player docs' installation page and the release notes; players are told to use it. At startup, another game release is announced once (after the first screen's readout, kept in the log buffer) and logged.
+- No key for the game's Ctrl x20 step on the governor's auto counts.

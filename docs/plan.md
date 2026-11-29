@@ -240,8 +240,8 @@ Engine-free in `core.map`, unit-tested: `Grid` (cell of size s ly, half-open til
 - **Surveyor** (radius around cursor: default 10 ly, steps of 5, min 5, max 30): own/enemy fleets, systems by owner, colonizable, threats.
 - **Bookmarks** (digits), jump to capital, jump to selection.
 - **Visuals:** the map scrolls so the cursor cell is always on screen (only when it would leave the view), and an outline is drawn
-  around the cursor cell (Advice at the end of `GalaxyMapPanel` painting → Dispatcher → module painter); the scanner item and the
-  targeting candidate get their own highlight.
+  around the cursor cell (Advice at the end of `GalaxyMapPanel` painting → Dispatcher → module painter). Nothing else is highlighted: the scanner and targeting
+  move the outline only when they move the cursor (owner ruling 2026-11-29).
 - Same map component reused by FleetUI, SystemsUI and HistoryUI with screen-specific glance parts.
 
 ### 4.1 Implementation of jumps, scanner, surveyor

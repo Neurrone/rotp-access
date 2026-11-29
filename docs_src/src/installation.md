@@ -3,7 +3,9 @@
 ## Requirements
 
 - Windows.
-- Remnants of the Precursors Fusion, the Windows download from the [Fusion releases page](https://github.com/BrokenRegistry/Rotp-Fusion/releases). It is a zip holding a file named like `rotp-Fusion-2026-11-28.exe` and a `jre` folder. It needs no installation: extract it to a folder of your own, for example in Documents.
+- Remnants of the Precursors Fusion, release **Fusion-2026-11-28**: the file `rotp-Fusion-2026-11-28-windows.zip` from [its release page](https://github.com/BrokenRegistry/Rotp-Fusion/releases/tag/2026/11/28/0052). It holds `rotp-Fusion-2026-11-28.exe` and a `jre` folder. It needs no installation: extract it to a folder of your own, for example in Documents.
+
+  This is the game release ROTP Access is tested with. Fusion publishes a new release every few days, and any of them can change screens the mod reads, so use this one rather than the latest. Each ROTP Access release names the game release it is tested with here and in its release notes. If the game is a different release, the mod says so when the game starts.
 - A running screen reader such as NVDA or JAWS. The mod speaks through whichever screen reader is running, and falls back to Windows speech otherwise.
 
 ## Installing
@@ -48,7 +50,7 @@ Close the game, extract the new release on top of the existing files, run `rotp-
 
 Each Fusion release has an EXE with a new name, so run `rotp-access-install.cmd` again after you put a new game version in the folder.
 
-A new game version can change screens the mod reads. If something stops speaking after a game update, look for a newer ROTP Access release.
+A new game version can change screens the mod reads, so update the game only to the release a ROTP Access release is tested with (see Requirements). If you run another release, the mod tells you at startup; if something stops speaking, go back to the tested release.
 
 ## Uninstalling
 

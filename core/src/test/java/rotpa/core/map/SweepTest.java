@@ -41,7 +41,8 @@ class SweepTest {
                 MapWords.at("w", -5, 0),
                 MapWords.at("ne", 4, 4),
                 MapWords.at("nne", 2, 6));
-        assertEquals(List.of("n", "ne", "nne"), sortedKeys(Sweep.fan(Heading.NORTH, 0, 0, 1, m, null)));
+        // Exactly northeast is the east fan's only (half-open fans, owner ruling 2026-11-29).
+        assertEquals(List.of("n", "nne"), sortedKeys(Sweep.fan(Heading.NORTH, 0, 0, 1, m, null)));
         assertEquals(List.of("e", "ne"), sortedKeys(Sweep.fan(Heading.EAST, 0, 0, 1, m, null)));
         assertEquals(List.of("s"), leads(Sweep.fan(Heading.SOUTH, 0, 0, 1, m, null)));
         assertEquals(List.of("w"), leads(Sweep.fan(Heading.WEST, 0, 0, 1, m, null)));
@@ -98,7 +99,7 @@ class SweepTest {
         assertFalse(r.moved());
         assertNull(r.stop());
         assertFalse(s.active());
-        assertEquals("0 entities northwest to northeast of Sol", Sweep.nothingText(r.heading(), "Sol"));
+        assertEquals("0 entities northwest up to northeast of Sol", Sweep.nothingText(r.heading(), "Sol"));
         assertEquals(Outcome.NOTHING, s.press(Heading.EAST, 0, 0, 1, MapWords.index()).outcome());
     }
 
@@ -119,8 +120,8 @@ class SweepTest {
         assertEquals("a", r.stop().lead().key());
         assertEquals(0, r.index());
         assertEquals(3, r.count());
-        assertEquals("Entities northwest to northeast of Sol, 3 entities", Sweep.startText(r, "Sol"));
-        assertEquals("Entities northwest to northeast of 0, 0, 3 entities", Sweep.startText(r, "0, 0"));
+        assertEquals("Entities northwest up to northeast of Sol, 3 entities", Sweep.startText(r, "Sol"));
+        assertEquals("Entities northwest up to northeast of 0, 0, 3 entities", Sweep.startText(r, "0, 0"));
         assertEquals("1 of 3", Sweep.stepText(r));
 
         r = s.press(Heading.NORTH, 0, 2, 1, m);
@@ -183,6 +184,21 @@ class SweepTest {
         // From (6, 3): across 12 > along 6, outside. From (0, 0): across 6 <= along 9, inside.
         assertEquals(0, Sweep.fan(Heading.NORTH, 6, 3, 1, m, null).size());
         assertEquals(1, Sweep.fan(Heading.NORTH, 0, 0, 1, m, null).size());
+    }
+
+    @Test
+    void eachDiagonalBelongsToOneFan() {
+        // Exactly northwest, northeast, southeast and southwest of the cursor.
+        MapIndex m = MapWords.index(MapWords.at("nw", -4, 4), MapWords.at("ne", 4, 4),
+                MapWords.at("se", 4, -4), MapWords.at("sw", -4, -4));
+        assertEquals("nw", Sweep.fan(Heading.NORTH, 0, 0, 1, m, null).get(0).lead().key());
+        assertEquals(1, Sweep.fan(Heading.NORTH, 0, 0, 1, m, null).size());
+        assertEquals("ne", Sweep.fan(Heading.EAST, 0, 0, 1, m, null).get(0).lead().key());
+        assertEquals(1, Sweep.fan(Heading.EAST, 0, 0, 1, m, null).size());
+        assertEquals("se", Sweep.fan(Heading.SOUTH, 0, 0, 1, m, null).get(0).lead().key());
+        assertEquals(1, Sweep.fan(Heading.SOUTH, 0, 0, 1, m, null).size());
+        assertEquals("sw", Sweep.fan(Heading.WEST, 0, 0, 1, m, null).get(0).lead().key());
+        assertEquals(1, Sweep.fan(Heading.WEST, 0, 0, 1, m, null).size());
     }
 
     @Test
