@@ -7,8 +7,8 @@ public final class DesignScreens {
     private DesignScreens() {
     }
 
-    public static void register(ScreenManager screens) {
-        screens.register(new DesignScreen());
+    public static void register(ScreenManager screens, rotpa.core.nav.GraphNavigator nav) {
+        screens.register(new DesignScreen(nav));
         screens.register(new PickerScreen());
         screens.register(new ConfirmScreens.Create());
         screens.register(new ConfirmScreens.Scrap());

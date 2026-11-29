@@ -63,7 +63,7 @@ public class RotpaModule implements ModModule {
         events = new EventLog(h.speech(), settings.announcements);
         Narrate.install(events);
         rotpa.module.tech.TechScreens.register(screens);
-        rotpa.module.design.DesignScreens.register(screens);
+        rotpa.module.design.DesignScreens.register(screens, nav);
         // A hot-seat hand-off stops speech: nothing more of the seat before is heard (plan 3.5).
         state = new ModState(events, () -> host.speech().stop());
         screens.register(new rotpa.module.multiplayer.HotSeatScreen(nav));

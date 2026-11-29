@@ -257,7 +257,7 @@
   "design.no_weapon": "No weapon in this bank",
   "design.image": "Ship image",
   "design.of": "{n} of {count}",
-  "design.tint_none": "none",
+  "design.tint_none": "no tint",
   "design.clear_weapons": "clear the weapons only",
   "design.cleared": "Cleared. {totals}",
   "design.auto_size": "also choose the hull size",
