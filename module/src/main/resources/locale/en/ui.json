@@ -543,6 +543,7 @@
   "buffer.line": "{buffer}: {line}",
   "buffer.control": "control",
   "buffer.log": "log",
+  "buffer.combat": "Combat",
 
   "key.escape": "Escape",
   "key.space": "Space",

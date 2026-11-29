@@ -75,7 +75,7 @@ public class RotpaModule implements ModModule {
         rotpa.module.map.MapKeys.register(keys, map);
         rotpa.module.empire.EmpireScreens.registerKeys(keys, nav);
         help.setKeys(keys);
-        rotpa.module.combat.Combat.install(screens, keys, events, nav);
+        rotpa.module.combat.Combat.install(screens, keys, events, nav, buffers);
         input = new RotpaInput(screens, nav, help, keys, h.speech(), state);
         if (h.speech().isMuted()) {
             muteGameSound();
