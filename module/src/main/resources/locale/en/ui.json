@@ -100,6 +100,8 @@
   "empire.no_order": "no order",
   "empire.unlocked": "unlocked",
   "empire.multi.smart_max": "Smart Max",
+  "empire.fleets.no_rallies": "No selected system has a rally point",
+  "empire.fleets.no_transports": "No selected system is sending transports",
   "empire.multi.lock": "Lock",
   "empire.multi.unlock": "Unlock",
   "empire.multi.locked_some": "locked on {n} of {count}",
