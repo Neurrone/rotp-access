@@ -46,6 +46,7 @@ import rotpa.core.text.HtmlLines;
 import rotpa.core.text.TextField;
 import rotpa.module.Speech;
 import rotpa.module.game.GameText;
+import rotpa.module.game.Hotspot;
 
 /**
  * The game's separate modal windows: the list dialog (ListDialogUI, a long
@@ -95,7 +96,7 @@ public final class DialogScreen extends AccessScreen implements WindowScreen {
     }
 
     /** The game's modal dialog on top: a showing modal dialog owned by the game's frame (or another of its dialogs). */
-    static Dialog dialog() {
+    public static Dialog dialog() {
         Window frame = rotp.Rotp.getFrame();
         Dialog found = null;
         for (Window w : Window.getWindows()) {
@@ -213,7 +214,11 @@ public final class DialogScreen extends AccessScreen implements WindowScreen {
                 }
             } else if (child instanceof JLabel) {
                 JLabel l = (JLabel) child;
-                if (l.getLabelFor() == null && l.getText() != null && !HtmlLines.flat(l.getText()).isEmpty()) {
+                // A label for a field names the field (nameOf); one heading a
+                // list (ListDialogUI's description of the option) is read as text.
+                boolean namesField = l.getLabelFor() instanceof JTextComponent
+                        || l.getLabelFor() instanceof JComboBox || l.getLabelFor() instanceof AbstractButton;
+                if (!namesField && l.getText() != null && !HtmlLines.flat(l.getText()).isEmpty()) {
                     w.content.add(child);
                 }
             } else if (child instanceof Container) {
@@ -276,7 +281,7 @@ public final class DialogScreen extends AccessScreen implements WindowScreen {
         for (Component c : w.lists) {
             b.beginStop("list " + n++);
             if (c instanceof JList) {
-                list(b, (JList<?>) c);
+                list(b, (JList<?>) c, listParam(d));
             } else {
                 table(b, (JTable) c);
             }
@@ -285,6 +290,14 @@ public final class DialogScreen extends AccessScreen implements WindowScreen {
         for (AbstractButton button : w.buttons) {
             b.addItem(ControlId.forObject(button), button(button));
         }
+    }
+
+    // The option a game list dialog sets (ListDialogUI.param), whose guide describes each value; else null.
+    private static rotp.ui.util.IParam<?> listParam(Dialog d) {
+        if (!"rotp.ui.util.ListDialogUI".equals(d.getClass().getName())) {
+            return null;
+        }
+        return rotpa.module.game.Reflect.get(d, "param");
     }
 
     private static ControlId startFallback(Walk w, Dialog d) {
@@ -330,8 +343,14 @@ public final class DialogScreen extends AccessScreen implements WindowScreen {
         return vt;
     }
 
+    // The whole of a component, where it is in its window.
+    private static Hotspot whole(Component c) {
+        return new Hotspot(c, () -> new Rectangle(0, 0, c.getWidth(), c.getHeight()));
+    }
+
     private static NodeVtable label(JLabel l) {
         NodeVtable vt = node(ControlTypes.TEXT, () -> HtmlLines.flat(l.getText()));
+        vt.hotspot = whole(l);
         vt.details = () -> HtmlLines.lines(l.getText());
         return vt;
     }
@@ -377,6 +396,7 @@ public final class DialogScreen extends AccessScreen implements WindowScreen {
                     AnnouncementKinds.STATE));
         }
         vt.onFocus = () -> focusReal(button);
+        vt.hotspot = whole(button);
         vt.onActivate = () -> {
             if (!button.isEnabled()) {
                 Speech.say(Loc.get("ui", "state.unavailable"));
@@ -400,6 +420,7 @@ public final class DialogScreen extends AccessScreen implements WindowScreen {
             }
             return name;
         });
+        vt.hotspot = whole(t);
         if (!editable) {
             vt.details = () -> HtmlLines.lines(t.getText());
             return vt;
@@ -441,6 +462,7 @@ public final class DialogScreen extends AccessScreen implements WindowScreen {
 
     private NodeVtable combo(JComboBox<?> box) {
         NodeVtable vt = node(ControlTypes.DROPDOWN, () -> nameOf(box));
+        vt.hotspot = whole(box);
         Supplier<String> value = () -> itemText(box, box.getSelectedIndex());
         vt.announcements.add(new NodeAnnouncement(value, true, AnnouncementKinds.VALUE));
         vt.onFocus = () -> focusReal(box);
@@ -481,12 +503,18 @@ public final class DialogScreen extends AccessScreen implements WindowScreen {
         return item == null ? "" : item.toString();
     }
 
-    private void list(GraphBuilder b, JList<?> list) {
+    private void list(GraphBuilder b, JList<?> list, rotp.ui.util.IParam<?> guide) {
         int n = list.getModel().getSize();
         for (int i = 0; i < n; i++) {
             final int index = i;
             NodeVtable vt = node(ControlTypes.RADIO, () -> rowText(list, index));
             vt.selected = () -> list.isSelectedIndex(index);
+            vt.hotspot = new Hotspot(list, () -> index < list.getModel().getSize()
+                    ? list.getCellBounds(index, index) : null);
+            if (guide != null) {
+                // The guide the game shows for the row picked (ListDialogUI.showHelp).
+                vt.details = () -> HtmlLines.lines(guide.getGuide(index));
+            }
             // Selection follows focus, as the list's own arrows do.
             vt.onFocus = () -> {
                 if (index < list.getModel().getSize() && !list.isSelectedIndex(index)) {
@@ -519,6 +547,9 @@ public final class DialogScreen extends AccessScreen implements WindowScreen {
             final int row = i;
             NodeVtable vt = node(ControlTypes.RADIO, () -> tableRowText(table, row));
             vt.selected = () -> row < table.getRowCount() && table.isRowSelected(row);
+            vt.hotspot = new Hotspot(table, () -> row < table.getRowCount() && table.getColumnCount() > 0
+                    ? table.getCellRect(row, 0, true).union(table.getCellRect(row, table.getColumnCount() - 1, true))
+                    : null);
             vt.onFocus = () -> {
                 if (row < table.getRowCount() && !table.isRowSelected(row)) {
                     table.setRowSelectionInterval(row, row);
