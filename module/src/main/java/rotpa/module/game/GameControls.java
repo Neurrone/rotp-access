@@ -209,8 +209,28 @@ public final class GameControls {
         return vt;
     }
 
-    /** The modifier bits of a forwarded click that are Shift and Ctrl together. */
-    public static boolean shiftCtrl(int modifiers) {
-        return (modifiers & InputEvent.SHIFT_DOWN_MASK) != 0 && (modifiers & InputEvent.CTRL_DOWN_MASK) != 0;
+    /**
+     * Where a control is drawn: the union of the shapes the game keeps for it
+     * (a slider's label, bar and arrows), read live; shapes not painted are left out.
+     */
+    @SafeVarargs
+    public static Hotspot spot(Component owner, Supplier<? extends Shape>... shapes) {
+        return new Hotspot(owner, () -> {
+            Rectangle out = null;
+            for (Supplier<? extends Shape> s : shapes) {
+                Shape shape = s.get();
+                if (!painted(shape)) {
+                    continue;
+                }
+                Rectangle r = shape.getBounds();
+                out = out == null ? r : out.union(r);
+            }
+            return out;
+        });
+    }
+
+    /** A whole component (an Exit button, a slot panel) as a control's hotspot. */
+    public static Hotspot spot(Component c) {
+        return new Hotspot(c, () -> new Rectangle(0, 0, c.getWidth(), c.getHeight()));
     }
 }

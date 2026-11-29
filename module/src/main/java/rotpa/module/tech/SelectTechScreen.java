@@ -123,6 +123,13 @@ final class SelectTechScreen extends GameScreen {
         vt.searchText = tech::name;
         vt.details = () -> TechText.info(tech);
         vt.onFocus = () -> reveal(tech.id());
+        SelectNewTechUI owner = ui();
+        vt.hotspot = new rotpa.module.game.Hotspot(owner, () -> {
+            Map<String, AdviceBox> boxes = Reflect.get(owner, "techBoxes");
+            Rectangle list = Reflect.get(owner, "techListBox");
+            AdviceBox box = boxes == null ? null : boxes.get(tech.id());
+            return box == null || list == null ? null : box.intersection(list);
+        });
         vt.onActivate = () -> choose(cat, tech, index);
         return vt;
     }

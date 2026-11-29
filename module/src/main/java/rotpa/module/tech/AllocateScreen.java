@@ -90,8 +90,43 @@ final class AllocateScreen extends GameScreen {
         }
         b.beginStop("tree");
         buildTree(b, ui);
+        b.beginStop("headers");
+        for (int i = 0; i < TechTree.NUM_CATEGORIES; i++) {
+            b.addItem(ControlId.structural(CompositeKey.of("tech", "header", i)), header(ui, i));
+        }
         b.beginStop("summary");
         buildSummary(b, ui);
+    }
+
+    // A field's header bar on the left (AllocateTechUI.drawCategorySummary):
+    // its project and level effects; clicking a closed one opens that field's tree.
+    private NodeVtable header(final AllocateTechUI ui, final int i) {
+        final TechCategory cat = tree().category(i);
+        NodeVtable vt = new NodeVtable();
+        vt.controlType = ControlTypes.BUTTON;
+        List<NodeAnnouncement> parts = new ArrayList<NodeAnnouncement>();
+        parts.add(new NodeAnnouncement(() -> TechText.field(cat), false, AnnouncementKinds.LABEL));
+        parts.add(new NodeAnnouncement(() -> ui().selectedTechCategory() == i ? Loc.get("ui", "state.expanded")
+                : Loc.get("ui", "state.collapsed"), true, AnnouncementKinds.VALUE));
+        parts.add(new NodeAnnouncement(() -> TechText.project(cat), true, AnnouncementKinds.TOOLTIP));
+        parts.add(NodeAnnouncement.kinded(() -> String.join(", ", TechText.effects(cat)), "effects"));
+        vt.announcements = parts;
+        vt.searchText = () -> TechText.field(cat);
+        vt.details = () -> {
+            List<String> lines = new ArrayList<String>();
+            lines.add(TechText.project(cat));
+            lines.addAll(TechText.effects(cat));
+            return lines;
+        };
+        vt.onActivate = () -> {
+            AllocateTechUI owner = ui();
+            if (owner.selectedTechCategory() != i) {
+                GameControls.click(owner, arrayItem(owner, "catBox", i), 1, 0, "field header");
+            }
+        };
+        vt.stateText = () -> Loc.get("ui", "tech.opened", "field", TechText.field(cat));
+        vt.hotspot = GameControls.spot(ui, () -> arrayItem(ui, "catBox", i));
+        return vt;
     }
 
     // ---- the six fields ----
@@ -143,7 +178,16 @@ final class AllocateScreen extends GameScreen {
             }
         };
         vt.stateText = () -> TechText.field(cat) + " " + share(cat) + ", " + rp(cat);
+        AllocateTechUI owner = ui();
+        vt.hotspot = GameControls.spot(owner, () -> arrayItem(owner, "labelBox", i),
+                () -> arrayItem(owner, "sliderBox", i), () -> arrayItem(owner, "leftArrow", i),
+                () -> arrayItem(owner, "rightArrow", i));
         return vt;
+    }
+
+    private static java.awt.Shape arrayItem(Object owner, String field, int i) {
+        Object arr = Reflect.get(owner, field);
+        return arr == null ? null : (java.awt.Shape) java.lang.reflect.Array.get(arr, i);
     }
 
     private static String share(TechCategory cat) {
@@ -203,6 +247,7 @@ final class AllocateScreen extends GameScreen {
             return lines;
         };
         vt.onFocus = () -> reveal(tech);
+        vt.hotspot = new rotpa.module.game.Hotspot(ui(), () -> drawnBox(tech));
         vt.onActivate = () -> {
             if (!selectable(cat, tech, asInfo)) {
                 Narrate.say(Events.RESULT, Loc.get("ui", "tech.not_selectable", "tech", tech.name(),
@@ -250,6 +295,26 @@ final class AllocateScreen extends GameScreen {
             return cost + ", " + GameText.t("TECH_CHANGE_RESEARCH");
         }
         return cost;
+    }
+
+    // Where the tree draws the tech's box on the panel, or null when scrolled out of view.
+    private Rectangle drawnBox(Tech tech) {
+        AllocateTechUI ui = ui();
+        Map<RoundRectangle2D.Float, String> boxes = Reflect.get(ui, "techForGuide");
+        Rectangle treeBox = Reflect.get(ui, "treeBox");
+        Integer treeX = Reflect.get(ui, "treeX");
+        Integer treeY = Reflect.get(ui, "treeY");
+        if (boxes == null || treeBox == null || treeX == null || treeY == null) {
+            return null;
+        }
+        for (Map.Entry<RoundRectangle2D.Float, String> e : boxes.entrySet()) {
+            if (e.getValue().equals(tech.id())) {
+                Rectangle r = e.getKey().getBounds();
+                r.translate(treeBox.x - treeX, treeBox.y - treeY);
+                return r.intersection(treeBox);
+            }
+        }
+        return null;
     }
 
     // The hover mirror for a tech: scroll the game's tree so the tech's box
@@ -303,6 +368,7 @@ final class AllocateScreen extends GameScreen {
         NodeVtable divert = GameControls.check(() -> GameText.t("TECH_EMPIRE_TECH_RESERVE_OPT"),
                 () -> TechText.player().divertColonyExcessToResearch());
         divert.onActivate = () -> GameControls.click(ui(), Reflect.get(ui(), "techBox"), 1, 0, "divert check box");
+        divert.hotspot = GameControls.spot(ui, () -> Reflect.get(ui, "techBox"));
         b.addItem(ControlId.structural("tech.divert"), divert);
 
         NodeVtable eq = GameControls.button(() -> GameText.t("TECH_EQUALIZE"), null,
@@ -316,6 +382,7 @@ final class AllocateScreen extends GameScreen {
             }
         };
         eq.stateText = this::allShares;
+        eq.hotspot = GameControls.spot(ui, () -> Reflect.get(ui, "equalizeButton"));
         b.addItem(ControlId.structural("tech.equalize"), eq);
 
         NodeVtable free = GameControls.check(() -> Loc.get("ui", "tech.show_free"),
@@ -331,6 +398,7 @@ final class AllocateScreen extends GameScreen {
         more.announcements.add(new NodeAnnouncement(AllocateScreen::moreValue, true, AnnouncementKinds.VALUE));
         more.onActivate = () -> GameControls.click(ui(), Reflect.get(ui(), "moreBox"), 1, 0, "more button");
         more.stateText = AllocateScreen::moreValue;
+        more.hotspot = GameControls.spot(ui, () -> Reflect.get(ui, "moreBox"));
         b.addItem(ControlId.structural("tech.more"), more);
 
         NodeVtable help = GameControls.button(() -> Loc.get("ui", "button.help"), null,
@@ -340,6 +408,7 @@ final class AllocateScreen extends GameScreen {
                 GameControls.click(ui(), Reflect.get(ui(), "helpBox"), button, 0, "help button");
             }
         };
+        help.hotspot = GameControls.spot(ui, () -> Reflect.get(ui, "helpBox"));
         b.addItem(ControlId.structural("tech.help"), help);
 
         NodeVtable exit = GameControls.button(() -> GameText.t("BUTTON_EXIT"), null, null);
@@ -351,6 +420,10 @@ final class AllocateScreen extends GameScreen {
                 ui().exit(true);
             }
         };
+        ExitButton exitButton = GameControls.find(ui, ExitButton.class);
+        if (exitButton != null) {
+            exit.hotspot = GameControls.spot(exitButton);
+        }
         b.addItem(ControlId.structural("tech.exit"), exit);
     }
 

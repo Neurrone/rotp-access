@@ -112,6 +112,10 @@ final class PickerScreen extends AccessScreen {
                 p.repaint();
             };
             vt.stateText = () -> Loc.get("ui", "design.sorted", "column", header(p, col));
+            vt.hotspot = new rotpa.module.game.Hotspot(p, () -> {
+                List<java.awt.Rectangle> boxes = Reflect.get(p, "sortingBoxes");
+                return boxes == null || col >= boxes.size() ? null : boxes.get(col);
+            });
             b.addItem(ControlId.structural(CompositeKey.of("picker", "sort", c)), vt);
         }
     }
@@ -131,6 +135,12 @@ final class PickerScreen extends AccessScreen {
         vt.searchText = () -> cell(p, comp, 0);
         vt.details = () -> otherCells(p, comp);
         vt.onFocus = () -> reveal(p, comp);
+        vt.hotspot = new rotpa.module.game.Hotspot(p, () -> {
+            List<java.awt.Rectangle> boxes = Reflect.get(p, "selectionBoxes");
+            Integer start = Reflect.get(p, "startIndex");
+            int row = components(p).indexOf(comp) - (start == null ? 0 : start);
+            return boxes == null || row < 0 || row >= boxes.size() ? null : boxes.get(row);
+        });
         vt.onActivate = () -> {
             int idx = components(p).indexOf(comp);
             if (idx < 0) {

@@ -146,6 +146,17 @@ final class DesignScreen extends GameScreen {
         return t;
     }
 
+    // A part's hotspot: its field with the arrows beside it.
+    private rotpa.module.game.Hotspot partSpot(String areaField) {
+        int colon = areaField.indexOf(':');
+        String base = colon < 0 ? areaField : areaField.substring(0, colon);
+        final int idx = colon < 0 ? -1 : Integer.parseInt(areaField.substring(colon + 1));
+        final String stem = base.endsWith("Area") ? base.substring(0, base.length() - 4) : base;
+        return GameControls.spot(config(), () -> partArea(areaField),
+                () -> idx < 0 ? (Shape) area(stem + "Decr") : (Shape) area(stem + "Decr", idx),
+                () -> idx < 0 ? (Shape) area(stem + "Incr") : (Shape) area(stem + "Incr", idx));
+    }
+
     private Component slotPanel(int i) {
         return area("designPanels", i);
     }
@@ -208,11 +219,15 @@ final class DesignScreen extends GameScreen {
                 GameControls.click(title, (Shape) Reflect.get(title, "prototypeBox"), 1, 0, "prototype slot");
             }
         };
+        if (title != null) {
+            proto.hotspot = GameControls.spot(title, () -> (Shape) Reflect.get(title, "prototypeBox"));
+        }
         b.addItem(ControlId.structural(CompositeKey.of("design", "slot", -1)), proto);
         if (title != null && GameControls.painted(Reflect.get(title, "copyButton"))) {
             NodeVtable copy = copyNode(-1);
             copy.onActivate = () -> copyInto(title, Reflect.get(title, "copyButton"),
                     lab().prototypeDesign());
+            copy.hotspot = GameControls.spot(title, () -> (Shape) Reflect.get(title, "copyButton"));
             b.addItem(ControlId.structural(CompositeKey.of("design", "copy", -1)), copy);
         }
         b.endRow();
@@ -226,11 +241,13 @@ final class DesignScreen extends GameScreen {
             NodeVtable vt = slotNode(i);
             vt.onActivate = () -> GameControls.click(panel,
                     new Rectangle(panel.getWidth() * 3 / 4, panel.getHeight() / 2, 1, 1), 1, 0, "design slot");
+            vt.hotspot = GameControls.spot(panel);
             b.addItem(ControlId.structural(CompositeKey.of("design", "slot", i)), vt);
             Rectangle copyArea = area("copyButtonArea", i);
             if (GameControls.painted(copyArea)) {
                 NodeVtable copy = copyNode(i);
                 copy.onActivate = () -> copyInto(panel, area("copyButtonArea", slot), lab().design(slot));
+                copy.hotspot = GameControls.spot(panel, () -> (Shape) area("copyButtonArea", slot));
                 b.addItem(ControlId.structural(CompositeKey.of("design", "copy", i)), copy);
             }
             b.addItem(ControlId.structural(CompositeKey.of("design", "default", i)), defaultNode(i, panel));
@@ -352,6 +369,7 @@ final class DesignScreen extends GameScreen {
             GameControls.click(panel, (Shape) Reflect.get(slotPanel, "defaultDesignArea"), 1,
                     mods & InputEvent.SHIFT_DOWN_MASK, "default design marker");
         };
+        vt.hotspot = GameControls.spot(panel, () -> (Shape) Reflect.get(slotPanel(slot), "defaultDesignArea"));
         vt.stateText = () -> Loc.get("ui", lab().design(slot).isDefaultDesign() ? "design.is_default" : "design.not_default",
                 "design", slotName(slot));
         return vt;
@@ -430,7 +448,7 @@ final class DesignScreen extends GameScreen {
         for (int i = 0; i < stats.size(); i++) {
             final int n = i;
             b.addItem(ControlId.structural(CompositeKey.of("design", "stat", i)),
-                    GameControls.text(() -> DesignText.stats(des()).get(n)));
+                    stat(() -> DesignText.stats(des()).get(n), "combatStatsArea"));
         }
         b.popContext();
         b.pushContext("design.engines", () -> GameText.t("SHIP_DESIGN_ENGINES_TITLE"));
@@ -438,9 +456,15 @@ final class DesignScreen extends GameScreen {
         for (int i = 0; i < engines.size(); i++) {
             final int n = i;
             b.addItem(ControlId.structural(CompositeKey.of("design", "enginestat", i)),
-                    GameControls.text(() -> DesignText.engines(des()).get(n)));
+                    stat(() -> DesignText.engines(des()).get(n), "engineStatsArea"));
         }
         b.popContext();
+    }
+
+    private NodeVtable stat(Supplier<String> line, String areaField) {
+        NodeVtable vt = GameControls.text(line);
+        vt.hotspot = GameControls.spot(config(), () -> (Shape) area(areaField));
+        return vt;
     }
 
     private void component(GraphBuilder b, String id, final String titleKey, String areaField,
@@ -488,6 +512,7 @@ final class DesignScreen extends GameScreen {
         vt.searchText = label;
         vt.details = details;
         vt.onFocus = () -> GameControls.hover(config(), partArea(areaField));
+        vt.hotspot = partSpot(areaField);
         if (des().active()) {
             return vt;
         }
@@ -534,6 +559,7 @@ final class DesignScreen extends GameScreen {
         vt.searchText = label;
         vt.details = () -> DesignText.weapon(des(), bank);
         vt.onFocus = () -> GameControls.hover(config(), (Shape) area("weaponCountArea", bank));
+        vt.hotspot = partSpot("weaponCountArea:" + bank);
         if (des().active()) {
             return vt;
         }
@@ -579,6 +605,8 @@ final class DesignScreen extends GameScreen {
                 new NodeAnnouncement(value, true, AnnouncementKinds.VALUE)));
         vt.details = () -> Arrays.asList(GameText.t("SHIP_DESIGN_HELP_2J"));
         vt.onFocus = () -> GameControls.hover(config(), (Shape) area("shipImageArea"));
+        vt.hotspot = GameControls.spot(config(), () -> (Shape) area("shipImageArea"), () -> (Shape) area("shipImageDecr"),
+                () -> (Shape) area("shipImageIncr"));
         vt.onAdjust = (sign, large) -> GameControls.click(config(),
                 (Shape) area(sign < 0 ? "shipImageDecr" : "shipImageIncr"), 1, 0, "ship image arrow");
         vt.stateText = () -> label.get() + " " + value.get();
@@ -598,6 +626,16 @@ final class DesignScreen extends GameScreen {
                 new NodeAnnouncement(label, false, AnnouncementKinds.LABEL),
                 new NodeAnnouncement(value, true, AnnouncementKinds.VALUE)));
         vt.details = () -> Arrays.asList(GameText.t("SHIP_DESIGN_HELP_1L"));
+        vt.hotspot = new rotpa.module.game.Hotspot(config(), () -> {
+            java.awt.Rectangle out = null;
+            for (int c = 0; c < ShipDesign.shipColors.length; c++) {
+                Shape box = area("shipColorArea", c);
+                if (GameControls.painted(box)) {
+                    out = out == null ? box.getBounds() : out.union(box.getBounds());
+                }
+            }
+            return out;
+        });
         vt.onAdjust = (sign, large) -> {
             int next = tintIndex() + sign;
             if (next < 0 || next >= ShipDesign.shipColors.length) {
@@ -637,6 +675,7 @@ final class DesignScreen extends GameScreen {
             rename.onActivate = () -> {
                 GameControls.click(config(), (Shape) area("renameButtonArea"), 1, 0, "rename button");
             };
+            rename.hotspot = GameControls.spot(config(), () -> (Shape) area("renameButtonArea"));
             b.addItem(ControlId.structural("design.rename"), rename);
             if (lab().canScrapADesign()) {
                 NodeVtable scrap = GameControls.button(() -> GameText.t("SHIP_DESIGN_SCRAP_BUTTON"), null, null);
@@ -650,6 +689,7 @@ final class DesignScreen extends GameScreen {
                         Narrate.say(Events.RESULT, Loc.get("ui", "design.scrapped", "design", name));
                     }
                 };
+                scrap.hotspot = GameControls.spot(config(), () -> (Shape) area("scrapButtonArea"));
                 b.addItem(ControlId.structural("design.scrap"), scrap);
             }
         } else {
@@ -662,6 +702,7 @@ final class DesignScreen extends GameScreen {
                 }
             };
             clear.stateText = () -> Loc.get("ui", "design.cleared", "totals", DesignText.totals(des()));
+            clear.hotspot = GameControls.spot(config(), () -> (Shape) area("clearButtonArea"));
             b.addItem(ControlId.structural("design.clear"), clear);
 
             NodeVtable auto = GameControls.button(() -> GameText.t("SHIP_DESIGN_AUTO_BUTTON"), null,
@@ -679,6 +720,7 @@ final class DesignScreen extends GameScreen {
                 }
             };
             auto.stateText = this::designSummary;
+            auto.hotspot = GameControls.spot(config(), () -> (Shape) area("autoButtonArea"));
             b.addItem(ControlId.structural("design.auto"), auto);
 
             if (GameControls.painted(area("createButtonArea"))) {
@@ -692,6 +734,7 @@ final class DesignScreen extends GameScreen {
                     }
                     GameControls.click(config(), (Shape) area("createButtonArea"), 1, 0, "deploy button");
                 };
+                deploy.hotspot = GameControls.spot(config(), () -> (Shape) area("createButtonArea"));
                 b.addItem(ControlId.structural("design.deploy"), deploy);
             } else if (slot < 0) {
                 b.addItem(ControlId.structural("design.noslot"),
@@ -728,6 +771,7 @@ final class DesignScreen extends GameScreen {
                     GameControls.click(title, (Shape) Reflect.get(title, "helpBox"), button, 0, "help button");
                 }
             };
+            help.hotspot = GameControls.spot(title, () -> (Shape) Reflect.get(title, "helpBox"));
             b.addItem(ControlId.structural("design.help"), help);
         }
         NodeVtable exit = GameControls.button(() -> GameText.t("BUTTON_EXIT"), null, null);
@@ -737,6 +781,10 @@ final class DesignScreen extends GameScreen {
                 Mouse.click(button, new Point(button.getWidth() / 2, button.getHeight() / 2), 1, 0);
             }
         };
+        ExitButton exitButton = GameControls.find(ui(), ExitButton.class);
+        if (exitButton != null) {
+            exit.hotspot = GameControls.spot(exitButton);
+        }
         b.addItem(ControlId.structural("design.exit"), exit);
     }
 
@@ -782,6 +830,7 @@ final class DesignScreen extends GameScreen {
             return l;
         };
         vt.onFocus = () -> GameControls.hover(config(), (Shape) area(areaField));
+        vt.hotspot = GameControls.spot(config(), () -> (Shape) area(areaField));
         vt.onClick = (button, mods) -> GameControls.click(config(), (Shape) area(areaField), button, 0,
                 GameText.t(labelKey));
         vt.onAdjust = (sign, large) -> GameControls.wheel(config(), (Shape) area(areaField), -sign, 0,

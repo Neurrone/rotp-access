@@ -183,6 +183,7 @@ final class DiscoverScreen extends GameScreen {
                     NodeVtable skip = GameControls.button(() -> GameText.t("COUNCIL_SKIP_NEXT_TECHS"), null, null);
                     skip.onActivate = () -> act(() -> GameControls.click(ui(), (Rectangle) Reflect.get(ui(), "skipButton"),
                             1, 0, "skip next reports"), null);
+                    skip.hotspot = GameControls.spot(ui(), () -> Reflect.get(ui(), "skipButton"));
                     b.addItem(ControlId.structural("discover.skip"), skip);
                 }
                 break;
@@ -202,6 +203,7 @@ final class DiscoverScreen extends GameScreen {
         NodeVtable vt = GameControls.button(emp::name, null, null);
         vt.onActivate = () -> act(() -> GameControls.key(ui(), KeyEvent.VK_0 + n, 0),
                 () -> Loc.get("ui", "tech.framed", "empire", emp.name()));
+        vt.hotspot = GameControls.spot(ui(), () -> Reflect.get(ui(), buttonField));
         b.addItem(ControlId.referenced(emp, CompositeKey.of("discover", "frame", n)), vt);
     }
 
@@ -209,6 +211,7 @@ final class DiscoverScreen extends GameScreen {
         NodeVtable vt = GameControls.button(label, null, null);
         vt.onActivate = () -> act(() -> GameControls.key(ui(), KeyEvent.VK_0 + n, 0),
                 () -> Loc.get("ui", "tech.chose", "choice", label.get()));
+        vt.hotspot = GameControls.spot(ui(), () -> Reflect.get(ui(), "button" + n));
         b.addItem(ControlId.structural(CompositeKey.of("discover", "choice", n)), vt);
     }
 

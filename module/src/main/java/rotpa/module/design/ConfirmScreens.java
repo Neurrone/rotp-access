@@ -169,6 +169,7 @@ final class ConfirmScreens {
                     return field.getCaretPosition() == e ? s : e;
                 }
             };
+            vt.hotspot = GameControls.spot(field);
             b.addItem(ControlId.structural("design.create.name"), vt);
         }
     }
@@ -240,10 +241,12 @@ final class ConfirmScreens {
             NodeVtable scrap = GameControls.button(() -> GameText.t("SHIP_DESIGN_SCRAP_OK"), null, null);
             scrap.onActivate = () -> GameControls.click(p, (Shape) Reflect.get(p, "scrapButtonArea"), 1, 0,
                     "scrap confirm");
+            scrap.hotspot = GameControls.spot(p, () -> (Shape) Reflect.get(p, "scrapButtonArea"));
             b.addItem(ControlId.structural("design.scrap.ok"), scrap);
             NodeVtable cancel = GameControls.button(() -> GameText.t("SHIP_DESIGN_SCRAP_CANCEL"), null, null);
             cancel.onActivate = () -> GameControls.click(p, (Shape) Reflect.get(p, "cancelButtonArea"), 1, 0,
                     "scrap cancel");
+            cancel.hotspot = GameControls.spot(p, () -> (Shape) Reflect.get(p, "cancelButtonArea"));
             b.addItem(ControlId.structural("design.scrap.cancel"), cancel);
             List<String> lines = lines(p);
             for (int i = 0; i < lines.size(); i++) {

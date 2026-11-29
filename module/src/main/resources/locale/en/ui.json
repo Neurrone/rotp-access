@@ -81,9 +81,7 @@
   "glance.research_ready": "{tech}, {status}",
   "glance.research_progress": "{tech}, {rp}",
 
-  "button.help": "Help",
   "button.hotkeys": "List the screen's hotkeys",
-  "hint.enter": "Enter",
   "events.tech": "Research news",
   "tech.share": "{pct}%",
   "tech.share_locked": "{pct}%, locked",
@@ -107,7 +105,7 @@
   "tech.wait": "Wait",
   "tech.framed": "{empire} framed",
   "tech.chose": "{choice}",
-  "hint.escape": "Escape",
+  "tech.opened": "{field} open",
   "design.pair": "{label} {value}",
   "design.changed": "{label} {value}. {totals}",
   "design.first": "{value}, first",

@@ -52,6 +52,24 @@ final class Coverage {
     /** Fields known to hold layout, not controls: "SimpleClassName.field". */
     private static final List<String> IGNORED = new ArrayList<String>();
 
+    /**
+     * Panels whose areas are drawn on another of their components, by simple
+     * class name to that component's field: DesignUI keeps its part and
+     * button areas but paints them on its configPanel. (An AdviceBox that
+     * names its own pane is placed by that pane in any case.)
+     */
+    private static final Map<String, String> DRAWN_ON = new LinkedHashMap<String, String>();
+
+    static {
+        DRAWN_ON.put("DesignUI", "configPanel");
+        // The design name dialog keeps its name field focused (it requests
+        // focus on every paint); its Deploy/Rename and Cancel buttons are the
+        // field's own Enter and Escape (ConfirmCreateUI's InputMap), named in
+        // the field's usage hint.
+        IGNORED.add("ConfirmCreateUI.createButtonArea");
+        IGNORED.add("ConfirmCreateUI.cancelButtonArea");
+    }
+
     private static final class Element {
         final String name;
         final Rectangle area; // in root-pane coordinates
@@ -151,6 +169,7 @@ final class Coverage {
     // The panel's own fields, from its class up to (not including) BasePanel.
     private static void fields(Component panel, JRootPane root, List<Element> out, Map<Object, Boolean> seen) {
         Map<String, Rectangle> found = new LinkedHashMap<String, Rectangle>();
+        panes.clear();
         for (Class<?> cls = panel.getClass(); cls != null && cls != BasePanel.class && cls != JPanel.class
                 && cls != JComponent.class; cls = cls.getSuperclass()) {
             for (Field f : cls.getDeclaredFields()) {
@@ -171,19 +190,34 @@ final class Coverage {
                 add(name, v, found, seen);
             }
         }
-        Rectangle visible = new Rectangle(0, 0, panel.getWidth(), panel.getHeight());
+        Component drawnOn = panel;
+        String onField = DRAWN_ON.get(panel.getClass().getSimpleName());
+        if (onField != null) {
+            Object c = rotpa.module.game.Reflect.get(panel, onField);
+            if (c instanceof Component) {
+                drawnOn = (Component) c;
+            }
+        }
         for (Map.Entry<String, Rectangle> e : found.entrySet()) {
             Rectangle r = e.getValue();
-            if (r.width <= 0 || r.height <= 0 || !visible.intersects(r)) {
+            Component owner = panes.containsKey(e.getKey()) ? panes.get(e.getKey()) : drawnOn;
+            Rectangle visible = new Rectangle(0, 0, owner.getWidth(), owner.getHeight());
+            if (r.width <= 0 || r.height <= 0 || !owner.isShowing() || !visible.intersects(r)) {
                 continue;
             }
-            out.add(new Element(e.getKey(), SwingUtilities.convertRectangle(panel, r, root)));
+            out.add(new Element(e.getKey(), SwingUtilities.convertRectangle(owner, r, root)));
         }
     }
+
+    // Areas placed by the pane their AdviceBox names (filled by add, read by fields).
+    private static final Map<String, Component> panes = new LinkedHashMap<String, Component>();
 
     private static void add(String name, Object v, Map<String, Rectangle> found, Map<Object, Boolean> seen) {
         if (v == null || v instanceof Component) {
             return;
+        }
+        if (v instanceof rotp.util.AdviceBox && ((rotp.util.AdviceBox) v).getPane() != null) {
+            panes.put(name, ((rotp.util.AdviceBox) v).getPane());
         }
         if (v instanceof Rectangle) {
             if (seen.put(v, Boolean.TRUE) == null) {
