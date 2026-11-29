@@ -54,7 +54,14 @@ public final class MainMenuScreen extends GameScreen {
     public void build(GraphBuilder b) {
         BasePanel ui = panel();
         b.beginStop("menu");
-        for (String field : MENU) {
+        // In the order drawn, top to bottom (the restart-only menu draws
+        // Restart above Settings).
+        List<String> menu = new java.util.ArrayList<String>(java.util.Arrays.asList(MENU));
+        menu.sort(java.util.Comparator.comparingInt(f -> {
+            BaseText t = rotpa.module.game.Reflect.get(ui, f);
+            return t == null ? Integer.MAX_VALUE : t.y();
+        }));
+        for (String field : menu) {
             add(b, ui, field);
         }
         b.beginStop("other");
@@ -133,8 +140,20 @@ public final class MainMenuScreen extends GameScreen {
         if (!PaintedText.shown(t)) {
             return;
         }
-        b.addItem(ControlId.referenced(t, CompositeKey.of("main-menu", field)),
-                PaintedText.button(t, ui, hints(field)));
+        rotpa.core.graph.NodeVtable vt = PaintedText.button(t, ui, hints(field));
+        if ("shrinkText".equals(field) || "enlargeText".equals(field)) {
+            // The window size the game shows beside them while either is hovered (winSizeText).
+            vt.announcements = new java.util.ArrayList<rotpa.core.graph.NodeAnnouncement>(vt.announcements);
+            vt.announcements.add(new rotpa.core.graph.NodeAnnouncement(
+                    () -> rotpa.module.game.GameText.t("GAME_WINDOW_SIZE",
+                            String.valueOf(rotp.ui.UserPreferences.screenSizePct())),
+                    true, rotpa.core.graph.AnnouncementKinds.VALUE));
+            final BaseText size = rotpa.module.game.Reflect.get(ui, "winSizeText");
+            if (vt.hotspot instanceof rotpa.module.game.Hotspot && size != null) {
+                vt.hotspot = ((rotpa.module.game.Hotspot) vt.hotspot).with(() -> size.bounds());
+            }
+        }
+        b.addItem(ControlId.referenced(t, CompositeKey.of("main-menu", field)), vt);
     }
 
     // Ctrl+click is each entry's alternative (GameUI.mouseReleased), named by

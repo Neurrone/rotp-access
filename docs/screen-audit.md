@@ -29,7 +29,7 @@ Coverage counts below are the final ones. "Without hotspot" means mod nodes that
 - Coverage: 0 uncovered (39 areas with the language list open).
 - Fixed: the language control now also claims the game's language list (`GameLanguagePane.lang`), which appears on focus.
 - Checked: entries match the screenshot in game and no-game states (Save unavailable without a game); Continue, New Game, Ctrl+Enter quick start, Settings, Save, H help overlay.
-- Not reached: the `canRestart()` state (Settings and Restart only) needs a display change; Restart relaunches the JVM.
+- Restart-only state (follow-up, 2026-11-29): reached through the game's own Shrink control (window size 93% to 88%, which makes `GameUI.canRestart` true): the menu showed only Restart and Settings (screenshot). Fixed: the mod listed Settings before Restart; the menu now follows the drawn order (top to bottom). Added: Shrink and Expand say the window size the game shows beside them while hovered ("(88%)", `winSizeText`, which they now claim). Coverage 13 areas, 0 uncovered. Restart was not pressed (it relaunches the JVM); Expand brought the size back to 93% and the full menu returned.
 
 ### Species setup (SetupRaceUI)
 - Coverage: 0 uncovered (2 without hotspot: Random species and Rename species, the game's R and N hotkeys).
