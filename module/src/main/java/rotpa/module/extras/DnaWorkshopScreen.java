@@ -159,7 +159,7 @@ final class DnaWorkshopScreen extends AccessScreen {
         }
         Supplier<String> label = () -> p instanceof ICRSettings ? HtmlLines.flat(((ICRSettings<?>) p).guiSettingDisplayStr())
                 : HtmlLines.flat(p.getGuiDisplay());
-        NodeVtable vt = SwingNodes.base(ControlTypes.SLIDER, label);
+        NodeVtable vt = SwingNodes.base(edit ? ControlTypes.SLIDER : ControlTypes.BUTTON, label);
         vt.details = () -> {
             List<String> lines = new ArrayList<String>(HtmlLines.lines(GameText.t(rotp.model.empires.species.SpeciesSettings.ROOT + "FLEET_HELP")));
             lines.addAll(HtmlLines.lines(p.getGuide()));
@@ -239,7 +239,7 @@ final class DnaWorkshopScreen extends AccessScreen {
         NodeVtable vt = SwingNodes.base(ControlTypes.RADIO, () -> HtmlLines.flat(s.guiCostOptionStr(optionIdx)));
         // Said as a state, not the SELECTED part: that would land Tab into the column on this option.
         vt.announcements.add(new NodeAnnouncement(() -> s.index() == optionIdx ? Loc.get("ui", "state.selected") : null,
-                true, AnnouncementKinds.STATE));
+                true, AnnouncementKinds.VALUE));
         vt.details = () -> details(s);
         if (edit) {
             vt.onActivate = () -> {

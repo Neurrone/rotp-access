@@ -51,7 +51,7 @@ final class AdvisorWatch {
     }
 
     private static void say(String html) {
-        String text = GameControls.clean(html);
+        String text = GameControls.clean(html).replaceAll("\\.\\s*\\.", ".");
         if (!text.isEmpty() && !"null".equals(text)) {
             Speech.queue(Loc.get("ui", "advisor.says", "text", text));
         }

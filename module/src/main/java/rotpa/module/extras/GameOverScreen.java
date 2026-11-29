@@ -71,8 +71,10 @@ final class GameOverScreen extends GameScreen {
         if (ui == null) {
             return;
         }
-        b.addItem(ControlId.structural(CompositeKey.of("game-over", "title")),
-                GameControls.text(() -> ui().gameOverTitle()));
+        // The title and the story are painted over the ending picture (drawEndingScene): their hotspot is the panel.
+        NodeVtable title = GameControls.text(() -> ui().gameOverTitle());
+        title.hotspot = whole(ui);
+        b.addItem(ControlId.structural(CompositeKey.of("game-over", "title")), title);
         List<String> story = story();
         for (int i = 0; i < story.size(); i++) {
             final int n = i;
@@ -80,6 +82,7 @@ final class GameOverScreen extends GameScreen {
                 List<String> now = story();
                 return n < now.size() ? now.get(n) : "";
             });
+            vt.hotspot = whole(ui);
             b.addItem(ControlId.structural(CompositeKey.of("game-over", "story", i)), vt);
         }
         if (!extinct()) {
@@ -87,6 +90,10 @@ final class GameOverScreen extends GameScreen {
         }
         button(b, "replayBox", "GAME_OVER_REPLAY");
         button(b, "exitBox", "GAME_OVER_EXIT");
+    }
+
+    private static rotpa.module.game.Hotspot whole(GameOverUI ui) {
+        return new rotpa.module.game.Hotspot(ui, () -> new Rectangle(0, 0, ui.getWidth(), ui.getHeight()));
     }
 
     private void button(GraphBuilder b, final String field, final String labelKey) {

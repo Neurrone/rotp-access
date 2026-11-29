@@ -12,7 +12,6 @@ Loose ends found while building and merging, with where they came from. Remove a
 - Races (phase 7): not reached live yet: the council's accept/reject ruling, the sabotage result screen, the frame-an-empire choice (DiscoverTechUI steal mode), Manage Spies and the Manage Diplomats rows with empires in range, Status charts with many turns of data.
 - Races: /coverage flags fields the game leaves stale when switching between the player and another empire (Intelligence: spyMaxIncr/Decr, maxSpyBox; Military: shipListBox, maxBases*; Intelligence other: manageSpiesBox; Diplomacy other: buttonSlider). Confirm each against a screenshot of that view and teach Coverage to skip areas the current view does not draw. The empty contacts list (contactsListBox, no known empires yet) is flagged too.
 - Spy report overlay: the map's bottom buttons and range areas under it are flagged; if the game still accepts clicks on them while the report is up, the mod must offer them.
-- The Races abilities button opens the DNA workshop (phase 8).
 - Combat prompt: its info pane also draws an empire panel (ships by hull size, planetary shields) that is not read; only the design rows are. (phase 5)
 - Combat results: the "Click or Escape to Continue" line is not read. Flag colour changes say "changed" without the colour's name. (phase 5)
 - Combat: narration during the game's Auto-Play runs on its thread and is caught by the per-frame check, so it can lag. (phase 5)
@@ -23,8 +22,11 @@ Loose ends found while building and merging, with where they came from. Remove a
 - Map warnings (memory low, autosave failed): coverage lists the map's own panels underneath; check whether those still take clicks while a warning is up.
 - Map screen chrome: the main button bar (Game, Systems, Fleets, Designs, Empires, Colonies, Tech, Next Turn) and the help sprite are not reachable from the map except by the game's hotkeys; /coverage lists them. (phase 3)
 - Map prompts not seen live: bombard prompt (and its result page), bombarded notice, ground battle; fleet redirect in flight (needs hyperspace communications) and retreat destination; the colony naming screen's own OK button (the game's field Enter was used). (phase 3)
-- Colony panel Mandate opens the game's GovernorFrame (a separate window, phase 8); Shift and right click open its settings pages. (phase 3)
 - Fleets screen (phase 6): a real mass deployment, rally to stargates, stop rallies, cancel transports and undeploy not seen live (need the orders or techs). The map control sprites (zoom, range and flight-path toggles on the map's left edge) are unreachable on the main, Fleets and Systems maps.
-- Planets (phase 6): the Mandate button opens GovernorFrame (a separate window); its reading is not part of this screen. The game's hover highlight stays on the last control the mod hovered until the next hover.
+- Planets (phase 6): the game's hover highlight stays on the last control the mod hovered until the next hover.
 - Planets screen: the multi-colony pane's per-category lock keys (Ctrl/Shift+S, D, W, E, R) are offered only as game hotkeys in F1; every action must also be a control. (phase 6)
-- Governor: Mandate opens the GovernorFrame window (phase 8 agent).
+- On-demand advisor (phase 8): the game's F1 on the map, design and planets screens opens it when the "show advisor" option is on (the default), but F1 is the mod's key help, so it is reachable only with that option off (then Ctrl+F1). Its welcome and each element's help are spoken (extras/AdvisorWatch) as the game's hover reaches an element, which the mod's focus does for few of them; its round OK button (MainUI.nextTurnControls) has no control on the map. Owner question: a key for it, or leave it.
+- Map advice (MapOverlayAdvice, phase 8): the mod reads it as a prompt (title, text, Dismiss); the game keeps the map's controls live under it, which the mod reaches after Dismiss. /coverage lists them while it is up.
+- Governor window (phase 8): changing "% Size" or "% Bright" restyles the window, which briefly loses the keyboard; focus lands back on its first control.
+- History (phase 8): the replay draws no fleets (its map handler's drawShips is false), so plan 3.4 item 36's "fleet summary" has nothing to read.
+- Game over (phase 8): Exit to the main menu (without "A few more turns") not walked live.
