@@ -56,7 +56,54 @@ public final class KeyBindings {
         KeyBindings b = new KeyBindings(keys, settings);
         current = b;
         b.applySaved();
+        rotpa.module.game.Hints.rebound = b::hintName;
         return b;
+    }
+
+    // The usage hints' chord names over the click and arrow keys:
+    // each hint key's chords, as (action, Shift, Ctrl), and how they join.
+    private static final Object[][] HINTS = {
+            {"hint.enter", "or", "click.left", false, false},
+            {"hint.ctrl_enter", "or", "click.left", false, true},
+            {"hint.shift_enter", "or", "click.left", true, false},
+            {"hint.ctrl_shift_enter", "or", "click.left", true, true},
+            {"hint.backslash", "or", "click.right", false, false},
+            {"hint.shift_backslash", "or", "click.right", true, false},
+            {"hint.delete", "or", "click.middle", false, false},
+            {"hint.ctrl_delete", "or", "click.middle", false, true},
+            {"hint.enter_backslash", "or", "click.left", false, false, "click.right", false, false},
+            {"hint.ctrl_click", "or", "click.left", false, true, "click.right", false, true},
+            {"hint.ctrl_shift_click", "or", "click.left", true, true, "click.right", true, true},
+            {"hint.arrows", "and", "nav.LEFT", false, false, "nav.RIGHT", false, false},
+            {"hint.shift_arrows", "or", "adjust.large.down", false, false, "adjust.large.up", false, false},
+    };
+
+    /** A hint chord's name with the player's keys, or null while every key it names is the default. */
+    String hintName(String hintKey) {
+        for (Object[] h : HINTS) {
+            if (!h[0].equals(hintKey)) {
+                continue;
+            }
+            boolean rebound = false;
+            List<String> names = new ArrayList<String>();
+            for (int i = 2; i < h.length; i += 3) {
+                InputAction a = keys.find((String) h[i]);
+                if (a == null || a.chords().isEmpty()) {
+                    return null;
+                }
+                rebound |= !a.hasDefaultChords();
+                KeyChord c = a.chords().get(0);
+                boolean shift = (Boolean) h[i + 1] || c.shift;
+                boolean ctrl = (Boolean) h[i + 2] || c.ctrl;
+                names.add(c.withModifiers(shift, ctrl, c.alt).display(9));
+            }
+            if (!rebound) {
+                return null;
+            }
+            return names.size() == 1 ? names.get(0)
+                    : Loc.get("ui", "hint.join_" + h[1], "a", names.get(0), "b", names.get(1));
+        }
+        return null;
     }
 
     private void applySaved() {

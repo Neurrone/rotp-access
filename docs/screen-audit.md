@@ -155,3 +155,17 @@ Walked on a quick-start Bulrathi game played to turn 49 with the Next Turn key (
 Operated and confirmed: History: cursor moves, sweep, Shift+Q survey (owners at the turn), scanner categories and items, Alt+Home, Alt+End, Shift+C, Ctrl+C, the turn bar (a turn, a tenth), Back (15 times: turns and the owner changes read back), Play to the end (each turn spoken, then Reset), the game's own F and B keys, Escape back to the screen that opened it; the cursor outline matched the screenshot. Game over: Replay (into History and back), A few more turns (back to the map). Advice: Dismiss. Colony view: Z both ways, Back to the map. DNA workshop: Erratic and Ship Attack Bonus stepped (the total value changed 40 to 43), a ship-size choice (Small selected), a description setting opening the name editor, its Cancel returning, Exit to species setup; view mode's Escape back to Races. Governor: Auto Attack toggled and its ship count stepped (GovernorOptions read back: true, 2; then restored), % Bright stepped and restored, Escape closing the window and the keyboard returning to the game. Advisor: switched on and off by `/eval` (its welcome and "Advisor off" spoken).
 
 Not reached or open: see followups.md (advisor key, advice coverage, governor restyle focus, game-over Exit to the main menu). RacesSetColorUI and the ship and leader rename dialogs were already covered by the Races screens (phase 7) and were not re-audited.
+
+## Mod settings pages (phase 10), 2026-11-29
+
+Reached by the game's own options: main menu Settings → User Interface → ROTP Access, and in game O (Rules) → User Interface → ROTP Access; in a hot-seat match the User Interface page is the game's MULTIPLAYER_DISPLAY page, which carries the same button (checked by `/eval` on its map; opening it inside a live match is not yet walked). Dev game on port 8773, English, 1427x892.
+
+| Page | /coverage | Notes |
+|---|---|---|
+| ROTP Access (top) | 20 areas, 0 uncovered (11 mod controls, all with hotspots) | Usage hints toggle; buttons to the four sub-pages, each saying Default or Custom as the game's own sub-page buttons do. |
+| Announcement parts | 88 areas, 0 uncovered | Per part (a section title): Speak, Include suffix punctuation. |
+| Readouts → Buttons (and Containers) | 32 to 88 areas, 0 uncovered | Per part: Order ("1 of 10", Left/Right and clicks move it, Delete restores the default order), Speak and suffix "as the global setting" until set. |
+| Events | 56 areas, 0 uncovered | Per event: Announce, Add to the log buffer. |
+| Keys, and each context page (Menus, lists and panels; Galaxy map cursor; Combat grid ...) | 33 / 60 / 32 areas, 0 uncovered | One button per rebindable key: Enter captures a new chord, Delete puts back the default; "Put every key back to its default" on the Keys page. |
+
+Operated and confirmed (settings.json read after each): hints off and on (the hint part left every readout, then came back; flipping back to the default unsets the value); a part moved twice and reset; map "cursor north" rebound: Ctrl+K refused (Turn and year, in-game screens), Shift+S refused (a game key on the galaxy map), Ctrl+X taken, then Ctrl+X moved the cursor on a live map, plain Up no longer did, and the F1 key help listed "Ctrl+X"; the middle-click key: K refused, Ctrl+; refused (a click key takes no modifiers), ; taken, then ; on the row reset it; Put every key back emptied the file's key entries. Readouts compared with screenshots: top page, Buttons readout page, galaxy-map keys page, Events, the User Interface page with the new button.

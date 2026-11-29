@@ -626,7 +626,9 @@
   "settings.desc.announce": "Whether {event} are spoken when they happen.",
   "settings.desc.log": "Whether {event} are kept in the log buffer.",
 
-  "keys.desc": "The key for: {action}. Press Enter, then the new key with its modifiers; Escape cancels. Default: {chord}.",
+  "hint.join_or": "{a} or {b}",
+  "hint.join_and": "{a} and {b}",
+  "keys.desc":"The key for: {action}. Press Enter, then the new key with its modifiers; Escape cancels. Default: {chord}.",
   "keys.hint.reset": "back to {chord}",
   "keys.context_desc": "The mod's keys that work {context}.",
   "keys.reset_all": "Put every key back to its default",

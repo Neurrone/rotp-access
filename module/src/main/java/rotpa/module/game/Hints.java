@@ -28,9 +28,22 @@ public final class Hints {
     /** chordKey: the key's Loc name ("hint.ctrl_enter"); action: what it does, in the game's words. */
     public Hints add(String chordKey, String action) {
         if (action != null && !action.isEmpty()) {
-            lines.add(Loc.get("ui", "hint.line", "key", Loc.get("ui", chordKey), "action", action));
+            lines.add(Loc.get("ui", "hint.line", "key", keyName(chordKey), "action", action));
         }
         return this;
+    }
+
+    /**
+     * The player's own key for a hint's chord, when they rebound the click
+     * or arrow keys it names (null when it is still the default, or no key
+     * the player can rebind). Installed by the key bindings.
+     */
+    public static volatile java.util.function.Function<String, String> rebound;
+
+    private static String keyName(String chordKey) {
+        java.util.function.Function<String, String> r = rebound;
+        String name = r == null ? null : r.apply(chordKey);
+        return name != null ? name : Loc.get("ui", chordKey);
     }
 
     public List<String> lines() {
