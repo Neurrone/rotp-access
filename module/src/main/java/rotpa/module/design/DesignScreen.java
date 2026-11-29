@@ -880,6 +880,10 @@ final class DesignScreen extends GameScreen {
         if (ui == null || des() == null) {
             return keys;
         }
+        rotpa.core.nav.KeyOffer advisorRow = rotpa.module.game.GameKeys.advisor();
+        if (advisorRow != null) {
+            keys.add(advisorRow);
+        }
         if (des().active()) {
             keys.add(new KeyOffer("design.k.r", "R", GameText.t("SHIP_DESIGN_RENAME_BUTTON"),
                     () -> GameControls.key(ui, KeyEvent.VK_R, 0)));

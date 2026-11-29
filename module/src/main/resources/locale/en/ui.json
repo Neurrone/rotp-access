@@ -161,6 +161,7 @@
   "help.title": "Keys here",
   "help.none": "no keys here",
   "help.row": "{label}: {keys}",
+  "help.advisor": "Advisor",
   "help.mod.toggle": "Switch ROTP Access on or off",
   "help.click.left": "Activate (left click)",
   "help.click.middle": "Middle click",

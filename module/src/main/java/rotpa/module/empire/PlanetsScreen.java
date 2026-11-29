@@ -433,6 +433,10 @@ final class PlanetsScreen extends GameScreen {
     public List<KeyOffer> keys() {
         List<KeyOffer> out = new ArrayList<KeyOffer>();
         String help = GameText.t("PLANETS_HELP_HK");
+        rotpa.core.nav.KeyOffer advisorRow = rotpa.module.game.GameKeys.advisor();
+        if (advisorRow != null) {
+            out.add(advisorRow);
+        }
         int n = 0;
         for (String raw : help.split("(?i)<br>|<hr>")) {
             String line = raw.replaceAll("<[^>]*>", "").trim();

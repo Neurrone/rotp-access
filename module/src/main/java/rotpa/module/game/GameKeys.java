@@ -80,6 +80,21 @@ public final class GameKeys {
         }
     }
 
+    /**
+     * The key help's row for the game's on-demand advisor (owner ruling): the
+     * mod's F1 shadows the game's, which opens the advisor on the map, design
+     * and planets screens while the game's "show advisor" option is on. Enter
+     * on the row sends F1 to the game. Null while the option is off (the
+     * game's Ctrl+F1 opens it then, and reaches the game).
+     */
+    public static rotpa.core.nav.KeyOffer advisor() {
+        if (!rotp.ui.game.AdvisorPanel.helpShowAdvisor.get()) {
+            return null;
+        }
+        return new rotpa.core.nav.KeyOffer("game.advisor", rotpa.core.loc.Loc.get("ui", "key.f1"),
+                rotpa.core.loc.Loc.get("ui", "help.advisor"), () -> press(KeyEvent.VK_F1, 0));
+    }
+
     /** One press and release of the key with the modifiers held, delivered to the game. */
     public static void press(int code, int modifiers) {
         RotPUI ui = RotPUI.instance();

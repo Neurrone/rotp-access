@@ -71,3 +71,6 @@ These are settled: don't ask about them again. `plan.md` holds the design detail
 
 ## Positions (ruled 2026-11-29)
 - A position is said as coordinates "(x, y)": on the galaxy map x east and y north of the player's original homeworld (0, 0); on the combat grid x from 0 at the left and y from 0 at the bottom. Directions between two points stay as offsets ("4 east, 1 north").
+
+## Advisor (ruled 2026-11-29)
+- The mod's F1 shadows the game's F1, which opens the on-demand advisor on the map, design and planets screens while the game's "show advisor" option is on. The advisor is reached from an "Advisor" row in the F1 key help on those screens (Enter sends F1 to the game). With the option off, the game's own Ctrl+F1 opens it, unchanged.

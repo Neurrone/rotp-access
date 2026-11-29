@@ -93,6 +93,10 @@ public final class MapScreen extends AccessScreen {
         if (examining) {
             return out;
         }
+        rotpa.core.nav.KeyOffer advisorRow = rotpa.module.game.GameKeys.advisor();
+        if (advisorRow != null) {
+            out.add(advisorRow);
+        }
         String help = GameText.t("MAIN_HELP_HK");
         int n = 0;
         for (String raw : help.split("(?i)<br>|<hr>")) {
