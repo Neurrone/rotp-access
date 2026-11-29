@@ -218,3 +218,7 @@ From the game's code: an overlay that takes the map's clicks (`IMapOverlay.consu
 ## Tech news, reallocate mode (follow-up), 2026-11-29
 
 Reached through the game's own path: `/eval` `player().learnTech("RoboticControls:2")` (the game's DiscoverTechNotification), then the game's N. The prompt read "Bulrathi Scientists Achieve a Computers Breakthrough", the tech and its description, Continue; then the reallocate page: "Should we increase the industry ratios of all of our colonies to upgrade our factory controls?" and No, +25%, +50%, +75% (screenshot: the same question and the four buttons). Coverage: 4 areas, 0 uncovered (5 controls). +25% read back "+25%"; `/eval` showed the homeworld with an industry order; the turn went on (the bombarded notice followed). The frame-empire mode is still not seen live (followups.md).
+
+## Governor window: restyle (follow-up), 2026-11-29
+
+"% Size" and "% Bright" make the game hide and reshow its window (GovernorOptionsPanel.resetPanel), which takes the keyboard away for a moment. The screen now remembers the focused control by the panel's field holding it and, when the window comes back within 3 seconds, lands on that field's (possibly rebuilt) control. Checked: % Bright Right then Left (101, then 100, restored): after each restyle "Governor options" then "Aspect, % Bright, slider, 100, 4 of 4" (it used to land on "All Governors ON"). The game's brief hide is still heard as "Galaxy map" in between.

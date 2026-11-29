@@ -10,5 +10,4 @@ Loose ends found while building and merging, with where they came from. Remove a
 - Map prompts not seen live: fleet redirect in flight (needs hyperspace communications) and retreat destination. (phase 3)
 - Fleets screen (phase 6): a real mass deployment, rally to stargates, stop rallies, cancel transports and undeploy not seen live (need the orders or techs).
 - On-demand advisor (phase 8): the game's F1 on the map, design and planets screens opens it when the "show advisor" option is on (the default), but F1 is the mod's key help, so it is reachable only with that option off (then Ctrl+F1). Its welcome and each element's help are spoken (extras/AdvisorWatch) as the game's hover reaches an element, which the mod's focus does for few of them; its round OK button (MainUI.nextTurnControls) has no control on the map. Owner question: a key for it, or leave it.
-- Governor window (phase 8): changing "% Size" or "% Bright" restyles the window, which briefly loses the keyboard; focus lands back on its first control.
 - Game over (phase 8): Exit to the main menu (without "A few more turns") not walked live.
