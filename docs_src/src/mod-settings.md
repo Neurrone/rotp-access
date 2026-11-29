@@ -12,7 +12,7 @@ The settings are a page inside the game's own settings, named "ROTP Access setti
 
 The page has these entries:
 
-- Usage hints: whether each control ends its readout with what its other clicks do. The hint stays in the control's review buffer either way.
+- Usage hints: whether each control ends its readout with what its other clicks do. The hint stays in the UI buffer either way.
 - Announcement parts: for each part (name, value, position and so on), whether it is spoken anywhere, and whether it is followed by a comma.
 - Readouts: one page per kind of control, to reorder its parts and switch each one on or off for that kind only.
 - Events: for each kind of event, whether it is spoken and whether it is kept in the log buffer.

@@ -8,11 +8,11 @@ The mod keeps what it speaks in review buffers, so you can read it again line by
 
 Lines run oldest to newest, so in the log `Ctrl+Up` goes back in time and `Ctrl+End` is the latest event.
 
-When focus moves to another control, the control buffer becomes the current buffer again, back at its first line.
+When focus moves to another control, the UI buffer becomes the current buffer again, back at its first line.
 
 ## The buffers
 
-- **Control**: every detail of what you are on: its name, value, description, the game's help text for it, and its usage hint.
+- **UI**: every detail of what you are on: its name, value, description, the game's help text for it, and its usage hint.
 - **Combat**: the play-by-play of the current battle, each round starting with its "Turn" line. It exists only during a battle; outside one it is skipped.
 - **Log**: what happened this game, turn by turn: the game's notices and prompts, map alerts, turn summaries, research news and the results of your own orders.
 
