@@ -234,7 +234,8 @@ public final class GalaxyMap {
         IMappedObject o = (IMappedObject) s;
         MapFrame f = GameMap.frame();
         jumpTo(GameMap.cellEast(f, o.x()), GameMap.cellNorth(f, o.y()), true);
-        speech.speak(glanceHere(), true);
+        // landed(): a range or nebula change from the cell before is said here too (owner ruling).
+        speech.speak(landed(), true);
     }
 
     /** The mod changed the selection itself: no follow announcement. */
@@ -499,10 +500,23 @@ public final class GalaxyMap {
         speech.speak(landed(), true);
     }
 
-    /** Shift+C: the cursor's coordinates. */
+    /**
+     * Shift+C: the cursor's coordinates, then whether the cell is in range
+     * (always, where a range applies), then "In nebula" only when it is in
+     * one (owner ruling 2026-11-29).
+     */
     public void coordinates() {
         MapMemory m = mem();
-        speech.speak(Loc.get("ui", "map.coords.full", "coords", Glance.coords(m.east, m.north)), true);
+        List<String> parts = new ArrayList<String>();
+        parts.add(Loc.get("ui", "map.coords.full", "coords", Glance.coords(m.east, m.north)));
+        Boolean range = rangeHere();
+        if (range != null) {
+            parts.add(GameText.t(range ? "MAIN_IN_RANGE_DESC" : "MAIN_OUT_OF_RANGE_DESC"));
+        }
+        if (nebulaHere()) {
+            parts.add(Loc.get("ui", "map.in_nebula"));
+        }
+        speech.speak(String.join(". ", parts), true);
     }
 
     /** Ctrl+C: the capital. */

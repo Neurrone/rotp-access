@@ -317,6 +317,7 @@
   "map.range.join": "{glance}. {range}",
   "map.nebula.enter": "Entering nebula",
   "map.nebula.leave": "Leaving nebula",
+  "map.in_nebula": "In nebula",
   "map.glance.population": "{label} {value}",
   "map.glance.labelled": "{label}: {value}",
   "war.row.own": "{years}: {ships}, yours",

@@ -76,7 +76,7 @@ Usage hints (ES2 model): a control whose non-left clicks do something says so in
 | Ctrl+/ | Jump the cursor to the current selection (as in Civ-V-Access) |
 | Ctrl+C | Jump to your capital |
 | Backspace | Return the cursor to where it was before the last jump (during a sweep: to the anchor) |
-| Shift+C | Cursor coordinates as "(x, y)", x east and y north; origin (0, 0) is your original homeworld's position, which never moves even if the homeworld is lost |
+| Shift+C | Cursor coordinates as "(x, y)", x east and y north, then In Range / Out of Range, then "In nebula" only when in one; origin (0, 0) is your original homeworld's position, which never moves even if the homeworld is lost |
 | Shift+digit | Set bookmark |
 | Ctrl+digit | Jump to bookmark |
 | Alt+digit | Distance and direction to bookmark |

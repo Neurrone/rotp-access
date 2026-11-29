@@ -214,7 +214,6 @@ public final class HistoryMap {
         }
         east = e;
         north = n;
-        lastInNebula = nebulaHere(); // a jump: no edge said; the next move compares with here
     }
 
     private String endSweep() {
@@ -333,7 +332,9 @@ public final class HistoryMap {
     }
 
     void coordinates() {
-        speech.speak(Loc.get("ui", "map.coords.full", "coords", Glance.coords(east, north)), true);
+        // Shift+C: the coordinates, and "In nebula" only when in one (no ship range on the replay).
+        String coords = Loc.get("ui", "map.coords.full", "coords", Glance.coords(east, north));
+        speech.speak(nebulaHere() ? coords + ". " + Loc.get("ui", "map.in_nebula") : coords, true);
     }
 
     /** Ctrl+C: the history's empire's home system (the player's capital in the full replay). */

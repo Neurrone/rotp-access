@@ -12,7 +12,7 @@ Directions between two points are said as offsets, for example "4 east, 1 north"
 
 - Arrows: move one cell. The cell is described: star, owner, colony, fleets and more, then its coordinates. An empty cell says only its coordinates.
 - `Plus` / `Minus`: larger or smaller cells: 1, 3, 5 or 9 light years. A large cell summarises what it holds, which is faster over empty space.
-- `Shift+C`: the cursor's coordinates
+- `Shift+C`: the cursor's coordinates, whether the cell is in range, and "In nebula" when it is in one
 - `Ctrl+C`: jump to your capital
 - `Backspace`: go back to where you were before the last jump
 - `Alt+Left` / `Alt+Right`: for the fleet or transport under the cursor, jump to where it came from or where it is going
@@ -21,7 +21,7 @@ Directions between two points are said as offsets, for example "4 east, 1 north"
 
 When the cursor leaves your ships' range the mod says "out of range" once, and "in range" when it comes back. Nothing is said while it stays on one side.
 
-Nebulae are areas of the map, not points: when the cursor moves into one the mod says "Entering nebula", and "Leaving nebula" when it moves out, before the coordinates. When one step changes both, the range word comes first, for example "Out of Range. Entering nebula. (4, 0)". The scanner's Nebulae category finds each nebula. Jumps (the scanner, bookmarks, Ctrl+C) say neither.
+Nebulae are areas of the map, not points: when the cursor moves into one the mod says "Entering nebula", and "Leaving nebula" when it moves out, before the coordinates. When one step changes both, the range word comes first, for example "Out of Range. Entering nebula. (4, 0)". The same is said however the cursor got there: an arrow, a jump (the scanner, bookmarks, Ctrl+C, Backspace) or the game moving it to a selection. The scanner's Nebulae category finds each nebula.
 
 ## Sweep
 
