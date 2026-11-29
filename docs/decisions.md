@@ -109,3 +109,4 @@ These are settled: don't ask about them again. `plan.md` holds the design detail
 - The map is not read while a turn is being processed (the map shown between a prompt and a battle is a transition); the cursor's cell is read once the turn is done (owner, 2026-11-29).
 - The box beside the hovered stack on the player's combat turn is read as its tooltip on every landing (owner, 2026-11-29).
 - The Take slider (the build limit's Alt mode), the Fleets screen's mod instructions (for now) and colour meanings read as words are kept (owner, 2026-11-29).
+- Colour meanings read as words also cover: a colony table row number drawn for a system with an event ("3, event"), and the green default-design icon ("Design: Scout, default design" on the colony panels; "default design" on the Races military rows) (owner, 2026-11-29).

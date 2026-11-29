@@ -736,6 +736,10 @@ final class ColonyPanes {
                 }
             }
             String name = d == null || d.scrapped() ? W.t("FLEETS_MULTIPLE_DESIGNS") : d.name();
+            if (d != null && !d.scrapped() && d.isDefaultDesign()) {
+                // The green icon PlanetsUI draws on the default design.
+                name = Loc.get("ui", "design.with_default", "name", name);
+            }
             String line = Loc.get("ui", "panel.design", "design", name);
             if (cols.size() == 1) {
                 int n = cols.get(0).shipyard().upcomingShipCount();

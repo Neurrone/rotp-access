@@ -230,6 +230,8 @@
   "design.last": "{value}, last",
   "design.selected": "{design} selected",
   "design.default": "default design",
+  "empire.row.event": "{n}, event",
+  "design.with_default": "{name}, default design",
   "design.is_default": "{design} is the default design",
   "design.not_default": "{design} is not the default design",
   "design.auto_tag": "{label} {count} ships, {source}, {governor}",

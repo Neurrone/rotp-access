@@ -160,7 +160,11 @@ public final class RacesMilitaryTab {
             status = age < 1 ? Game.t("RACES_MILITARY_ACTIVE")
                     : Game.t("RACES_MILITARY_LAST_SEEN") + " " + Game.t("RACES_MILITARY_SCAN_AGE", age);
         }
-        return name.isEmpty() ? status : Ctl.join(name, status);
+        String head = name.isEmpty() ? status : Ctl.join(name, status);
+        if (view.empire().isPlayer() && d.active() && d.isDefaultDesign()) {
+            head = Ctl.join(head, Loc.get("ui", "design.default")); // the green icon RacesMilitaryUI draws
+        }
+        return head;
     }
 
     // The design's tactical columns, weapons and specials.

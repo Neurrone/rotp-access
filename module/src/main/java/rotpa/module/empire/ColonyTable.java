@@ -98,8 +98,11 @@ final class ColonyTable {
         Empire pl = Empire.thePlayer();
         String cls = col.getClass().getSimpleName();
         switch (cls) {
-            case "RowNumColumn":
-                return String.valueOf(systems(ui).indexOf(sys) + 1);
+            case "RowNumColumn": {
+                String n = String.valueOf(systems(ui).indexOf(sys) + 1);
+                // Drawn black instead of maroon when the system has an event (RowNumColumn.draw).
+                return sys.hasEvent() ? Loc.get("ui", "empire.row.event", "n", n) : n;
+            }
             case "SystemFlagColumn": {
                 // The column always draws the flag image: the grey one when there is no flag.
                 List<String> f = MapText.flags(sys);

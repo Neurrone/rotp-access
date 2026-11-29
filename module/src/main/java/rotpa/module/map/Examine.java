@@ -671,6 +671,10 @@ final class Examine {
             }
             ColonyShipyard y = c.shipyard();
             String name = y.design().scrapped() ? GameText.t("MAIN_COLONY_SHIP_SCRAPPED") : y.design().name();
+            if (!y.design().scrapped() && y.design().isDefaultDesign()) {
+                // The green icon the panel draws on the default design (EmpireSystemPanel).
+                name = Loc.get("ui", "design.with_default", "name", name);
+            }
             return Loc.get("ui", "panel.design", "design", name);
         };
         design.announcements = Arrays.asList(new NodeAnnouncement(designText, true, AnnouncementKinds.LABEL));
