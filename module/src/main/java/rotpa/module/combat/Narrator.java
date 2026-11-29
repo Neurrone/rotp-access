@@ -17,12 +17,14 @@ import rotpa.module.settings.Events;
 /**
  * What happened in the battle, said as the difference between two snapshots
  * of every drawn stack (snd-access's CombatChanges principle: never a case
- * per weapon or effect). A segment is one stack's turn: it opens when a stack
- * becomes the active one and closes when another does, or when the player's
- * own action returns. The AI's stack turns run on the EDT inside the call
- * that ended the player's turn, painting as they go; the battle screen's
- * paint hook observes there, so each AI stack's turn is said as it ends,
- * queued behind what is being said. The player's own action is said at once.
+ * per weapon or effect). A segment is one stack's turn: it closes when the
+ * game ends that stack's turn (ShipCombatManager.turnDone, seen as it
+ * happens through the host's SYNC hook), or when the player's own action
+ * returns. The AI's stack turns run on the EDT one after another inside the
+ * call that ended the player's turn, so each is said as it ends, queued; the
+ * player's own action is said at once. The game's auto-play runs the turns
+ * on its own thread: there the per-frame look closes a segment whenever the
+ * active stack has changed.
  */
 final class Narrator {
     /** One stack as the screen showed it. */
@@ -78,9 +80,13 @@ final class Narrator {
                 open(cur);
                 return;
             }
-            if (cur != actor) {
-                // The player's own turn is feedback to a key: said at once.
-                close(actor != null && actor.isPlayer() && !actor.usingAI());
+            if (actor == null) {
+                actor = cur; // the segment turnDone opened now has its stack
+                actorName = cur == null ? null : Battle.name(cur);
+                return;
+            }
+            if (cur != actor && mgr.autoComplete) {
+                close(false);
                 open(cur);
             }
         } catch (RuntimeException e) {
@@ -106,10 +112,31 @@ final class Narrator {
         beforeAction(false);
     }
 
+    /** The game ends a stack's turn (EDT): what changed since the last segment closed was that turn's. */
+    void turnDone(CombatStack st) {
+        if (mgr == null || mgr.autoResolve || base == null || st == null) {
+            return;
+        }
+        boolean report = reportEmpty && st == actor;
+        actor = st;
+        actorName = Battle.name(st);
+        reportEmpty = report;
+        // The player's own turn is feedback to a key: said at once; the AI's queued.
+        close(st.isPlayer() && !st.usingAI());
+        base = snap();
+        actor = null; // the next stack; named when it is seen
+        actorName = null;
+        reportEmpty = false;
+    }
+
     /** After the player's action returned: say what it (and the turns it led to) changed, at once. */
     void afterAction() {
         if (mgr == null || base == null) {
             return;
+        }
+        if (actor == null) {
+            actor = mgr.currentStack();
+            actorName = actor == null ? null : Battle.name(actor);
         }
         close(true);
         open(mgr.currentStack());
@@ -174,6 +201,8 @@ final class Narrator {
                     out.add(Loc.get("ui", "combat.change.missiles_gone", "name", b.name));
                 } else if (st.destroyed()) {
                     out.add(Loc.get("ui", "combat.change.destroyed", "name", b.name));
+                } else if (st.isShip() && ((rotp.model.combat.CombatStackShip) st).retreatTarget() != null) {
+                    out.add(Loc.get("ui", "combat.change.retreated", "name", b.name));
                 } else if (!st.visible) {
                     out.add(Loc.get("ui", "combat.change.vanished", "name", b.name));
                 } else {

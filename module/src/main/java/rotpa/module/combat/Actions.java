@@ -215,6 +215,25 @@ final class Actions {
         ui.paintAllImmediately();
     }
 
+    /** Where the game drew this action's button for the hovered cell, or null. */
+    static java.awt.Rectangle paintedBounds(ShipBattleUI ui, Action a) {
+        List<?> buttons = Reflect.get(ui, "shipActionButtons");
+        if (buttons == null) {
+            return null;
+        }
+        for (Object b : new ArrayList<Object>(buttons)) {
+            if (!b.getClass().getSimpleName().equals(a.kind.button)) {
+                continue;
+            }
+            Integer idx = a.kind == Kind.WEAPON ? Reflect.get(b, "index")
+                    : a.kind == Kind.SPECIAL ? Reflect.get(b, "weaponIndex") : Integer.valueOf(a.index);
+            if (idx != null && idx == a.index) {
+                return new java.awt.Rectangle((java.awt.Rectangle) b);
+            }
+        }
+        return null;
+    }
+
     // ---- dev parity: the model's rules against the buttons the paint built ----
 
     /** What the paint built for the hovered cell: "Kind:index:usable" per button. */

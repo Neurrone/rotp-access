@@ -168,6 +168,28 @@ public final class Dispatcher {
         }
     }
 
+    private static int callFailures;
+
+    /**
+     * Called from advice on entry to a SYNC-hooked method: the module sees the
+     * call as it happens (a combat stack's turn ending inside one EDT call
+     * that runs many). The module must return at once off the EDT.
+     */
+    public static void gameCall(String method, Object self, Object[] args) {
+        ModModule m = module;
+        if (m == null) {
+            return;
+        }
+        try {
+            m.gameCall(method, self, args);
+            callFailures = 0;
+        } catch (Throwable t) {
+            if (callFailures++ < 3) {
+                ModLog.error("module game call failed in " + method, t);
+            }
+        }
+    }
+
     // ---- game events: hooked game calls, queued from any thread and drained
     // by the module on the EDT. Bounded so a runaway hook cannot hoard memory.
 

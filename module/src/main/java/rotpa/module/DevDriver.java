@@ -197,8 +197,10 @@ final class DevDriver {
         return false;
     }
 
-    /** Paints the game's frame into a PNG at path; returns the path. */
+    /** Paints the game's main window (with its glass pane) into a PNG at path; returns the path. */
     static String screenshot(String path) throws Exception {
+        // The root pane: the content and the frame's glass pane on top of it,
+        // where the game draws its overlays (help bubbles, option pages).
         JFrame frame = rotp.Rotp.getFrame();
         Component content = frame.getRootPane();
         BufferedImage img = new BufferedImage(Math.max(1, content.getWidth()), Math.max(1, content.getHeight()),

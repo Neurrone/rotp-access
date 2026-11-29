@@ -31,6 +31,11 @@ public final class MainMenuScreen extends GameScreen {
             "shrinkText", "enlargeText", "versionText", "lastVersionText", "lastVerJarText", "lastVerMiniText",
             "lastVerExeText", "newVersionText", "discussText"};
 
+    // The credits the game draws in the corner (disabled text: read, not clicked).
+    private static final String[] CREDITS = {
+            "developerText", "artistText", "graphicDsnrText", "writerText", "soundText", "translatorText",
+            "slideshowText"};
+
     public MainMenuScreen() {
         super(GameUI.class);
     }
@@ -57,6 +62,13 @@ public final class MainMenuScreen extends GameScreen {
             add(b, ui, field);
         }
         language(b, ui);
+        b.beginStop("credits");
+        for (String field : CREDITS) {
+            BaseText t = rotpa.module.game.Reflect.get(ui, field);
+            if (PaintedText.shown(t)) {
+                b.addItem(ControlId.referenced(t, CompositeKey.of("main-menu", field)), PaintedText.text(t));
+            }
+        }
     }
 
     // The language flag (GameUI.languageBox): the game offers it only as a
@@ -92,6 +104,7 @@ public final class MainMenuScreen extends GameScreen {
             rotpa.module.game.Reflect.call(ui, "selectLanguage", new Class<?>[] {int.class}, next);
         };
         vt.stateText = value;
+        vt.hotspot = new rotpa.module.game.Hotspot(ui, () -> box);
         b.addItem(ControlId.structural(CompositeKey.of("main-menu", "language")), vt);
     }
 

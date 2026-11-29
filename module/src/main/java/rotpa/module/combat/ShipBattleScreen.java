@@ -145,6 +145,14 @@ final class ShipBattleScreen extends GameScreen {
         announceTurn(false);
     }
 
+    /** The game ends a stack's turn (the host's SYNC hook, EDT). */
+    void turnDone(CombatStack st) {
+        ShipBattleUI ui = Battle.ui();
+        if (st != null && Battle.mgr(ui) == battle && battle != null) {
+            narrator.turnDone(st);
+        }
+    }
+
     // A new battle: the mod's own state starts over, the cursor on the active stack.
     private void sync(ShipCombatManager m) {
         if (m == battle) {
@@ -168,7 +176,6 @@ final class ShipBattleScreen extends GameScreen {
         if (m == null || m != battle) {
             return;
         }
-        narrator.observe();
         Actions.checkParity(ui, m);
     }
 
@@ -262,6 +269,7 @@ final class ShipBattleScreen extends GameScreen {
         vt.announcements = Arrays.asList(NodeAnnouncement.kinded(() -> glance(ui, m, x, y), AnnouncementKinds.LABEL));
         vt.details = () -> cellLines(m, x, y);
         vt.subject = Battle.occupant(m, x, y);
+        vt.hotspot = new rotpa.module.game.Hotspot(ui, () -> Battle.cellBounds(ui, x, y));
         vt.excludeFromSearch = true;
         vt.onFocus = () -> {
             cursorX = x;
@@ -344,6 +352,8 @@ final class ShipBattleScreen extends GameScreen {
             vt.controlType = ControlTypes.BUTTON;
             vt.announcements = Arrays.asList(NodeAnnouncement.kinded(() -> a.label(cur), AnnouncementKinds.LABEL));
             vt.onActivate = () -> choose(a);
+            // The game draws this action as a button of the hovered cell, when it is one there.
+            vt.hotspot = new rotpa.module.game.Hotspot(ui, () -> Actions.paintedBounds(ui, a));
             b.addItem(ControlId.structural(CompositeKey.of("combat-action", a.key())), vt);
         }
         b.popContext();
@@ -525,6 +535,7 @@ final class ShipBattleScreen extends GameScreen {
         }
         vt.announcements = parts;
         vt.onFocus = () -> Mouse.hover(ui, Mouse.center(box));
+        vt.hotspot = new rotpa.module.game.Hotspot(ui, () -> box);
         vt.onClick = (button, mods) -> {
             if (!enabled.getAsBoolean()) {
                 Speech.say(Loc.get("ui", "state.unavailable"));

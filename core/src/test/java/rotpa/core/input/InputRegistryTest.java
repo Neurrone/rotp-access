@@ -172,4 +172,36 @@ class InputRegistryTest {
         assertFalse(broken.isAvailable());
         assertTrue(InputAction.of("always", "l").isAvailable());
     }
+
+    @Test
+    void aScopedActionSharesAChordAndWinsInItsContext() {
+        final boolean[] onMap = {false};
+        final boolean[] clickable = {false};
+        InputRegistry r = registry();
+        InputAction mapUp = r.register(InputAction.of("map.up", "l").bind(KeyChord.of(UP, "key.up"))
+                .when(() -> onMap[0]));
+        InputAction select = r.register(InputAction.of("map.select", "l").bind(KeyChord.of(ENTER, "key.enter"))
+                .when(() -> onMap[0]));
+        InputAction click = r.register(InputAction.of("click", "l").bind(KeyChord.of(ENTER, "key.enter"))
+                .when(() -> clickable[0]));
+        // Out of context the unscoped navigator key has it.
+        assertSame(up, r.match(UP, -1, false, false, false));
+        onMap[0] = true;
+        assertSame(mapUp, r.match(UP, -1, false, false, false));
+        // Ctrl+Up is still the exact-modifier chord's.
+        assertSame(regionPrev, r.match(UP, -1, false, true, false));
+        // Two scoped actions: the first whose context holds.
+        assertSame(select, r.match(ENTER, -1, false, false, false));
+        onMap[0] = false;
+        clickable[0] = true;
+        assertSame(click, r.match(ENTER, -1, false, false, false));
+        // Neither holds: the unscoped one.
+        clickable[0] = false;
+        assertSame(activate, r.match(ENTER, -1, false, false, false));
+        // Only scoped actions and none holds: the first, which yields to the game.
+        InputAction a = r.register(InputAction.of("a", "l").bind(KeyChord.of(BACKSPACE, "key.tab")).when(() -> false));
+        r.register(InputAction.of("b", "l").bind(KeyChord.of(BACKSPACE, "key.tab")).when(() -> false));
+        assertSame(a, r.match(BACKSPACE, -1, false, false, false));
+        assertFalse(a.isAvailable());
+    }
 }

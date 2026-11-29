@@ -52,6 +52,17 @@ public final class Combat {
         battle.paintedBattle(ui);
     }
 
+    /** A SYNC-hooked game call (Dispatcher.gameCall): a stack's turn ending. EDT only. */
+    public static void gameCall(String method, Object[] args) {
+        if (battle == null || !SwingUtilities.isEventDispatchThread() || args == null || args.length < 1
+                || !method.endsWith("ShipCombatManager.turnDone")) {
+            return;
+        }
+        if (args[0] instanceof rotp.model.combat.CombatStack) {
+            battle.turnDone((rotp.model.combat.CombatStack) args[0]);
+        }
+    }
+
     private static void registerKeys(InputRegistry keys, final ShipBattleScreen s) {
         heading(keys, s, Heading.NORTH, KeyEvent.VK_UP, "key.up");
         heading(keys, s, Heading.SOUTH, KeyEvent.VK_DOWN, "key.down");
@@ -70,16 +81,16 @@ public final class Combat {
                 .bind(KeyChord.of(KeyEvent.VK_SPACE, "key.space"))
                 .when(s::gridFocused).handle(d -> s.preview()));
         keys.register(InputAction.of("combat.scan.category.prev", "help.combat.scan_category_prev")
-                .bind(KeyChord.of(KeyEvent.VK_PAGE_UP, "key.pageup").ctrl())
+                .bind(KeyChord.of(KeyEvent.VK_PAGE_UP, "key.page_up").ctrl())
                 .when(s::live).handle(d -> s.scan(CombatScanner.CATEGORY, -1)));
         keys.register(InputAction.of("combat.scan.category.next", "help.combat.scan_category_next")
-                .bind(KeyChord.of(KeyEvent.VK_PAGE_DOWN, "key.pagedown").ctrl())
+                .bind(KeyChord.of(KeyEvent.VK_PAGE_DOWN, "key.page_down").ctrl())
                 .when(s::live).handle(d -> s.scan(CombatScanner.CATEGORY, 1)));
         keys.register(InputAction.of("combat.scan.item.prev", "help.combat.scan_item_prev")
-                .bind(KeyChord.of(KeyEvent.VK_PAGE_UP, "key.pageup").alt())
+                .bind(KeyChord.of(KeyEvent.VK_PAGE_UP, "key.page_up").alt())
                 .when(s::live).handle(d -> s.scan(CombatScanner.ITEM, -1)));
         keys.register(InputAction.of("combat.scan.item.next", "help.combat.scan_item_next")
-                .bind(KeyChord.of(KeyEvent.VK_PAGE_DOWN, "key.pagedown").alt())
+                .bind(KeyChord.of(KeyEvent.VK_PAGE_DOWN, "key.page_down").alt())
                 .when(s::live).handle(d -> s.scan(CombatScanner.ITEM, 1)));
         keys.register(InputAction.of("combat.scan.jump", "help.combat.scan_jump")
                 .bind(KeyChord.of(KeyEvent.VK_HOME, "key.home").alt())

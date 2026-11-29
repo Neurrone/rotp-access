@@ -125,20 +125,57 @@ final class CombatPromptScreen extends AccessScreen {
         b.beginStop("choices");
         Empire attacker = m.results().attacker();
         boolean harmless = attacker != null && attacker.isPlayer();
-        button(b, "enter", () -> GameText.t("SHIP_COMBAT_ENTER_BATTLE"), KeyEvent.VK_E, harmless, null, true);
-        button(b, "auto", () -> GameText.t("SHIP_COMBAT_AUTO_RESOLVE"), KeyEvent.VK_A, harmless, null, true);
+        button(b, "enter", () -> GameText.t("SHIP_COMBAT_ENTER_BATTLE"), KeyEvent.VK_E, harmless, null, true,
+                sprite(o, "battleButton"));
+        button(b, "auto", () -> GameText.t("SHIP_COMBAT_AUTO_RESOLVE"), KeyEvent.VK_A, harmless, null, true,
+                sprite(o, "resolveButton"));
         button(b, "smart", () -> GameText.t("SHIP_COMBAT_SMART_RESOLVE"), KeyEvent.VK_S, harmless,
-                this::smartComments, true);
+                this::smartComments, true, sprite(o, "smartResolveButton"));
         if (m.playerCanRetreat()) {
-            button(b, "retreat", () -> GameText.t("SHIP_COMBAT_RETREAT_ALL"), KeyEvent.VK_R, false, null, true);
-        }
-        if (canStartWar(m)) {
-            button(b, "war", () -> Loc.get("ui", "combat.prompt.war"), KeyEvent.VK_W, false, null, false);
+            button(b, "retreat", () -> GameText.t("SHIP_COMBAT_RETREAT_ALL"), KeyEvent.VK_R, false, null, true,
+                    sprite(o, "retreatButton"));
         }
         info(b, o);
-        if (Battle.player().sv.isScouted(m.system().id)) {
-            flag(b, m);
+        boolean scouted = Battle.player().sv.isScouted(m.system().id);
+        // The empire flag (StartWarBattleSprite) is drawn for a scouted system: its hover says the
+        // treaty, its click declares war where the rules allow it.
+        if (scouted && m.results().aiEmpire() != null) {
+            war(b, m, sprite(o, "warButton"));
         }
+        if (scouted) {
+            flag(b, m, sprite(o, "flagButton"));
+        }
+    }
+
+    // Where the overlay drew one of its sprites, in the map panel's coordinates.
+    private static rotpa.module.game.Hotspot sprite(MapOverlayShipCombatPrompt o, String field) {
+        RotPUI ui = RotPUI.instance();
+        java.awt.Component map = ui.selectedPanel() instanceof MainUI ? ((MainUI) ui.selectedPanel()).map() : null;
+        return new rotpa.module.game.Hotspot(map, () -> {
+            rotp.ui.sprites.MapSprite s = Reflect.get(o, field);
+            return s == null ? null : new java.awt.Rectangle(s.getBox());
+        });
+    }
+
+    private void war(GraphBuilder b, final ShipCombatManager m, rotpa.module.game.Hotspot spot) {
+        NodeVtable vt = new NodeVtable();
+        vt.controlType = ControlTypes.BUTTON;
+        Supplier<String> treaty = () -> Battle.player().viewForEmpire(m.results().aiEmpire()).embassy().treatyStatus();
+        vt.announcements = Arrays.asList(
+                NodeAnnouncement.kinded(() -> Loc.get("ui", "combat.prompt.war"), AnnouncementKinds.LABEL),
+                NodeAnnouncement.kinded(treaty, AnnouncementKinds.VALUE),
+                NodeAnnouncement.kinded(() -> canStartWar(m) ? null : Loc.get("ui", "state.unavailable"),
+                        AnnouncementKinds.ENABLED));
+        vt.hotspot = spot;
+        vt.stateText = treaty;
+        vt.onActivate = () -> {
+            if (!canStartWar(m)) {
+                Speech.say(Loc.get("ui", "state.unavailable"));
+                return;
+            }
+            press(KeyEvent.VK_W, 0, false);
+        };
+        b.addItem(ControlId.structural(CompositeKey.of("combat-prompt", "war")), vt);
     }
 
     private static boolean canStartWar(ShipCombatManager m) {
@@ -252,7 +289,7 @@ final class CombatPromptScreen extends AccessScreen {
 
     // A choice: the game's hotkey sent to the overlay with the modifiers held.
     private void button(GraphBuilder b, String id, Supplier<String> label, final int code, boolean harmless,
-            final Supplier<List<String>> comments, final boolean answers) {
+            final Supplier<List<String>> comments, final boolean answers, rotpa.module.game.Hotspot spot) {
         NodeVtable vt = new NodeVtable();
         vt.controlType = ControlTypes.BUTTON;
         final Supplier<List<String>> lines = () -> {
@@ -269,6 +306,7 @@ final class CombatPromptScreen extends AccessScreen {
         vt.announcements = Arrays.asList(NodeAnnouncement.kinded(label, AnnouncementKinds.LABEL),
                 NodeAnnouncement.kinded(() -> String.join(". ", lines.get()), Hints.KIND));
         vt.details = lines;
+        vt.hotspot = spot;
         vt.onClick = (button, mods) -> {
             if (button != 1) {
                 return;
@@ -393,7 +431,7 @@ final class CombatPromptScreen extends AccessScreen {
     }
 
     // F / Shift+F / Home / Alt+Home: the system's flag colour, as on the prompt's flag.
-    private void flag(GraphBuilder b, final ShipCombatManager m) {
+    private void flag(GraphBuilder b, final ShipCombatManager m, rotpa.module.game.Hotspot spot) {
         NodeVtable vt = new NodeVtable();
         vt.controlType = ControlTypes.BUTTON;
         Supplier<List<String>> hints = () -> Hints.of()
@@ -403,6 +441,7 @@ final class CombatPromptScreen extends AccessScreen {
                 NodeAnnouncement.kinded(() -> Loc.get("ui", "combat.prompt.flag"), AnnouncementKinds.LABEL),
                 NodeAnnouncement.kinded(() -> String.join(". ", hints.get()), Hints.KIND));
         vt.details = hints;
+        vt.hotspot = spot;
         vt.onClick = (button, mods) -> {
             MapOverlayShipCombatPrompt o = overlay();
             if (o == null) {
