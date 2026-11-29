@@ -49,11 +49,13 @@ public class RotpaModule implements ModModule {
         ModSettings settings = ModSettings.load();
         nav = new GraphNavigator(h.speech());
         screens = new ScreenManager(nav, h.speech());
+        Speech.install(h.speech());
+        screens.register(new rotpa.module.screens.MainMenuScreen());
         help = new HelpScreen(h, nav);
         screens.register(help);
         events = new EventLog(h.speech(), settings.announcements);
         buffers = new Buffers(nav, events, h.speech());
-        InputRegistry keys = RotpaKeys.build(help, buffers, h.speech());
+        InputRegistry keys = RotpaKeys.build(help, buffers, nav, h.speech());
         help.setKeys(keys);
         input = new RotpaInput(screens, nav, help, keys, h.speech(), state);
         if (h.speech().isMuted()) {

@@ -1,0 +1,132 @@
+package rotpa.module.game;
+
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+
+import rotpa.contracts.ModLog;
+
+/**
+ * Reads the game's non-public members by name, for state the game keeps only
+ * in package-private fields (most screens' painted controls). A name the game
+ * no longer has is logged once, loudly, with the class and member, and reads
+ * as null: a game update that renames a field shows in the log, never as a
+ * silent wrong answer. Prefer public accessors wherever the game has them.
+ */
+public final class Reflect {
+    private Reflect() {
+    }
+
+    private static final Map<String, Field> FIELDS = new ConcurrentHashMap<String, Field>();
+    private static final Map<String, Method> METHODS = new ConcurrentHashMap<String, Method>();
+    private static final Set<String> REPORTED = new HashSet<String>();
+
+    /** The value of the named field (declared on the object's class or a superclass), or null. */
+    @SuppressWarnings("unchecked")
+    public static <T> T get(Object target, String name) {
+        if (target == null) {
+            return null;
+        }
+        Field f = field(target.getClass(), name);
+        if (f == null) {
+            return null;
+        }
+        try {
+            return (T) f.get(target);
+        } catch (IllegalAccessException | ClassCastException e) {
+            report(target.getClass().getName() + "." + name, e);
+            return null;
+        }
+    }
+
+    /** A static field's value, or null. */
+    @SuppressWarnings("unchecked")
+    public static <T> T getStatic(Class<?> cls, String name) {
+        Field f = field(cls, name);
+        if (f == null) {
+            return null;
+        }
+        try {
+            return (T) f.get(null);
+        } catch (IllegalAccessException | ClassCastException e) {
+            report(cls.getName() + "." + name, e);
+            return null;
+        }
+    }
+
+    /** Calls the named no-argument method; null when absent or it threw (logged). */
+    @SuppressWarnings("unchecked")
+    public static <T> T call(Object target, String name) {
+        if (target == null) {
+            return null;
+        }
+        Method m = method(target.getClass(), name);
+        if (m == null) {
+            return null;
+        }
+        try {
+            return (T) m.invoke(target);
+        } catch (ReflectiveOperationException | ClassCastException e) {
+            report(target.getClass().getName() + "." + name + "()", e);
+            return null;
+        }
+    }
+
+    /** A boolean method's answer; false when absent (logged). */
+    public static boolean is(Object target, String name) {
+        Boolean b = call(target, name);
+        return b != null && b;
+    }
+
+    private static Field field(Class<?> cls, String name) {
+        String key = cls.getName() + "#" + name;
+        Field cached = FIELDS.get(key);
+        if (cached != null) {
+            return cached;
+        }
+        for (Class<?> c = cls; c != null; c = c.getSuperclass()) {
+            try {
+                Field f = c.getDeclaredField(name);
+                f.setAccessible(true);
+                FIELDS.put(key, f);
+                return f;
+            } catch (NoSuchFieldException ignored) {
+                // try the superclass
+            }
+        }
+        report(cls.getName() + "." + name, null);
+        return null;
+    }
+
+    private static Method method(Class<?> cls, String name) {
+        String key = cls.getName() + "#" + name + "()";
+        Method cached = METHODS.get(key);
+        if (cached != null) {
+            return cached;
+        }
+        for (Class<?> c = cls; c != null; c = c.getSuperclass()) {
+            try {
+                Method m = c.getDeclaredMethod(name);
+                m.setAccessible(true);
+                METHODS.put(key, m);
+                return m;
+            } catch (NoSuchMethodException ignored) {
+                // try the superclass
+            }
+        }
+        report(cls.getName() + "." + name + "()", null);
+        return null;
+    }
+
+    private static void report(String member, Throwable t) {
+        synchronized (REPORTED) {
+            if (!REPORTED.add(member)) {
+                return;
+            }
+        }
+        ModLog.error("game member not readable: " + member + " (renamed or removed by a game update?)", t);
+    }
+}

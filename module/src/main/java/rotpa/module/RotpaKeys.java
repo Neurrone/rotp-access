@@ -1,11 +1,13 @@
 package rotpa.module;
 
+import java.awt.event.InputEvent;
 import java.awt.event.KeyEvent;
 
 import rotpa.contracts.speech.SpeechPipeline;
 import rotpa.core.input.InputAction;
 import rotpa.core.input.InputRegistry;
 import rotpa.core.input.KeyChord;
+import rotpa.core.nav.GraphNavigator;
 import rotpa.core.nav.NavAction;
 import rotpa.module.screens.HelpScreen;
 
@@ -28,7 +30,7 @@ final class RotpaKeys {
 
     static final int TOGGLE_CODE = KeyEvent.VK_M;
 
-    static InputRegistry build(HelpScreen help, Buffers buffers, SpeechPipeline speech) {
+    static InputRegistry build(HelpScreen help, Buffers buffers, GraphNavigator nav, SpeechPipeline speech) {
         InputRegistry keys = new InputRegistry();
 
         // The mod on/off chord is resolved by RotpaInput before the table
@@ -43,10 +45,13 @@ final class RotpaKeys {
                 .overOverlay().unlisted()
                 .handle(d -> help.toggle()));
 
-        keys.register(InputAction.nav(NavAction.ACTIVATE, "help.nav.ACTIVATE")
-                .bind(KeyChord.of(KeyEvent.VK_ENTER, "key.enter")));
-        keys.register(InputAction.nav(NavAction.SECONDARY, "help.nav.SECONDARY")
-                .bind(KeyChord.of(KeyEvent.VK_BACK_SLASH, "key.backslash")));
+        // The mouse-button keys (owner's scheme): Enter = left, Delete =
+        // middle, Backslash = right click on the focused control, each with
+        // whatever Ctrl/Shift/Alt is held forwarded. They answer only where an
+        // access screen has a focused control that takes that click.
+        clickKeys(keys, nav, "click.left", 1, KeyEvent.VK_ENTER, "key.enter");
+        clickKeys(keys, nav, "click.middle", 2, KeyEvent.VK_DELETE, "key.delete");
+        clickKeys(keys, nav, "click.right", 3, KeyEvent.VK_BACK_SLASH, "key.backslash");
         keys.register(InputAction.nav(NavAction.UP, "help.nav.UP").bind(KeyChord.of(KeyEvent.VK_UP, "key.up")));
         keys.register(InputAction.nav(NavAction.DOWN, "help.nav.DOWN").bind(KeyChord.of(KeyEvent.VK_DOWN, "key.down")));
         keys.register(InputAction.nav(NavAction.LEFT, "help.nav.LEFT").bind(KeyChord.of(KeyEvent.VK_LEFT, "key.left")));
@@ -91,6 +96,41 @@ final class RotpaKeys {
                 .overOverlay()
                 .handle(d -> buffers.edge(false, speech)));
         return keys;
+    }
+
+    private static final int[] MODIFIER_SETS = {
+            InputEvent.SHIFT_DOWN_MASK, InputEvent.CTRL_DOWN_MASK, InputEvent.ALT_DOWN_MASK,
+            InputEvent.SHIFT_DOWN_MASK | InputEvent.CTRL_DOWN_MASK,
+            InputEvent.SHIFT_DOWN_MASK | InputEvent.ALT_DOWN_MASK,
+            InputEvent.CTRL_DOWN_MASK | InputEvent.ALT_DOWN_MASK,
+            InputEvent.SHIFT_DOWN_MASK | InputEvent.CTRL_DOWN_MASK | InputEvent.ALT_DOWN_MASK,
+    };
+
+    // One listed action for the plain key, one unlisted for every modified
+    // chord of it (the control's usage hint says which of those do something).
+    private static void clickKeys(InputRegistry keys, GraphNavigator nav, String id, int button, int code,
+            String name) {
+        keys.register(InputAction.of(id, "help." + id)
+                .bind(KeyChord.of(code, name))
+                .when(() -> nav.wouldClick(button, 0))
+                .handle(d -> nav.click(button, 0)));
+        InputAction modified = InputAction.of(id + ".modified", "help." + id).unlisted()
+                .when(() -> nav.wouldClick(button, RotpaInput.pressModifiers()))
+                .handle(d -> nav.click(button, RotpaInput.pressModifiers()));
+        for (int mods : MODIFIER_SETS) {
+            KeyChord chord = KeyChord.of(code, name);
+            if ((mods & InputEvent.SHIFT_DOWN_MASK) != 0) {
+                chord = chord.shift();
+            }
+            if ((mods & InputEvent.CTRL_DOWN_MASK) != 0) {
+                chord = chord.ctrl();
+            }
+            if ((mods & InputEvent.ALT_DOWN_MASK) != 0) {
+                chord = chord.alt();
+            }
+            modified.bind(chord);
+        }
+        keys.register(modified);
     }
 
     /** The main-row digit's index (0 for "1", 9 for "0"), or -1. The numpad stays the game's. */

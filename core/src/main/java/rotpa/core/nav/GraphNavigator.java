@@ -42,6 +42,10 @@ public final class GraphNavigator {
     private KeyGraph graph;
     private AccessScreen screen;
 
+    // The identity onFocus last ran for (independent of what was spoken: an
+    // arrow speaks its own landing).
+    private ControlId focusedKey;
+
     // The differ's memory: the node identity (and render node) last spoken.
     private ControlId lastSpokenKey;
     private GraphNode lastSpokenNode;
@@ -95,6 +99,7 @@ public final class GraphNavigator {
             }
             lastSpokenKey = null;
             lastSpokenNode = null;
+            focusedKey = null;
             pendingFocus = null;
             pendingStop = null;
             liveKey = null;
@@ -216,6 +221,10 @@ public final class GraphNavigator {
             lastSpokenNode = node;
         }
         interruptLanding = false;
+        if (focusedKey == null || !focusedKey.equals(node.id)) {
+            focusedKey = node.id;
+            focusLanded(node);
+        }
 
         watchLive(node);
         watchText(node);
@@ -732,6 +741,67 @@ public final class GraphNavigator {
     // Run the focused node's activation; speak its stateText as immediate
     // feedback when it declares one, and rebaseline the live watch so the
     // same change isn't spoken twice.
+    private void focusLanded(GraphNode node) {
+        if (node.vtable.onFocus == null) {
+            return;
+        }
+        try {
+            node.vtable.onFocus.run();
+        } catch (Throwable t) {
+            ModLog.error("onFocus failed for " + node.id, t);
+        }
+    }
+
+    /**
+     * A mouse-button key on the focused control (button 1 left, 2 middle, 3
+     * right; modifiers as InputEvent *_DOWN_MASK bits). The control's
+     * {@link rotpa.core.graph.NodeVtable#onClick} takes every one; without it,
+     * a plain left click activates and a plain right click is the secondary
+     * action. False = no focused control (the key is not ours).
+     */
+    public boolean click(int button, int modifiers) {
+        if (search.isSearchActive()) {
+            clearSearch();
+        }
+        GraphNode node = graph != null && graph.rerender() ? graph.currentNode() : null;
+        if (node == null) {
+            return false;
+        }
+        if (node.vtable.onClick != null) {
+            try {
+                node.vtable.onClick.click(button, modifiers);
+            } catch (Throwable t) {
+                ModLog.error("click " + button + " failed on " + node.id, t);
+                return true;
+            }
+            Supplier<String> st = node.vtable.stateText;
+            if (st != null) {
+                speak(st.get(), true);
+                liveKey = null;
+            }
+            return true;
+        }
+        if (modifiers == 0 && button == 1) {
+            vtableActivate();
+        } else if (modifiers == 0 && button == 3 && node.vtable.onSecondary != null) {
+            graph.secondary();
+        }
+        return true;
+    }
+
+    /** Whether the focused control answers this click (the key help's dry run). */
+    public boolean wouldClick(int button, int modifiers) {
+        GraphNode node = graph != null && graph.rerender() ? graph.currentNode() : null;
+        if (node == null) {
+            return false;
+        }
+        if (node.vtable.onClick != null) {
+            return true;
+        }
+        return modifiers == 0 && (button == 1 ? node.vtable.onActivate != null
+                : button == 3 && node.vtable.onSecondary != null);
+    }
+
     private void vtableActivate() {
         GraphNode node = graph.currentNode();
         if (node == null || node.vtable.onActivate == null) {

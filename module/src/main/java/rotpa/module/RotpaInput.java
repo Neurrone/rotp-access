@@ -97,8 +97,19 @@ final class RotpaInput {
                 || code == KeyEvent.VK_ALT_GRAPH || code == KeyEvent.VK_META;
     }
 
+    // The Shift/Ctrl/Alt bits of the press being resolved, for the click keys,
+    // which forward them to the game.
+    private static int pressModifiers;
+
+    static int pressModifiers() {
+        return pressModifiers;
+    }
+
     private boolean press(KeyEvent e) {
         int code = e.getKeyCode();
+        pressModifiers = e.getModifiersEx()
+                & (java.awt.event.InputEvent.SHIFT_DOWN_MASK | java.awt.event.InputEvent.CTRL_DOWN_MASK
+                | java.awt.event.InputEvent.ALT_DOWN_MASK);
         boolean shift = e.isShiftDown();
         boolean ctrl = e.isControlDown();
         boolean alt = e.isAltDown();

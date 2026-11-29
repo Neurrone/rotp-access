@@ -4,6 +4,16 @@
   "mod.on": "ROTP Access on",
   "mod.off": "ROTP Access off",
 
+  "screen.main_menu": "Main menu",
+
+  "hint.line": "{key}: {action}",
+  "hint.ctrl_enter": "Ctrl+Enter",
+  "hint.shift_enter": "Shift+Enter",
+  "hint.alt_enter": "Alt+Enter",
+  "hint.backslash": "Backslash",
+  "hint.delete": "Delete",
+  "part.hint": "Usage hint",
+
   "role.button": "button",
   "role.toggle": "toggle",
   "role.slider": "slider",
@@ -35,8 +45,9 @@
   "help.none": "no keys here",
   "help.row": "{label}: {keys}",
   "help.mod.toggle": "Switch ROTP Access on or off",
-  "help.nav.ACTIVATE": "Activate",
-  "help.nav.SECONDARY": "Right click",
+  "help.click.left": "Activate (left click)",
+  "help.click.middle": "Middle click",
+  "help.click.right": "Right click",
   "help.nav.UP": "Navigate up",
   "help.nav.DOWN": "Navigate down",
   "help.nav.LEFT": "Navigate left",

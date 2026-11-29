@@ -1,0 +1,61 @@
+package rotpa.module.game;
+
+import java.awt.Component;
+import java.awt.Point;
+import java.awt.Rectangle;
+import java.awt.event.InputEvent;
+import java.awt.event.MouseEvent;
+import java.awt.event.MouseWheelEvent;
+
+/**
+ * Synthetic mouse input, delivered straight to a game component's own mouse
+ * listeners (Component.dispatchEvent), never through the OS: the pointer does
+ * not move. ROTP's custom-painted screens decide what a click does from its
+ * position, button and modifiers, so a click at a control's position runs
+ * exactly the game's own handler for it. EDT only.
+ *
+ * <p>Buttons are 1 left, 2 middle, 3 right; modifiers are InputEvent
+ * *_DOWN_MASK bits (Shift, Ctrl, Alt).</p>
+ */
+public final class Mouse {
+    private Mouse() {
+    }
+
+    public static Point center(Rectangle r) {
+        return new Point(r.x + r.width / 2, r.y + r.height / 2);
+    }
+
+    /** The hover a mouse resting at p would cause (the game's mouseMoved). */
+    public static void hover(Component c, Point p) {
+        c.dispatchEvent(new MouseEvent(c, MouseEvent.MOUSE_MOVED, System.currentTimeMillis(), 0, p.x, p.y, 0,
+                false, MouseEvent.NOBUTTON));
+    }
+
+    /** Hover there, then press, release and click the button with the modifiers held. */
+    public static void click(Component c, Point p, int button, int modifiers) {
+        hover(c, p);
+        long when = System.currentTimeMillis();
+        int down = modifiers | buttonMask(button);
+        boolean popup = button == MouseEvent.BUTTON3;
+        c.dispatchEvent(new MouseEvent(c, MouseEvent.MOUSE_PRESSED, when, down, p.x, p.y, 1, popup, button));
+        c.dispatchEvent(new MouseEvent(c, MouseEvent.MOUSE_RELEASED, when, modifiers, p.x, p.y, 1, false, button));
+        c.dispatchEvent(new MouseEvent(c, MouseEvent.MOUSE_CLICKED, when, modifiers, p.x, p.y, 1, false, button));
+    }
+
+    /** One wheel notch at p: rotation -1 is away from the user (up), +1 toward (down). */
+    public static void wheel(Component c, Point p, int rotation, int modifiers) {
+        c.dispatchEvent(new MouseWheelEvent(c, MouseEvent.MOUSE_WHEEL, System.currentTimeMillis(), modifiers, p.x, p.y,
+                0, false, MouseWheelEvent.WHEEL_UNIT_SCROLL, 1, rotation));
+    }
+
+    private static int buttonMask(int button) {
+        switch (button) {
+            case MouseEvent.BUTTON2:
+                return InputEvent.BUTTON2_DOWN_MASK;
+            case MouseEvent.BUTTON3:
+                return InputEvent.BUTTON3_DOWN_MASK;
+            default:
+                return InputEvent.BUTTON1_DOWN_MASK;
+        }
+    }
+}

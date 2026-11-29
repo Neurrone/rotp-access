@@ -68,6 +68,28 @@ public final class NodeVtable {
      */
     public rotpa.core.text.TextField textField;
 
+    /** A mouse click the mod forwards to the game: button 1 left, 2 middle, 3 right. */
+    public interface Click {
+        /** modifiers: java.awt.event.InputEvent *_DOWN_MASK bits held with the key. */
+        void click(int button, int modifiers);
+    }
+
+    /**
+     * Optional. The control's clicks, for a control whose game handler reads
+     * the mouse button and the modifiers held (Enter = left, Delete = middle,
+     * Backslash = right, each with Ctrl/Shift/Alt forwarded). When set, it
+     * answers every one of those keys; when null, plain Enter is
+     * {@link #onActivate} and plain Backslash {@link #onSecondary}.
+     */
+    public Click onClick;
+
+    /**
+     * Optional. Run when focus lands on the control (by key or by the game
+     * moving it): the hover mirror, so the sighted view shows what a mouse
+     * over the control would.
+     */
+    public Runnable onFocus;
+
     /** Optional. Primary activation — the left-click equivalent (Enter). */
     public Runnable onActivate;
 

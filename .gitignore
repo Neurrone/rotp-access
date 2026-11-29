@@ -10,3 +10,6 @@ installer/target/
 third_party/*
 !third_party/prism/
 __pycache__/
+
+# Agent worktrees
+.claude/worktrees/
