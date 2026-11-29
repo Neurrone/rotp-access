@@ -10,6 +10,8 @@ installer/target/
 third_party/*
 !third_party/prism/
 __pycache__/
+# Built player docs (build_docs.ps1)
+docs_src/book/
 
 # Agent worktrees
 .claude/worktrees/

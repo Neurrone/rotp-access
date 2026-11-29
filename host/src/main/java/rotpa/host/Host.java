@@ -32,7 +32,13 @@ public final class Host implements HostServices {
     private Timer pump;
 
     public void boot() {
-        ModLog.setSink(logLog::add);
+        LogFile file = LogFile.current();
+        ModLog.setSink(line -> {
+            logLog.add(line);
+            if (file != null) {
+                file.write(line);
+            }
+        });
         speech.setTap((cleanText, interrupt, source) ->
                 speechLog.add((interrupt ? "[interrupt] " : "[queue] ") + "[" + source + "] " + cleanText));
         if (System.getenv("ROTPA_NO_SPEECH") != null || Boolean.getBoolean("rotpa.nospeech")) {

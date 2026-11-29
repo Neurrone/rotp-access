@@ -190,6 +190,26 @@ public final class Dispatcher {
         }
     }
 
+    /**
+     * A hooked game method has returned (the SYNC_EXIT hooks): the module sees
+     * the result as it happens, on the game's own thread, and may add to a
+     * list the method built (the mod's settings button in the game's options).
+     */
+    public static void gameResult(String method, Object[] args, Object result) {
+        ModModule m = module;
+        if (m == null) {
+            return;
+        }
+        try {
+            m.gameResult(method, args, result);
+            callFailures = 0;
+        } catch (Throwable t) {
+            if (callFailures++ < 3) {
+                ModLog.error("module game result failed in " + method, t);
+            }
+        }
+    }
+
     // ---- game events: hooked game calls, queued from any thread and drained
     // by the module on the EDT. Bounded so a runaway hook cannot hoard memory.
 

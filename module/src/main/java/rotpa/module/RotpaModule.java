@@ -64,7 +64,9 @@ public class RotpaModule implements ModModule {
         Narrate.install(events);
         rotpa.module.tech.TechScreens.register(screens);
         rotpa.module.design.DesignScreens.register(screens);
-        state = new ModState(events);
+        // A hot-seat hand-off stops speech: nothing more of the seat before is heard (plan 3.5).
+        state = new ModState(events, () -> host.speech().stop());
+        screens.register(new rotpa.module.multiplayer.HotSeatScreen(nav));
         rotpa.module.diplo.DiploScreens.register(screens, events);
         buffers = new Buffers(nav, events, h.speech());
         map = new rotpa.module.map.GalaxyMap(state::map, h.speech(), events, nav);
@@ -78,6 +80,8 @@ public class RotpaModule implements ModModule {
         help.setKeys(keys);
         rotpa.module.combat.Combat.install(screens, keys, events, nav, buffers);
         rotpa.module.extras.Extras.install(screens, keys, nav, h.speech());
+        // The player's rebindings, over the complete table.
+        rotpa.module.keys.KeyBindings.install(keys, settings.settings);
         input = new RotpaInput(screens, nav, help, keys, h.speech(), state);
         if (h.speech().isMuted()) {
             muteGameSound();
@@ -99,12 +103,21 @@ public class RotpaModule implements ModModule {
             host.speech().speak(Loc.get("ui", "greeting", "version", ModVersion.current()), false);
         }
         state.tick();
+        rotpa.module.settings.page.ModPages.tick();
         drainGameEvents();
+        state.flushSaves(); // after the drain: a load in it is applied first
         if (!state.enabled()) {
             return;
         }
         rotpa.module.game.TextEdit.tick();
         screens.tick();
+        if (covered()) {
+            // The hot-seat cover is up: only its panel is read; nothing of the
+            // game beneath it (the map, a battle's narration, the advisor).
+            help.tick();
+            buffers.tick();
+            return;
+        }
         rotpa.module.combat.Combat.tick();
         rotpa.module.extras.Extras.tick();
         help.tick();
@@ -167,10 +180,17 @@ public class RotpaModule implements ModModule {
                     state.saved((java.io.File) e.arg(0));
                 }
                 return;
+            case "rotp.model.game.GameSession.restoreHotSeatEnvelope":
+                // Every hot-seat load (Load Game, Continue, restore the last safe checkpoint).
+                if (e.exit) {
+                    state.loaded((java.io.File) e.arg(0));
+                }
+                return;
             case "rotp.model.game.GameSession.loadSession":
                 // The file overload (dir, name, startUp); the session overload
-                // restarts a game in memory and has no file.
-                if (e.exit && e.args.length == 3) {
+                // restarts a game in memory and has no file. A hot-seat save
+                // loads through restoreHotSeatEnvelope, read there.
+                if (e.exit && e.args.length == 3 && !rotp.model.game.GameSession.instance().isHotSeat()) {
                     String dir = (String) e.arg(0);
                     String name = (String) e.arg(1);
                     state.loaded(dir.isEmpty() ? new java.io.File(name) : new java.io.File(dir, name));
@@ -178,7 +198,9 @@ public class RotpaModule implements ModModule {
                 return;
             case "rotp.model.game.GameSession.addAlert":
             case "rotp.model.game.GameSession.addAlertForEmpire":
-                if (state.enabled()) {
+                // Under the hot-seat cover the alert is no seated player's
+                // news (it reaches its owner in their reports).
+                if (state.enabled() && !covered()) {
                     map.gameEvent(e);
                 }
                 return;
@@ -197,7 +219,7 @@ public class RotpaModule implements ModModule {
 
     @Override
     public void paint(String where, Object component, Graphics g) {
-        if (state != null && state.enabled()) {
+        if (state != null && state.enabled() && !covered()) {
             try {
                 map.paint(where, component, g);
             } catch (Throwable t) {
@@ -212,16 +234,33 @@ public class RotpaModule implements ModModule {
     }
 
     @Override
+    public void gameResult(String method, Object[] args, Object result) {
+        rotpa.module.settings.page.ModPages.gameResult(method, result);
+    }
+
+    @Override
     public void gameCall(String method, Object self, Object[] args) {
-        if (state != null && state.enabled()) {
+        // Hot seat resolves battles under the cover: nothing of them is narrated there.
+        if (state != null && state.enabled() && !covered()) {
             rotpa.module.combat.Combat.gameCall(method, args);
         }
     }
 
+    // The hot-seat cover is up: the game beneath is no one's to hear (plan 3.5).
+    private static boolean covered() {
+        return rotpa.module.multiplayer.HotSeatScreen.covered();
+    }
+
     @Override
     public void dispose() {
-        // The module registers nothing permanent: the host owns the dispatcher
-        // and the pump, and both reach the module only through the Dispatcher.
+        // The host owns the dispatcher and the pump, and both reach the module
+        // only through the Dispatcher. The one thing put into the game is the
+        // settings pages (AllSubUI and the label table): taken out here.
+        try {
+            rotpa.module.settings.page.ModPages.uninstall();
+        } catch (Throwable t) {
+            ModLog.error("removing the settings pages failed", t);
+        }
     }
 
     @Override

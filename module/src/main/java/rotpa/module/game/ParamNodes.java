@@ -287,6 +287,9 @@ public final class ParamNodes {
     }
 
     public static ControlType type(IParam<?> p) {
+        if (p instanceof ModParam) {
+            return ((ModParam) p).controlType();
+        }
         if (p instanceof ParamBoolean) {
             return ControlTypes.TOGGLE;
         }
@@ -319,6 +322,9 @@ public final class ParamNodes {
     }
 
     private static String[] split(IParam<?> p, boolean compact) {
+        if (p instanceof ModParam) {
+            return new String[] {clean(((ModParam) p).modLabel()), clean(((ModParam) p).modValue())};
+        }
         if (p.isTitle()) {
             // Section titles are drawn between rules ("~~~ OTHER OPTIONS ~~~"): the words only.
             String t = stripColon(clean(p.getGuiDisplay(0)));
@@ -394,6 +400,9 @@ public final class ParamNodes {
         Hints h = Hints.of();
         if (p == null || p.isTitle()) {
             return h.lines();
+        }
+        if (p instanceof ModParam) {
+            return ((ModParam) p).usageHints();
         }
         if (p instanceof ParamBoolInt) {
             // ParamBoolInt.toggle: left switches on/off, right next, Shift+right previous.

@@ -38,6 +38,11 @@ public final class BoolSetting extends Setting {
         return fallback != null ? fallback.get() : defaultValue;
     }
 
+    /** What it reads once reset: its default, or its fallback's value. */
+    public boolean defaultValue() {
+        return fallback != null ? fallback.get() : defaultValue;
+    }
+
     public void set(boolean v) {
         value = v;
         changed();
@@ -50,7 +55,8 @@ public final class BoolSetting extends Setting {
      */
     public void toggle() {
         boolean next = !get();
-        if (fallback != null && next == fallback.get()) {
+        // Flipped back to its default: unset again, so a later change of the default reaches it.
+        if (fallback != null ? next == fallback.get() : next == defaultValue) {
             value = null;
             changed();
         } else {

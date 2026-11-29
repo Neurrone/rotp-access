@@ -1,5 +1,7 @@
 package rotpa.core.input;
 
+import java.util.function.IntPredicate;
+
 import rotpa.core.loc.Loc;
 
 /**
@@ -50,6 +52,39 @@ public final class KeyChord {
         return keycode == DIGITS;
     }
 
+    /** This chord's key with exactly these modifiers. */
+    public KeyChord withModifiers(boolean shiftHeld, boolean ctrlHeld, boolean altHeld) {
+        return new KeyChord(keycode, shiftHeld, ctrlHeld, altHeld, nameKey);
+    }
+
+    /** The key's spoken name in the "ui" table, or null for the digits family. */
+    public String nameKey() {
+        return nameKey;
+    }
+
+    public boolean hasModifiers() {
+        return shift || ctrl || alt;
+    }
+
+    /**
+     * Whether one press could match both chords: the same modifiers, and the
+     * same key, or a digit key against the digits family (digit says which
+     * keycodes are digit keys).
+     */
+    public boolean overlaps(KeyChord other, IntPredicate digit) {
+        if (shift != other.shift || ctrl != other.ctrl || alt != other.alt) {
+            return false;
+        }
+        if (isDigits() || other.isDigits()) {
+            if (isDigits() && other.isDigits()) {
+                return true;
+            }
+            int code = isDigits() ? other.keycode : keycode;
+            return digit != null && digit.test(code);
+        }
+        return keycode == other.keycode;
+    }
+
     /**
      * The more modifiers a chord requires, the more specific; at the same
      * modifiers a named key beats the digits family (Ctrl+1 bound by itself
@@ -73,8 +108,24 @@ public final class KeyChord {
         return isDigits() ? pressedDigit >= 0 : keycode == pressedKeycode;
     }
 
-    boolean sameChord(KeyChord other) {
+    public boolean sameChord(KeyChord other) {
         return keycode == other.keycode && shift == other.shift && ctrl == other.ctrl && alt == other.alt;
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        return o instanceof KeyChord && sameChord((KeyChord) o);
+    }
+
+    @Override
+    public int hashCode() {
+        return keycode * 8 + (shift ? 1 : 0) + (ctrl ? 2 : 0) + (alt ? 4 : 0);
+    }
+
+    @Override
+    public String toString() {
+        return (ctrl ? "ctrl+" : "") + (shift ? "shift+" : "") + (alt ? "alt+" : "")
+                + (isDigits() ? "digits" : nameKey != null ? nameKey : String.valueOf(keycode));
     }
 
     /** "1 to n", capped at the nine digit keys; "1" for a single one. */

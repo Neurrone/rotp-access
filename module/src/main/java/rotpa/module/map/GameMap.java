@@ -75,11 +75,10 @@ final class GameMap {
         return MapExtent.ofGame(f, 0, 0, g.width(), g.height());
     }
 
-    /** Everything on the map the player's empire knows of, fog of war applied. Built fresh per call. */
-    static MapIndex index() {
-        MapFrame f = frame();
-        Galaxy g = galaxy();
-        Empire pl = player();
+    // The star systems and nebulae as the player's fog shows them, read
+    // fresh on every call (owner ruling: no cache of game state, so a system
+    // the player's fog reveals mid-turn is on the map at once).
+    private static MapIndex fixedLayer(MapFrame f, Galaxy g, Empire pl) {
         List<Thing> things = new ArrayList<Thing>();
         for (int i = 0; i < g.numStarSystems(); i++) {
             StarSystem sys = g.system(i);
@@ -88,6 +87,25 @@ final class GameMap {
             }
             things.add(new Thing("s" + sys.id, Thing.Kind.SYSTEM, sys.x(), sys.y(), sys));
         }
+        List<Nebula> nebulas = g.nebulas();
+        for (int i = 0; i < nebulas.size(); i++) {
+            Nebula n = nebulas.get(i);
+            things.add(new Thing("n" + i, Thing.Kind.NEBULA, n.x(), n.y(), n));
+        }
+        return new MapIndex(f, things);
+    }
+
+    /**
+     * Everything on the map the player's empire knows of, fog of war applied:
+     * the systems and nebulae, with the moving things (fleets, transports,
+     * monsters) layered over them, all read fresh per call.
+     */
+    static MapIndex index() {
+        MapFrame f = frame();
+        Galaxy g = galaxy();
+        Empire pl = player();
+        MapIndex base = fixedLayer(f, g, pl);
+        List<Thing> things = new ArrayList<Thing>();
         for (ShipFleet fl : g.ships.allFleets(pl.id)) {
             if (fl != null && !fl.isEmpty()) {
                 things.add(new Thing(fl, Thing.Kind.FLEET, fl.x(), fl.y(), fl));
@@ -125,12 +143,7 @@ final class GameMap {
                 things.add(new Thing(m, Thing.Kind.MONSTER, m.x(), m.y(), m));
             }
         }
-        List<Nebula> nebulas = g.nebulas();
-        for (int i = 0; i < nebulas.size(); i++) {
-            Nebula n = nebulas.get(i);
-            things.add(new Thing("n" + i, Thing.Kind.NEBULA, n.x(), n.y(), n));
-        }
-        return new MapIndex(f, things);
+        return new MapIndex(base, things);
     }
 
     private static boolean containsKey(List<Thing> things, Object key) {

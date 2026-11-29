@@ -62,6 +62,18 @@ final class Advices {
         }
     }
 
+    /** On the normal exit of a method whose result the module must see as it happens (Dispatcher.gameResult). */
+    static final class SyncExit {
+        private SyncExit() {
+        }
+
+        @Advice.OnMethodExit(suppress = Throwable.class)
+        static void exit(@Advice.Origin("#t.#m") String method, @Advice.AllArguments Object[] args,
+                @Advice.Return(typing = Assigner.Typing.DYNAMIC) Object result) {
+            Dispatcher.gameResult(method, args, result);
+        }
+    }
+
     /** At the end of a paint method taking a Graphics: the mod draws over it. */
     static final class Paint {
         private Paint() {

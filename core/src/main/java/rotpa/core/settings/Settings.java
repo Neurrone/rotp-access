@@ -71,6 +71,35 @@ public final class Settings {
         }
     }
 
+    /**
+     * The saved entries under prefix ("keys.") that no setting of the tree
+     * holds: values the module keeps itself (the key bindings), by full path.
+     */
+    public Map<String, String> extras(String prefix) {
+        Map<String, String> out = new LinkedHashMap<String, String>();
+        for (Map.Entry<String, String> e : unknown.entrySet()) {
+            if (e.getKey().startsWith(prefix)) {
+                out.put(e.getKey(), e.getValue());
+            }
+        }
+        return out;
+    }
+
+    /** Keep (or, value null, drop) an entry the tree has no setting for, and save. */
+    public void putExtra(String path, String value) {
+        if (find(path) != null) {
+            throw new IllegalArgumentException(path + " is a setting of the tree");
+        }
+        if (value == null) {
+            if (unknown.remove(path) == null) {
+                return;
+            }
+        } else {
+            unknown.put(path, value);
+        }
+        changed(null);
+    }
+
     /** The setting saved under path, or null. */
     public Setting find(String path) {
         return find(root, path);

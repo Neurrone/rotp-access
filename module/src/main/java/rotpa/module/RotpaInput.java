@@ -27,9 +27,13 @@ import rotpa.module.screens.HelpScreen;
  * fresh Enter). Everything unclaimed reaches the game untouched.
  *
  * <p>The mod steps aside entirely while it is switched off (Ctrl+Shift+M,
- * which always answers), while the hot-seat cover hides the game, and in a
- * real text field (only F1 answers there), and in a separate window no screen
- * reads (a modal dialog is the mod's while its screen is on top).
+ * which always answers), and in a real text field (only F1 answers there),
+ * and in a separate window no screen reads (a modal dialog is the mod's
+ * while its screen is on top). While the hot-seat cover hides the game, only
+ * the cover's panel is the mod's (its navigation, the buffers, the key help);
+ * no key reaches anything of the game beneath, and on the hand-off panel
+ * Enter is the game's, which takes a fresh Enter press as the next player's
+ * acknowledgement (docs/chord-conflicts.md, HotSeatDesktop).
  * Bare Shift, Ctrl and Alt are never consumed: the game keeps its own modifier
  * state from them. A Ctrl press and release with nothing between stops speech.</p>
  */
@@ -114,13 +118,27 @@ final class RotpaInput {
         boolean shift = e.isShiftDown();
         boolean ctrl = e.isControlDown();
         boolean alt = e.isAltDown();
-        if (code == RotpaKeys.TOGGLE_CODE && shift && ctrl && !alt) {
+        if (rotpa.module.keys.KeyCapture.active()) {
+            // Rebinding a key from the settings page: this press is the new chord.
+            rotpa.module.keys.KeyCapture.press(code, shift, ctrl, alt);
+            return true;
+        }
+        if (answers(keys.find("mod.toggle"), code, shift, ctrl, alt)) {
             state.toggle();
             speech.speak(Loc.get("ui", state.enabled() ? "mod.on" : "mod.off"), true);
             return true;
         }
-        if (!state.enabled() || hotSeatCovered() || !inGameWindow()) {
+        if (!state.enabled() || !inGameWindow()) {
             return false;
+        }
+        if (hotSeatCovered()) {
+            rotpa.core.nav.AccessScreen top = screens.current();
+            if (!(top == help || rotpa.module.multiplayer.HotSeatScreen.readsCover(top))) {
+                return false;
+            }
+            if (code == KeyEvent.VK_ENTER && rotpa.module.multiplayer.HotSeatScreen.enterIsGame()) {
+                return false;
+            }
         }
         JTextComponent field = focusedTextField();
         if (field != null && rotpa.module.game.TextEdit.isHeldByGame(field)) {
@@ -137,7 +155,7 @@ final class RotpaInput {
         if (field != null) {
             // The field owns every key but the help, and the key that ends
             // an edit the mod started (Escape; Enter where the field has none).
-            if (code == java.awt.event.KeyEvent.VK_F1 && !shift && !ctrl && !alt) {
+            if (answers(keys.find("help"), code, shift, ctrl, alt)) {
                 return run(keys.find("help"), -1);
             }
             if (!shift && !ctrl && !alt && rotpa.module.game.TextEdit.leaveKey(field, code)) {
@@ -147,6 +165,19 @@ final class RotpaInput {
             return false;
         }
         return key(code, shift, ctrl, alt);
+    }
+
+    // Whether one of a's chords (as the player bound them) is this press.
+    private static boolean answers(InputAction a, int code, boolean shift, boolean ctrl, boolean alt) {
+        if (a == null) {
+            return false;
+        }
+        for (rotpa.core.input.KeyChord c : a.allChords()) {
+            if (c.keycode == code && c.shift == shift && c.ctrl == ctrl && c.alt == alt) {
+                return true;
+            }
+        }
+        return false;
     }
 
     // How the field's own handling of a caret key reads (the navigator's echo).
@@ -199,6 +230,9 @@ final class RotpaInput {
         if (exclusive && !action.worksOverOverlay()) {
             return true;
         }
+        if (hotSeatCovered() && !coverKey(action.id)) {
+            return false; // a glance or map key would read the covered game
+        }
         if (!action.isAvailable()) {
             // Every mod key is scoped: where it does not apply it is not
             // claimed, and the game gets the key as if the mod were absent,
@@ -211,6 +245,12 @@ final class RotpaInput {
             ModLog.error("key " + action.id + " failed", t);
         }
         return true;
+    }
+
+    // The keys that work on the hot-seat cover: the panel's own (navigation,
+    // its controls' clicks and adjustments), the buffers and the key help.
+    private static boolean coverKey(String id) {
+        return id.equals("help") || id.startsWith("buffer.") || id.startsWith("click.") || id.startsWith("adjust.");
     }
 
     private boolean typed(char c) {

@@ -1,0 +1,17 @@
+# Summary
+
+- [Introduction](intro.md)
+- [Installation](installation.md)
+- [Getting Started](getting-started.md)
+- [Buffers](buffers.md)
+- [Global Controls](global-controls.md)
+- [Galaxy Map](galaxy-map.md)
+- [Colonies and Empire Screens](empire-screens.md)
+- [Research and Ship Design](research-and-design.md)
+- [Combat](combat.md)
+- [Diplomacy and Espionage](diplomacy.md)
+- [History and Other Screens](other-screens.md)
+- [Mod Settings](mod-settings.md)
+- [Reporting Bugs](reporting-bugs.md)
+- [Changelog](changelog.md)
+- [Credits](credits.md)

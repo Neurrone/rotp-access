@@ -39,6 +39,27 @@ public final class ModuleLoader {
         this.moduleJar = prop != null ? Paths.get(prop) : null;
     }
 
+    private static final String TEMP_PREFIX = "rotpa-module-gen";
+
+    // Copies earlier launches left behind (a game killed before exit). A copy
+    // a running game still has open is locked on Windows and stays.
+    private static void sweepStaleCopies() {
+        java.io.File dir = new java.io.File(System.getProperty("java.io.tmpdir"));
+        java.io.File[] stale = dir.listFiles((d, name) -> name.startsWith(TEMP_PREFIX) && name.endsWith(".jar"));
+        if (stale == null) {
+            return;
+        }
+        int removed = 0;
+        for (java.io.File f : stale) {
+            if (f.delete()) {
+                removed++;
+            }
+        }
+        if (removed > 0) {
+            ModLog.info("removed " + removed + " stale module copies from " + dir);
+        }
+    }
+
     public synchronized String reload() {
         if (moduleJar == null) {
             return lastStatus = "no module: -Drotpa.module not set";
@@ -49,7 +70,11 @@ public final class ModuleLoader {
         URLClassLoader newLoader = null;
         Path newTemp = null;
         try {
-            newTemp = Files.createTempFile("rotpa-module-gen" + (generation + 1) + "-", ".jar");
+            if (generation == 0) {
+                sweepStaleCopies();
+            }
+            newTemp = Files.createTempFile(TEMP_PREFIX + (generation + 1) + "-", ".jar");
+            newTemp.toFile().deleteOnExit(); // the live copy goes when the game exits
             Files.copy(moduleJar, newTemp, StandardCopyOption.REPLACE_EXISTING);
             // Parent through the game's loader so module code links against
             // the game wherever the shim put it; host/core still resolve.
