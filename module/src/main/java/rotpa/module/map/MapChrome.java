@@ -161,18 +161,10 @@ public final class MapChrome {
             vt.announcements = new ArrayList<NodeAnnouncement>(vt.announcements);
             vt.announcements.add(NodeAnnouncement.kinded(() -> String.join(". ", hints), Hints.KIND));
         }
-        vt.details = () -> {
-            List<String> l = new ArrayList<String>();
-            String key = adv == null ? null : adv.getAdviceHelpKey();
-            if (key != null && !key.isEmpty()) {
-                l.addAll(HtmlLines.lines(GameText.t(key)));
-            }
-            if (param != null) {
-                l.addAll(ParamNodes.details(param));
-            }
-            l.addAll(hints);
-            return l;
-        };
+        // The usage hints only: the control's help (its AdviceBox help key, the
+        // setting's guide) is drawn on the map only by the On-demand Advisor,
+        // which AdvisorWatch speaks while it is on; the map draws no Guide popup.
+        vt.details = () -> new ArrayList<String>(hints);
         vt.hotspot = new Hotspot(map, () -> box(s));
         vt.onFocus = () -> {
             Rectangle r = box(s);
@@ -287,7 +279,9 @@ public final class MapChrome {
     private static List<String> hints(Sprite s, IParam<?> param) {
         Hints h = Hints.of();
         if (param != null) {
+            // The setting's own mouse toggle (ParamList.toggle): right click back, middle click its default.
             h.add("hint.backslash", Loc.get("ui", "hint.act.previous"));
+            h.add("hint.delete", Loc.get("ui", "hint.act.default"));
         } else if (s instanceof HelpSprite) {
             h.add("hint.backslash", Loc.get("ui", "map.help_sprite.hotkeys"));
         } else if (s instanceof CleanWidgetSprite) {
@@ -360,7 +354,8 @@ public final class MapChrome {
     private static NodeVtable barButton(final java.awt.Component panel, Supplier<String> label, final AdviceBox box,
             final String helpKey) {
         NodeVtable vt = GameControls.button(label, () -> !GameSession.performingTurn(), null);
-        vt.details = () -> HtmlLines.lines(GameText.t(helpKey));
+        // No details: the button's help (helpKey) is drawn only by the On-demand Advisor
+        // (AdviceBox MINOR_HELP), which AdvisorWatch speaks while it is on.
         vt.hotspot = new Hotspot(panel, () -> box.width <= 0 ? null : new Rectangle(box));
         vt.onFocus = () -> {
             if (box.width > 0) {
