@@ -62,11 +62,10 @@ public final class Picker extends AccessScreen {
 
     @Override
     public String screenName() {
-        String name = Loc.get("ui", "map.picker");
-        if (lead != null) {
-            name = Loc.get("ui", "map.then", "first", lead, "then", name);
-            lead = null;
-        }
+        // No "Select which" (owner ruling 2026-11-29): the list's first
+        // choice is the announcement; only what has to be said first stays.
+        String name = lead;
+        lead = null;
         return name;
     }
 
