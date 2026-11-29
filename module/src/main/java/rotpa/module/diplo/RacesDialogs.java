@@ -70,6 +70,18 @@ final class RacesDialogs {
             return true;
         }
 
+        // A row cell of the dialog's scrolling list: focus scrolls its row into view.
+        NodeVtable scrolls(NodeVtable vt, int row, int rows) {
+            Runnable prior = vt.onFocus;
+            vt.onFocus = () -> {
+                if (prior != null) {
+                    prior.run();
+                }
+                Scroll.fields(this::pane, "listY", "listYMax").to(row, rows);
+            };
+            return vt;
+        }
+
         void okButton(GraphBuilder b) {
             b.addItem(ControlId.structural(CompositeKey.of(key(), "ok")), Ctl.button(
                     () -> Game.t("RACES_MANAGE_DIALOG_OK"), null, () -> Invoke.call(pane(), "exit", new Class<?>[0])));
@@ -97,14 +109,19 @@ final class RacesDialogs {
             List<EmpireView> views = Reflect.get(pane(), "empireViews");
             boolean finalWar = GameSession.instance().galaxy().council().finalWar();
             if (views != null) {
-                for (final EmpireView v : new ArrayList<EmpireView>(views)) {
+                List<EmpireView> list = new ArrayList<EmpireView>(views);
+                for (int i = 0; i < list.size(); i++) {
+                    final EmpireView v = list.get(i);
                     b.startRow(CompositeKey.of("md", "row"));
                     b.addItem(ControlId.referenced(v, CompositeKey.of("md", "name", v.empId())),
-                            Ctl.line(v::raceName));
-                    b.addItem(ControlId.structural(CompositeKey.of("md", "aud", v.empId())), audience(v));
+                            scrolls(Ctl.line(v::raceName), i, list.size()));
+                    b.addItem(ControlId.structural(CompositeKey.of("md", "aud", v.empId())),
+                            scrolls(audience(v), i, list.size()));
                     if (!finalWar) {
-                        b.addItem(ControlId.structural(CompositeKey.of("md", "recall", v.empId())), recall(v));
-                        b.addItem(ControlId.structural(CompositeKey.of("md", "mute", v.empId())), mute(v));
+                        b.addItem(ControlId.structural(CompositeKey.of("md", "recall", v.empId())),
+                                scrolls(recall(v), i, list.size()));
+                        b.addItem(ControlId.structural(CompositeKey.of("md", "mute", v.empId())),
+                                scrolls(mute(v), i, list.size()));
                     }
                     b.endRow();
                 }
@@ -194,23 +211,23 @@ final class RacesDialogs {
                     final EmpireView v = views.get(i);
                     b.startRow(CompositeKey.of("ms", "row"));
                     b.addItem(ControlId.referenced(v, CompositeKey.of("ms", "name", v.empId())),
-                            Ctl.line(v::raceName));
-                    b.addItem(ControlId.structural(CompositeKey.of("ms", "spend", v.empId())), Ctl.stepper(
+                            scrolls(Ctl.line(v::raceName), i, views.size()));
+                    b.addItem(ControlId.structural(CompositeKey.of("ms", "spend", v.empId())), scrolls(Ctl.stepper(
                             () -> Game.t("RACES_INTEL_SPENDING"), () -> spending(v),
                             (sign, large) -> {
                                 Invoke.call(pane(), sign > 0 ? "increaseSliderValue" : "decreaseSliderValue",
                                         new Class<?>[] {int.class}, index);
                                 pane().repaint();
-                            }));
+                            }), i, views.size()));
                     b.addItem(ControlId.structural(CompositeKey.of("ms", "spies", v.empId())),
-                            Ctl.line(() -> v.spies().numSpiesLabel()));
-                    b.addItem(ControlId.structural(CompositeKey.of("ms", "mission", v.empId())), Ctl.stepper(
+                            scrolls(Ctl.line(() -> v.spies().numSpiesLabel()), i, views.size()));
+                    b.addItem(ControlId.structural(CompositeKey.of("ms", "mission", v.empId())), scrolls(Ctl.stepper(
                             () -> Game.t("RACES_INTEL_SPY_ORDERS"), () -> v.spies().missionName(),
                             (sign, large) -> {
                                 Invoke.call(pane(), sign > 0 ? "nextSpyMission" : "previousSpyMission",
                                         new Class<?>[] {int.class}, index);
                                 pane().repaint();
-                            }));
+                            }), i, views.size()));
                     b.endRow();
                 }
             }

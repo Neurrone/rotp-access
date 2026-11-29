@@ -120,7 +120,7 @@ final class RacesIntelTab {
             Decl.item(b, "int-spending", bar(() -> Game.t("RACES_INTEL_SPENDING"), () -> {
                 Float c = Reflect.get(panel(), "externalSpyingCost");
                 return Loc.get("ui", "races.spending", "expected", view.spies().newSpiesExpected(),
-                        "cost", Game.t("RACES_INTEL_SPENDING_ANNUAL", c == null ? 0 : (int) (float) c));
+                        "cost", Game.t("RACES_INTEL_SPENDING_ANNUAL", c == null ? 0 : (int) (float) c), "fill", Math.round(view.spies().allocationPct() * 100));
             }));
         } else {
             Decl.line(b, "int-network", () -> Ctl.join(Game.t("RACES_INTEL_SPY_NETWORK"), network.get()));
@@ -232,7 +232,7 @@ final class RacesIntelTab {
         for (int i = 0; i < rotp.model.tech.TechTree.NUM_CATEGORIES; i++) {
             final int cat = i;
             Decl.section(b, "int-cat-" + i, () -> Game.t(TechCategory.id(cat)));
-            Decl.lines(b, "int-cat-" + i, () -> techLines(screen.selected(), cat));
+            Decl.lines(b, "int-cat-" + i, () -> techLines(screen.selected(), cat), Scroll.arrays(this::panel, "techY", "techYMax", cat));
             Decl.end(b);
         }
     }

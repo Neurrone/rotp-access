@@ -74,7 +74,7 @@ final class RacesStatusTab {
             Decl.item(b, "st-value", box(() -> opts().raceStatusViewText(), "valueButton"));
             for (final int cat : CATS) {
                 Decl.section(b, "st-rank-" + cat, () -> rankingTitle(cat));
-                Decl.lines(b, "st-rank-" + cat, () -> ranking(cat));
+                Decl.lines(b, "st-rank-" + cat, () -> ranking(cat), Scroll.arrays(this::panel, "dataY", "dataYMax", cat));
                 Decl.end(b);
             }
             return;

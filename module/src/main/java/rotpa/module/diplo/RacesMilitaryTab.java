@@ -82,6 +82,9 @@ final class RacesMilitaryTab {
             vt.announcements = new ArrayList<rotpa.core.graph.NodeAnnouncement>(vt.announcements);
             vt.announcements.add(rotpa.core.graph.NodeAnnouncement.kinded(
                     () -> String.join(", ", designLines(view)), rotpa.core.graph.AnnouncementKinds.VALUE));
+            final int index = ships.indexOf(view);
+            final int count = ships.size();
+            vt.onFocus = () -> Scroll.fields(this::panel, "shipY", "shipYMax").to(index, count);
             b.addItem(ControlId.referenced(view, CompositeKey.of("mil", "design", System.identityHashCode(d))), vt);
         }
         Decl.end(b);

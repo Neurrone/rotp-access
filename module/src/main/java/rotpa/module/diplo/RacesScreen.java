@@ -215,9 +215,23 @@ final class RacesScreen extends GameScreen {
                 AnnouncementKinds.VALUE));
         vt.selected = () -> selected() == e;
         vt.details = () -> contactLines(e);
-        vt.onFocus = () -> select(e);
+        vt.onFocus = () -> {
+            select(e);
+            scrollTo(e);
+        };
         vt.onActivate = () -> select(e);
         return vt;
+    }
+
+    // The list pane draws the player fixed at the top and scrolls the contacts.
+    private void scrollTo(Empire e) {
+        List<Empire> empires = Reflect.get(ui(), "empires");
+        if (empires == null || e.isPlayer()) {
+            return;
+        }
+        int index = empires.indexOf(e) - 1;
+        Scroll.fields(() -> Reflect.get(ui(), "raceListingPanel"), "contactsY", "contactsYMax")
+                .to(index, empires.size() - 1);
     }
 
     private void select(Empire e) {

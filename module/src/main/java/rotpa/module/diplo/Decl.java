@@ -28,13 +28,23 @@ final class Decl {
     }
 
     static void lines(GraphBuilder b, Object prefix, Supplier<List<String>> source) {
+        lines(b, prefix, source, null);
+    }
+
+    /** Lines of a list the game scrolls: focusing line n scrolls it into the game's view. */
+    static void lines(GraphBuilder b, Object prefix, Supplier<List<String>> source, Scroll.To scroll) {
         List<String> now = source.get();
-        for (int i = 0; i < now.size(); i++) {
+        final int count = now.size();
+        for (int i = 0; i < count; i++) {
             final int n = i;
-            b.addItem(ControlId.structural(CompositeKey.of(prefix, "line", i)), Ctl.line(() -> {
+            NodeVtable vt = Ctl.line(() -> {
                 List<String> live = source.get();
                 return n < live.size() ? live.get(n) : "";
-            }));
+            });
+            if (scroll != null) {
+                vt.onFocus = () -> scroll.to(n, count);
+            }
+            b.addItem(ControlId.structural(CompositeKey.of(prefix, "line", i)), vt);
         }
     }
 

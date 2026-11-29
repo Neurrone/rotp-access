@@ -214,9 +214,15 @@ final class CouncilScreen extends NoticeScreen {
         }
         GalacticCouncil c = council();
         if (summary()) {
-            for (final Empire v : c.voters()) {
-                b.addItem(ControlId.referenced(v, CompositeKey.of("council", "voter", v.id)),
-                        Ctl.line(() -> Ctl.join(v.raceName(), String.join(", ", voter(v))), () -> voter(v)));
+            List<Empire> voters = c.voters();
+            final int rows = (voters.size() + 1) / 2; // the summary lays voters out two to a row
+            for (int i = 0; i < voters.size(); i++) {
+                final Empire v = voters.get(i);
+                final int row = i / 2;
+                rotpa.core.graph.NodeVtable vt = Ctl.line(() -> Ctl.join(v.raceName(),
+                        String.join(", ", voter(v))), () -> voter(v));
+                vt.onFocus = () -> Scroll.fields(this::ui, "scrollbarY", "scrollYMax").to(row, rows);
+                b.addItem(ControlId.referenced(v, CompositeKey.of("council", "voter", v.id)), vt);
             }
         }
         b.beginStop("buttons");

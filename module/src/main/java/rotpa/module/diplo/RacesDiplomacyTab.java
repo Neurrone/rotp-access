@@ -72,7 +72,7 @@ final class RacesDiplomacyTab {
         Decl.item(b, "dip-abilities", box(() -> Game.t("RACES_DIPLOMACY_ABILITY"), "showAbilitiesBox"));
 
         Decl.section(b, "dip-events", () -> Game.t("RACES_DIPLOMACY_EVENT_TITLE"));
-        Decl.lines(b, "dip-events", this::playerIncidents);
+        Decl.lines(b, "dip-events", this::playerIncidents, Scroll.fields(this::panel, "incidentY", "incidentYMax"));
         Decl.end(b);
 
         Decl.section(b, "dip-bureau", () -> Game.t("RACES_DIPLOMACY_BUREAU"));
@@ -99,7 +99,7 @@ final class RacesDiplomacyTab {
                 Game.t("RACES_INTEL_SPENDING_ANNUAL", (int) cost("internalSecurityCost"))));
         Decl.line(b, "dip-counter-desc2", () -> Game.t("RACES_DIPLOMACY_COUNTER_DESC2"));
         Decl.item(b, "dip-sec-tax", slider(() -> Game.t("RACES_INTEL_SECURITY_TAX"),
-                () -> Game.t("RACES_INTEL_PERCENT_AMT", (int) (pl.internalSecurityCostPct() * 100))));
+                () -> Loc.get("ui", "races.bar", "value", Game.t("RACES_INTEL_PERCENT_AMT", (int) (pl.internalSecurityCostPct() * 100)), "fill", Math.round(pl.internalSecurityPct() * 100))));
         Decl.end(b);
 
         Decl.section(b, "dip-intel", () -> Game.t("RACES_INTEL_BUREAU_TITLE"));
@@ -127,8 +127,15 @@ final class RacesDiplomacyTab {
     }
 
     // The leader line is the game's rename button (a StringDialog opens).
+    // The click opens a modal dialog whose event loop must not run inside the
+    // mod's key handling (the mod's pump would wait on it): it is posted.
     private NodeVtable leaderButton(Supplier<String> name) {
-        return box(() -> Ctl.join(Game.t("RACES_DIPLOMACY_LEADER"), name.get()), "changeLeaderNameBox");
+        NodeVtable vt = box(() -> Ctl.join(Game.t("RACES_DIPLOMACY_LEADER"), name.get()), "changeLeaderNameBox");
+        NodeVtable.Click click = vt.onClick;
+        vt.onClick = (button, mods) -> javax.swing.SwingUtilities.invokeLater(() -> click.click(button, mods));
+        Runnable act = vt.onActivate;
+        vt.onActivate = () -> javax.swing.SwingUtilities.invokeLater(act);
+        return vt;
     }
 
     // A bar the game steps with its arrows (Shift+click: 5, Ctrl+click: 20).
@@ -220,7 +227,7 @@ final class RacesDiplomacyTab {
         });
 
         Decl.section(b, "dip-events", () -> Game.t("RACES_DIPLOMACY_EVENT_TITLE"));
-        Decl.lines(b, "dip-events", () -> aiIncidents(screen.selected()));
+        Decl.lines(b, "dip-events", () -> aiIncidents(screen.selected()), Scroll.fields(this::panel, "incidentY", "incidentYMax"));
         Decl.end(b);
 
         Decl.section(b, "dip-bureau", () -> Game.t("RACES_DIPLOMACY_BUREAU"));
@@ -267,7 +274,7 @@ final class RacesDiplomacyTab {
         Decl.line(b, "dip-foreign-desc", () -> emp.replaceTokens(Game.t(view.inEconomicRange()
                 ? "RACES_DIPLOMACY_FOREIGN_DESC" : "RACES_DIPLOMACY_FOREIGN_RANGE"), "alien"));
         if (view.inEconomicRange()) {
-            Decl.lines(b, "dip-foreign", () -> foreign(screen.selected()));
+            Decl.lines(b, "dip-foreign", () -> foreign(screen.selected()), Scroll.fields(this::panel, "relationsY", "relationsYMax"));
         }
         Decl.end(b);
     }
