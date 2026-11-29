@@ -88,3 +88,30 @@ Coverage counts below are the final ones. "Without hotspot" means mod nodes that
 
 ### Shared files touched
 `Coverage.java`, `game/Hotspot.java`, `game/ModBoxes.java`, `game/ParamNodes.java`, `screens/FrontEndScreens.java` (one registration), `locale/en/ui.json` (added `param.ghost`; removed the unused `galaxy.preview.size` and `error.back`). No change to RotpaModule, RotpaInput, RotpaKeys or core.
+
+## Empire management (phase 6): Planets, Fleets, Systems, 2026-11-29
+
+Walked on a quick-start game (Silicoid, 1427x892) with six extra colonies made by `/eval` (`Empire.colonize`), port 8776. Every readout below was compared with a `/screenshot` of the same state; every control listed was operated and its result read back from the game (speech) and, where it matters, checked by `/eval`.
+
+The Fleets and Systems screens are maps: the main map's cursor, sweep, scanner, surveyor, bookmarks and jumps work over their `GalaxyMapPanel` (`map/MapHost`, `MapHosts`; a host screen supplies Enter, Tab, the hover, the selection and a glance part). Like the main map they have two states: on the cursor the graph is empty and the side panels are reached by Tab (Shift+Tab or Escape returns); so /coverage on the cursor lists the side panels' areas, all of which are in the Tab state's graph.
+
+| Screen / state | /coverage | Notes |
+|---|---|---|
+| Planets (PlanetsUI), each of the four views, one colony selected | 79 areas, 0 uncovered (142 mod controls, 3 without a hotspot: the game's quick-select hotkeys Ctrl+A, Q, Y offered as buttons) | Table rows, sort headers, tabs, name and notes fields, the single-colony panes, empire income, spending costs, treasury. |
+| Planets, several colonies selected (MultiColonySpendingPane) | 0 uncovered | Category buttons (select, Backslash order), the five level buttons, governor, funding, mandate. |
+| Funds transfer (TransferReserveUI, glass pane) | 31 areas, 0 uncovered (33 controls) | Governor budget buttons in the game's left-to-right order, check boxes, the two limits, amount slider, info, action buttons. |
+| Systems, cursor | 11 areas, all the Tab state's | Range shading (`GalaxyMapPanel.shipRangeArea`, `scoutRangeArea`) added to IGNORED: painted fills, not controls. |
+| Systems, panels | 11 areas, 0 uncovered (12 controls) | Tabs, system name and planet, flag, alert, notes (JTextArea), history lines, help, exit. |
+| Fleets, cursor | 13 areas, all the Tab state's | |
+| Fleets, panels: selection, rally, spending, deploy, transport | 0 uncovered in each (selection: 13 areas, 33 controls) | Texture regions and the panels' painted arrows added to IGNORED. |
+| Fleets, mass-transport dialog | 34 areas, 0 uncovered (88 controls) | The dialog's table (a transports slider cell per row) plus the side panels, which stay live beside it. |
+
+Operated and confirmed:
+- Planets: the four tabs (the table's columns follow); Enter, Shift+Enter (range from the anchor), Ctrl+Enter (toggle) on rows, with the selection count read back and the right panel switching to the multi-colony pane; sort by a column twice (ascending then reversed; first row read back, matching the screenshot); a colony name edited in the game's own field (committed through `setFieldValues`); spending slider steps, lock toggle, the result box's smart max; multi-colony Eco 25% (each colony's share read back: 26% after the game's minimum cleanup); build limit up and reset; tax slider steps and Shift step; the developed-only check box; the funds transfer opened from the panel and closed with Escape. Row focus scrolls the game's list (`startY`).
+- Systems: entering from the map (title, tab and glance), sweeps with each tab's glance part (`systemLabel2` and `alertDescription`), Enter selecting a star, Tab into the panels, flag next/previous/reset by Enter, Backslash, Delete and the wheel, notes edited (the game's placeholder replaced, committed on leaving), tab switching.
+- Fleets: Enter on a colony and on a fleet in the cell picker toggles them in the selection (the replacement for right-drag box selection; the count read back); the glance says selected / filtered out / target; filters and their alternate wording; Deploy Fleets opens the deploy panel, Enter on a star sets the target (Deploy stays unavailable when the game's `canDeployFleets` says no), Cancel; rally panel (chain rallies check box); spending panel (50% applied to every selected colony, read back); Send Transports, target picked on the map, the dialog's per-colony transport slider (steps, Fill, Stable), Send (the dialog closes; transports read back).
+
+Not reached or open:
+- Fleets: an actual mass deployment (the test fleet could not reach the targets tried; the button follows the game's own check), Rally to stargates (no stargates), the stop-rallies and cancel-transports buttons (shown only when such orders exist), undeploy.
+- The map's control sprites on the map's left edge (zoom, ranges, flight paths and so on) are not reachable on these screens, as on the main map (they are sprites, not fields).
+- Planets: the "accrued" Military column (F12) and the governor options windows (Mandate opens the separate GovernorFrame, read by the generic window screen if any) were not walked.

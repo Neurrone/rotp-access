@@ -22,3 +22,5 @@ Loose ends found while building and merging, with where they came from. Remove a
 - Error page: the mod reads every stack line, though the game stops drawing them at the window's bottom edge.
 - Species setup: returning from its help overlay lands on the species list, not on Help.
 - Map warnings (memory low, autosave failed): coverage lists the map's own panels underneath; check whether those still take clicks while a warning is up.
+- Fleets screen (phase 6): a real mass deployment, rally to stargates, stop rallies, cancel transports and undeploy not seen live (need the orders or techs). The map control sprites (zoom, range and flight-path toggles on the map's left edge) are unreachable on the main, Fleets and Systems maps.
+- Planets (phase 6): the Mandate button opens GovernorFrame (a separate window); its reading is not part of this screen. The game's hover highlight stays on the last control the mod hovered until the next hover.
