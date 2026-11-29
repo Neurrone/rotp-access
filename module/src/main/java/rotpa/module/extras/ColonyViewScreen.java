@@ -196,6 +196,8 @@ final class ColonyViewScreen extends GameScreen {
                 () -> GameControls.key(ui, KeyEvent.VK_Z, 0)));
         out.add(new KeyOffer("colony-view.space", "Space", Loc.get("ui", "colony_view.exit"),
                 () -> GameControls.key(ui, KeyEvent.VK_SPACE, 0)));
+        // The game's F1 (shadowed by the mod's key help): its help bubble, read by the help overlay.
+        out.add(new KeyOffer("colony-view.help", "F1", Loc.get("ui", "races.help"), ui::showHelp));
         return out;
     }
 }

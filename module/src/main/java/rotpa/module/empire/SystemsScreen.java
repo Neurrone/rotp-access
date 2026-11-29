@@ -157,14 +157,19 @@ final class SystemsScreen extends MapHostScreen {
         BasePanel flags = Reflect.get(info, "systemFlagsPane");
         Component history = W.find(info, "SystemHistoryPane");
         b.pushContext(Loc.get("ui", "empire.systems.panel"));
+        // Top to bottom: the planet picture with what it draws, then the summary's descriptive name.
+        StarSystem now = shown(ui);
+        if (now != null && !String.join("", ColonyPanes.planetLines(now, false)).trim().isEmpty()) {
+            // An unscouted, unnamed star's picture draws no text at all.
+            b.addItem(W.id("systems", "planet"), W.line(() -> {
+                StarSystem sys = shown(ui);
+                return sys == null ? "" : String.join(", ", ColonyPanes.planetLines(sys, false));
+            }, graphic));
+        }
         b.addItem(W.id("systems", "name"), W.line(() -> {
             StarSystem sys = shown(ui);
             return sys == null ? "" : rotp.model.empires.Empire.thePlayer().sv.descriptiveName(sys.id);
         }, summary));
-        b.addItem(W.id("systems", "planet"), W.line(() -> {
-            StarSystem sys = shown(ui);
-            return sys == null ? "" : MapText.system(sys);
-        }, graphic));
         b.addItem(W.id("systems", "flag"), flagNode(ui, summary));
         b.addItem(W.id("systems", "alert"), W.line(() -> {
             StarSystem sys = shown(ui);
@@ -248,12 +253,10 @@ final class SystemsScreen extends MapHostScreen {
     // SystemHistoryPane: the shown system's events, newest first, those up to its last report.
     private void historyLines(GraphBuilder b, SystemsUI ui, Component pane) {
         b.beginStop("systems.history");
-        b.pushContext(W.t("SYSTEMS_HISTORY"));
+        // The pane's title, drawn with or without events (no placeholder when there are none).
+        b.addItem(W.id("systems", "history", "title"), W.line(() -> W.t("SYSTEMS_HISTORY"), pane,
+                () -> W.whole(pane)));
         List<String> events = events(shown(ui));
-        if (events.isEmpty()) {
-            b.addItem(W.id("systems", "history", "none"), W.line(() -> Loc.get("ui", "races.no_events"), pane,
-                    () -> W.field(pane, "eventsBox")));
-        }
         final int count = events.size();
         for (int i = 0; i < count; i++) {
             final int n = i;
@@ -264,7 +267,6 @@ final class SystemsScreen extends MapHostScreen {
             vt.onFocus = () -> scrollHistory(pane, n, count);
             b.addItem(W.id("systems", "history", i), vt);
         }
-        b.popContext();
     }
 
     private static List<String> events(StarSystem sys) {

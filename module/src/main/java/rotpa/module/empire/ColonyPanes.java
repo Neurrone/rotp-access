@@ -81,14 +81,24 @@ final class ColonyPanes {
      * What the planet picture draws for one colony (PlanetsUI's
      * EmpireInfoGraphicPane, then SystemPanel.drawPlanetInfo): the name, the
      * stargate icon, the transports under way, the alien factories, then the
-     * planet's type, environment, resources, research event and size.
+     * planet's treaty status (another empire's colony), type, environment,
+     * resources, research event and size. The Systems screen's picture
+     * (SystemInfoPanel's graphic pane) draws no stargate and, for an
+     * unscouted system, only the name.
      */
     static List<String> planetLines(StarSystem sys) {
+        return planetLines(sys, true);
+    }
+
+    static List<String> planetLines(StarSystem sys, boolean stargateIcon) {
         Empire pl = Empire.thePlayer();
         int id = sys.id;
         List<String> out = new ArrayList<String>();
         out.add(pl.sv.knownName(id));
-        if (sys.hasStargate(pl)) {
+        if (!pl.sv.isScouted(id)) {
+            return out;
+        }
+        if (stargateIcon && sys.hasStargate(pl)) {
             out.add(Loc.get("ui", "map.stargate"));
         }
         if (sys.canShowIncomingTransports() && sys.colony() != null) {
@@ -116,6 +126,15 @@ final class ColonyPanes {
                 if (n > 0) {
                     out.add(sys.galaxy().empire(e).replaceTokens(W.t("MAIN_COLONY_ALIEN_FACTORIES", n), "alien"));
                 }
+            }
+        }
+        // SystemPanel.drawSystemTreatyStatus: another empire's colony, allied or at war.
+        int owner = pl.sv.empId(id);
+        if (pl.sv.isColonized(id) && owner != pl.id) {
+            if (pl.alliedWith(owner)) {
+                out.add(W.t("MAIN_FLEET_ALLY"));
+            } else if (pl.atWarWith(owner)) {
+                out.add(W.t("MAIN_FLEET_ENEMY"));
             }
         }
         rotp.model.planet.Planet planet = sys.planet();
