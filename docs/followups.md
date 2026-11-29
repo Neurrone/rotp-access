@@ -2,7 +2,6 @@
 
 Loose ends found while building and merging, with where they came from. Remove a line when it is done.
 
-- Races (phase 7): not reached live yet: Manage Spies and the Manage Diplomats rows with empires in range, Status charts with many turns of data.
 - Combat: narration during the game's Auto-Play runs on its thread and is caught by the per-frame check, so it can lag. (phase 5)
 - Map prompts not seen live: fleet redirect in flight (needs hyperspace communications) and retreat destination. (phase 3)
 - Fleets screen (phase 6): a real mass deployment, rally to stargates, stop rallies, cancel transports and undeploy not seen live (need the orders or techs).

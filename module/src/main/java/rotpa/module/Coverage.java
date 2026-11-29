@@ -76,6 +76,12 @@ final class Coverage {
         IGNORED.add("ExitButton.textureClip"); // ExitButton's texture clip; its buttonBox is the control
         IGNORED.add("SabotageButtonsPanel.textureClip"); // the sabotage buttons' texture clip (paintComponent)
         IGNORED.add("SpyDetailPane.textureClip"); // the sabotage detail pane's texture clip (paintComponent)
+        // Manage Spies / Manage Diplomats: the dialog's texture clip and its list's whole area
+        // (wheel and drag scrolling only; the rows' boxes are the controls).
+        IGNORED.add("ManageSpiesUI.textureClip");
+        IGNORED.add("ManageSpiesUI.listBox");
+        IGNORED.add("ManageDiplomatsUI.textureClip");
+        IGNORED.add("ManageDiplomatsUI.listBox");
         // Galaxy maps (phase 6): the painted ship and scout range shading (GalaxyMapPanel's
         // range areas, filled in drawRanges); the cursor speaks range crossings instead.
         IGNORED.add("GalaxyMapPanel.shipRangeArea");

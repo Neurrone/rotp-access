@@ -298,3 +298,13 @@ Staged through the game's own turn: the council's private schedule set to conven
 | Game over (GameOverUI), Exit | 3 areas, 0 uncovered | Title, the story's paragraphs, A few more turns, Replay, Exit; Exit took the game to the main menu ("Continue Game" first, Save Game unavailable with no game loaded). |
 
 Reject Ruling (the final war) was not taken, to keep the game; it is the same button path as Accept.
+
+## Races: Manage Spies, Manage Diplomats, Status charts (follow-up), 2026-11-29
+
+Turn-16 game with three known empires (Meklar at war, Psilon and Klackon in contact, all in range).
+
+| Screen / state | /coverage | Notes |
+|---|---|---|
+| Manage Spies (ManageSpiesUI, S) | 0 uncovered (was 21) | Fixed: the rows' spending bar and arrows, mission box and arrows and OK had no hotspots (the game keeps them in lists per row; `ManageSpiesUI.listBox`, a scroll area, and its texture clip are in IGNORED); the time to the next spy the game draws beside the bar was not read ("0 BC/year: 327 Years"); the rows were a table row whose sliders take Left/Right, so the mission column could not be reached: each empire is now a group read down (name, Spending, spies, Spy Orders). Operated: Meklar spending one step (`/eval` allocation 1 to 2, "655 Years" to "327 Years"), Spy Orders Right ("Espionage", `/eval` mission Espionage). Screenshot matched (bars, years, "No spies", orders). |
+| Manage Diplomats (ManageDiplomatsUI, D) | 0 uncovered (was 9) | Fixed: Audience, Recall/Reinstate Diplomat and Mute/Unmute Warnings had no hotspots. Operated on Klackon: Mute ("muted", button now Unmute), Recall ("Klackon: Our diplomat recalled", the Audience cell then reads "Our diplomat recalled" as drawn), both undone (`/eval` muted false, recalled false). |
+| Status, an empire selected (line charts) | 27 areas, 0 uncovered | Six charts, each a table with one row per turn (Turn 1 to 16), the player's value and the other empire's ("blank" where the chart says No Data); population read 58, 59, 61... matching the rising start of the drawn line. "Show Bulrathi History" opens the History replay (walked in phase 8). |
