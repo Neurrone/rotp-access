@@ -10,7 +10,7 @@ Directions between two points are said as offsets, for example "4 east, 1 north"
 
 ## Moving the cursor
 
-- Arrows: move one cell. The cell is described: star, owner, colony, fleets and more. An empty cell says its coordinates.
+- Arrows: move one cell. The cell is described: star, owner, colony, fleets and more, then its coordinates. An empty cell says only its coordinates.
 - `Plus` / `Minus`: larger or smaller cells: 1, 3, 5 or 9 light years. A large cell summarises what it holds, which is faster over empty space.
 - `Shift+C`: the cursor's coordinates
 - `Ctrl+C`: jump to your capital
@@ -73,7 +73,8 @@ Bookmarks are saved with each game.
 
 - `Enter`: select what is in the cell. If several things are there, a list opens to pick one; `Enter` picks, `Escape` closes it.
 - `Tab`: examine the selection: its side panel, with every detail and its list of actions.
-- `Shift+Tab` or `Escape`: back to the map, with the cursor where it was.
+- `Tab` / `Shift+Tab`: next / previous section of the panel.
+- `Escape`: back to the map, with the cursor where it was.
 - `Slash`: what is selected and where it is from the cursor
 - `Ctrl+Slash`: move the cursor to the selection
 

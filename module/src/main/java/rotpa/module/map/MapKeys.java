@@ -26,7 +26,6 @@ public final class MapKeys {
 
     public static void register(InputRegistry keys, final GalaxyMap map) {
         BooleanSupplier cursor = map::cursorActive;
-        BooleanSupplier examining = () -> map.mapShown() && map.nav.screen() == map.screen && map.screen.examining() && !map.picker.open();
 
         on(keys, "map.up", KeyChord.of(KeyEvent.VK_UP, "key.up"), cursor, d -> map.move(Heading.NORTH));
         on(keys, "map.down", KeyChord.of(KeyEvent.VK_DOWN, "key.down"), cursor, d -> map.move(Heading.SOUTH));
@@ -56,8 +55,6 @@ public final class MapKeys {
         // Targeting only (approved override of the game's Space, "next idle fleet", there).
         on(keys, "map.target.preview", KeyChord.of(KeyEvent.VK_SPACE, "key.space"),
                 () -> map.cursorActive() && map.targeting() != null, d -> map.previewTarget());
-        on(keys, "map.examine.leave", KeyChord.of(KeyEvent.VK_TAB, "key.tab").shift(), examining,
-                d -> map.leaveExamine());
         on(keys, "map.selection.speak", KeyChord.of(KeyEvent.VK_SLASH, "key.slash"), cursor,
                 d -> map.speakSelection());
         on(keys, "map.selection.jump", KeyChord.of(KeyEvent.VK_SLASH, "key.slash").ctrl(), cursor,

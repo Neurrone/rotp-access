@@ -560,12 +560,8 @@ final class Examine {
         vt.details = () -> {
             Colony c = sys.colony();
             List<String> lines = new ArrayList<String>();
-            if (c != null) {
-                String help = c.category(cat).upcomingResult()[1];
-                if (help != null && !help.isEmpty()) {
-                    lines.add(help);
-                }
-            }
+            // Not upcomingResult()[1]: that is the On-demand Advisor's text,
+            // shown (and spoken by AdvisorWatch) only while the advisor is on.
             lines.addAll(sliderHints);
             return lines;
         };

@@ -179,7 +179,8 @@ public final class HistoryMap {
         if (GameMap.nebulaIn(box[0], box[1], box[2], box[3])) {
             parts.add(Loc.get("ui", "map.glance.nebula"));
         }
-        return parts.isEmpty() ? Glance.coords(east, north) : String.join(". ", parts);
+        parts.add(Glance.coords(east, north)); // always last (owner ruling 2026-11-29)
+        return String.join(". ", parts);
     }
 
     // ---- moves ----

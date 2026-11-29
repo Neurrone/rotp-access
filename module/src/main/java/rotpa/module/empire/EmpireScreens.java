@@ -1,12 +1,8 @@
 package rotpa.module.empire;
 
-import java.awt.event.KeyEvent;
 import java.util.ArrayList;
 import java.util.List;
 
-import rotpa.core.input.InputAction;
-import rotpa.core.input.InputRegistry;
-import rotpa.core.input.KeyChord;
 import rotpa.core.nav.GraphNavigator;
 import rotpa.core.nav.ScreenManager;
 import rotpa.module.map.GalaxyMap;
@@ -35,21 +31,5 @@ public final class EmpireScreens {
         screens.register(new TransferReserveScreen());
     }
 
-    /** Shift+Tab in a map screen's panels: back to its map cursor (as on the main map). */
-    public static void registerKeys(InputRegistry keys, GraphNavigator nav) {
-        keys.register(InputAction.of("empire.map.back", "help.map.examine.leave")
-                .bind(KeyChord.of(KeyEvent.VK_TAB, "key.tab").shift())
-                .when(() -> top(nav) != null)
-                .handle(d -> top(nav).leavePanels()));
-    }
 
-    // The map screen on top of the navigator with its panels open, or null.
-    private static MapHostScreen top(GraphNavigator nav) {
-        for (MapHostScreen s : MAP_SCREENS) {
-            if (nav.screen() == s && s.inPanels()) {
-                return s;
-            }
-        }
-        return null;
-    }
 }

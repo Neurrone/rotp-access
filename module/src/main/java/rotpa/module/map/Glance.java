@@ -48,9 +48,9 @@ final class Glance {
         if (nebula) {
             parts.add(Loc.get("ui", "map.glance.nebula"));
         }
-        if (parts.isEmpty()) {
-            return coords(east, north);
-        }
+        // The cell's coordinates always come last (owner ruling 2026-11-29),
+        // alone on an empty cell.
+        parts.add(coords(east, north));
         return String.join(". ", parts);
     }
 

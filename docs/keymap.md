@@ -71,7 +71,7 @@ Usage hints (ES2 model): a control whose non-left clicks do something says so in
 | Plus / Minus | Cell size larger / smaller (1, 3, 5, 9 ly) |
 | Enter | Select what is in the cell (picker if several things are there) |
 | Tab | Examine the selection: its side panel, including its **action list** |
-| Shift+Tab / Escape | Back to the map cursor |
+| Escape | Back to the map cursor (Shift+Tab is the previous section, as everywhere) |
 | / | Speak the current selection and where it is relative to the cursor (as in Civ-V-Access) |
 | Ctrl+/ | Jump the cursor to the current selection (as in Civ-V-Access) |
 | Ctrl+C | Jump to your capital |
