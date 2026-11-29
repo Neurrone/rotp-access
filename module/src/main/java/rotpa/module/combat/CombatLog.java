@@ -40,6 +40,11 @@ final class CombatLog {
         lines.add(text);
     }
 
+    /** A line for the Combat buffer only (already spoken another way). */
+    void keep(String text) {
+        lines.add(text);
+    }
+
     List<String> lines() {
         return new ArrayList<String>(lines);
     }

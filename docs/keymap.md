@@ -76,7 +76,7 @@ Usage hints (ES2 model): a control whose non-left clicks do something says so in
 | Ctrl+/ | Jump the cursor to the current selection (as in Civ-V-Access) |
 | Ctrl+C | Jump to your capital |
 | Backspace | Return the cursor to where it was before the last jump (during a sweep: to the anchor) |
-| Shift+C | Cursor coordinates; origin (0, 0) is your original homeworld's position, which never moves even if the homeworld is lost |
+| Shift+C | Cursor coordinates as "(x, y)", x east and y north; origin (0, 0) is your original homeworld's position, which never moves even if the homeworld is lost |
 | Shift+digit | Set bookmark |
 | Ctrl+digit | Jump to bookmark |
 | Alt+digit | Distance and direction to bookmark |
@@ -127,7 +127,7 @@ Visuals for sighted onlookers: the map scrolls so the cursor cell always stays v
 
 Choosing Move, Teleport, a weapon or a special device enters targeting mode. The grid's label becomes the instruction ("Select target for Beam Laser", "Select square to move to"), cells say whether they are valid targets, Enter confirms and Escape returns to the action list.
 | / and Ctrl+/ | Speak / jump to the active stack |
-| Shift+C | Column and row |
+| Shift+C | The square as "(x, y)", (0, 0) at the bottom left |
 | Ctrl+PgUp/PgDn, Alt+PgUp/PgDn, Alt+Home | Scanner over stacks: yours / enemy / missiles / planet |
 
 ## Game hotkeys (from the game's own `*_HELP_HK` labels in `lang/en/labels.txt` and the key handlers)
