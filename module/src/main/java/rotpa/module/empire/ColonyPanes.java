@@ -1,0 +1,616 @@
+package rotpa.module.empire;
+
+import java.awt.Component;
+import java.awt.Container;
+import java.awt.Shape;
+import java.awt.event.InputEvent;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.function.Supplier;
+
+import rotp.model.colony.Colony;
+import rotp.model.empires.Empire;
+import rotp.model.galaxy.StarSystem;
+import rotp.ui.SystemViewer;
+import rotpa.core.graph.AnnouncementKinds;
+import rotpa.core.graph.ControlTypes;
+import rotpa.core.graph.GraphBuilder;
+import rotpa.core.graph.NodeAnnouncement;
+import rotpa.core.graph.NodeVtable;
+import rotpa.core.loc.Loc;
+import rotpa.module.Speech;
+import rotpa.module.game.GameControls;
+import rotpa.module.game.Hints;
+import rotpa.module.game.Reflect;
+import rotpa.module.map.MapText;
+
+/**
+ * The colony panes the Planets screen shows for its selection (and the
+ * Fleets screen's mass panels reuse): the planet picture with its name, the
+ * founded pane (whose colony, flag), the info pane (population, factories,
+ * shield, bases, production), the spending pane (governor, funding, mandate,
+ * five sliders with their locks and results), the multi-colony spending pane,
+ * the ship build queue and the funds transfer. Values are read from the game
+ * as its paint code reads them (the panes' own methods where they compute
+ * them); every control is operated where the game draws it, by its own mouse
+ * handler, and its new state read back.
+ */
+final class ColonyPanes {
+    private ColonyPanes() {
+    }
+
+    /** The systems a viewer shows: its list for a multiple selection, else its one system. */
+    static List<StarSystem> shown(SystemViewer v) {
+        List<StarSystem> list = v == null ? null : v.systemsToDisplay();
+        if (list != null) {
+            return new ArrayList<StarSystem>(list);
+        }
+        List<StarSystem> one = new ArrayList<StarSystem>();
+        StarSystem s = v == null ? null : v.systemViewToDisplay();
+        if (s != null) {
+            one.add(s);
+        }
+        return one;
+    }
+
+    static List<Colony> colonies(SystemViewer v) {
+        List<Colony> out = new ArrayList<Colony>();
+        for (StarSystem s : shown(v)) {
+            if (s.colony() != null) {
+                out.add(s.colony());
+            }
+        }
+        return out;
+    }
+
+    // ---- the planet picture (EmpireInfoGraphicPane) ----
+
+    static void graphic(GraphBuilder b, Object prefix, SystemViewer v, Component pane) {
+        b.addItem(W.id(prefix, "graphic"), W.line(() -> {
+            List<StarSystem> s = shown(v);
+            if (v != null && v.systemsToDisplay() != null && s.size() != 1) {
+                return W.t("PLANETS_MULTI_SYSTEMS", s.size());
+            }
+            return s.isEmpty() ? "" : MapText.system(s.get(0));
+        }, pane));
+    }
+
+    // ---- EmpireColonyFoundedPane: the colony's title (a click opens the Races screen) and its flag ----
+
+    static void founded(GraphBuilder b, Object prefix, SystemViewer v, Component pane) {
+        if (pane == null) {
+            return;
+        }
+        NodeVtable name = GameControls.button(() -> {
+            List<StarSystem> s = shown(v);
+            if (v.systemsToDisplay() != null) {
+                return W.t("PLANETS_AGGREGATE_VALUES");
+            }
+            return s.isEmpty() ? "" : Empire.thePlayer().sv.descriptiveName(s.get(0).id);
+        }, null, null);
+        W.painted(name, pane, () -> W.field(pane, "nameBox"), null);
+        W.details(name, () -> Arrays.asList(W.clean(W.t("DETAIL_PANEL_NAME_EMPIRE_HELP"))));
+        b.addItem(W.id(prefix, "founded"), name);
+        b.addItem(W.id(prefix, "flag"), flag(v, pane, "flagBox"));
+    }
+
+    /** A flag button painted at field on pane: Enter next, Backslash previous, Delete none, Left/Right turn its wheel. */
+    static NodeVtable flag(SystemViewer v, Component pane, String field) {
+        Supplier<String> label = () -> {
+            List<StarSystem> s = shown(v);
+            if (s.isEmpty()) {
+                return "";
+            }
+            List<String> f = MapText.flags(s.get(0));
+            return f.isEmpty() ? Loc.get("ui", "empire.flag.none") : String.join(", ", f);
+        };
+        NodeVtable vt = GameControls.button(label, null, null);
+        Runnable after = () -> {
+            pane.repaint();
+            Speech.say(label.get());
+        };
+        W.painted(vt, pane, () -> W.field(pane, field), after);
+        W.wheel(vt, pane, () -> W.field(pane, field), false, after);
+        vt.controlType = ControlTypes.BUTTON;
+        return W.hints(vt, () -> Hints.of().add("hint.backslash", Loc.get("ui", "empire.flag.previous"))
+                .add("hint.delete", Loc.get("ui", "empire.flag.reset"))
+                .add("hint.arrows", Loc.get("ui", "empire.flag.cycle")).lines());
+    }
+
+    // ---- EmpireColonyInfoPane: its data panes, read through their own methods ----
+
+    static void info(GraphBuilder b, Object prefix, SystemViewer v, Container pane) {
+        if (pane == null) {
+            return;
+        }
+        String[] kinds = {"EmpirePopPane", "EmpireFactoriesPane", "EmpireShieldPane", "EmpireBasesPane",
+                "EmpireProductionPane"};
+        for (String kind : kinds) {
+            Component data = W.find(pane, kind);
+            if (data == null) {
+                continue;
+            }
+            b.addItem(W.id(prefix, "info", kind), dataNode(v, data, kind.equals("EmpireBasesPane")));
+        }
+    }
+
+    private static final Class<?>[] LIST = {List.class};
+
+    // EmpireDataPane.paintComponent: the title, then the data label or value and result.
+    static String dataText(Component data, SystemViewer v) {
+        List<Colony> cols = colonies(v);
+        if (cols.isEmpty()) {
+            return "";
+        }
+        String title = Reflect.call(data, "titleString");
+        String label = Reflect.call(data, "dataLabelString", LIST, cols);
+        String value;
+        if (label != null) {
+            value = label;
+        } else {
+            String v1 = Reflect.call(data, "valueString", LIST, cols);
+            String v2 = Reflect.call(data, "resultString", LIST, cols);
+            value = (v1 == null ? "" : v1) + (v2 == null ? "" : v2);
+        }
+        String urged = urgedText(data, cols);
+        String line = Loc.get("ui", "diplo.pair", "label", title == null ? "" : title, "value", value);
+        return urged == null ? line : W.join(line, urged);
+    }
+
+    // The title's colour when governed: urged (purple), mixed, or not.
+    private static String urgedText(Component data, List<Colony> cols) {
+        boolean governed = false;
+        for (Colony c : cols) {
+            governed |= c.isGovernor();
+        }
+        if (!governed) {
+            return null;
+        }
+        Boolean urged = Reflect.call(data, "urged", LIST, cols);
+        if (urged == null) {
+            return Loc.get("ui", "empire.urged.mixed");
+        }
+        return urged ? Loc.get("ui", "empire.urged") : null;
+    }
+
+    private static NodeVtable dataNode(SystemViewer v, Component data, boolean bases) {
+        NodeVtable vt = new NodeVtable();
+        vt.controlType = bases ? ControlTypes.SLIDER : ControlTypes.BUTTON;
+        Supplier<String> text = () -> dataText(data, v);
+        vt.announcements = new ArrayList<NodeAnnouncement>(
+                Arrays.asList(new NodeAnnouncement(text, true, AnnouncementKinds.LABEL)));
+        Runnable after = () -> Speech.say(text.get());
+        Supplier<Shape> title = () -> W.field(data, "titleBox");
+        vt.onFocus = () -> W.hover(data, title.get());
+        vt.onClick = (button, mods) -> {
+            if (W.busy()) {
+                return;
+            }
+            // The bases pane: a right click on the count resets it (incrBases(0)).
+            Shape s = bases && button == 3 ? W.field(data, "basesBox") : title.get();
+            if (W.click(data, s, button, mods)) {
+                after.run();
+            }
+        };
+        vt.onActivate = () -> vt.onClick.click(1, 0);
+        W.at(vt, data, () -> W.whole(data));
+        if (bases) {
+            vt.onAdjust = (sign, large) -> {
+                if (W.busy()) {
+                    return;
+                }
+                int mods = large ? InputEvent.SHIFT_DOWN_MASK : 0;
+                if (GameControls.wheel(data, W.whole(data), -sign, mods, "bases")) {
+                    after.run();
+                }
+            };
+        }
+        String help = data.getClass().getSimpleName().equals("EmpirePopPane") ? "INFO_PANEL_POPULATION_HELP"
+                : data.getClass().getSimpleName().equals("EmpireFactoriesPane") ? "INFO_PANEL_FACTORIES_HELP" : null;
+        Hints h = Hints.of().add("hint.enter", Loc.get("ui", "empire.urge"));
+        if (bases) {
+            h.add("hint.backslash", Loc.get("ui", "empire.bases.reset"))
+                    .add("hint.shift_arrows", Loc.get("ui", "empire.bases.shift"));
+        }
+        List<String> hints = h.lines();
+        W.hints(vt, () -> hints);
+        if (help != null) {
+            W.details(vt, () -> Arrays.asList(W.clean(W.t(help))));
+        }
+        return vt;
+    }
+
+    // ---- EmpireColonySpendingPane: the governor row, then the five sliders ----
+
+    static void spending(GraphBuilder b, Object prefix, SystemViewer v, Container pane) {
+        if (pane == null) {
+            return;
+        }
+        List<Component> rows = W.findAll(pane, "EmpireSliderPane", new ArrayList<Component>());
+        for (Component row : rows) {
+            Integer cat = Reflect.get(row, "category");
+            if (cat == null) {
+                continue;
+            }
+            if (cat < 0) {
+                governorRow(b, prefix, v, pane, row);
+            } else {
+                b.addItem(W.id(prefix, "slider", cat), slider(v, row, cat));
+                b.addItem(W.id(prefix, "result", cat), result(v, row, cat));
+            }
+        }
+    }
+
+    private static void governorRow(GraphBuilder b, Object prefix, SystemViewer v, Container pane, Component row) {
+        Supplier<String> gov = () -> {
+            List<Colony> c = colonies(v);
+            return W.t(!c.isEmpty() && c.get(0).isGovernor() ? "GOVERNOR_IS_ON_BUTTON" : "GOVERNOR_IS_OFF_BUTTON");
+        };
+        b.addItem(W.id(prefix, "governor"), painted(gov, row, () -> W.field(pane, "governorBox"),
+                "MAIN_GOVERNOR_TOGGLE_HELP", null));
+        b.addItem(W.id(prefix, "coin"), painted(() -> coinText(colonies(v)), row, () -> W.field(pane, "coinBox"),
+                null, null));
+        b.addItem(W.id(prefix, "options"), painted(() -> W.t("GOVERNOR_OPTIONS"), row,
+                () -> W.field(pane, "optionsBox"), "MAIN_HELP_MOD_1B", Hints.of()
+                        .add("hint.shift_enter", Loc.get("ui", "empire.options.governor"))
+                        .add("hint.backslash", Loc.get("ui", "empire.options.special")).lines()));
+    }
+
+    static String coinText(List<Colony> cols) {
+        boolean any = false;
+        boolean governed = false;
+        for (Colony c : cols) {
+            any |= c.hasFundColonyTag();
+            governed |= c.isGovernor();
+        }
+        if (!governed) {
+            return Loc.get("ui", "empire.coin.unavailable");
+        }
+        return Loc.get("ui", any ? "empire.coin.on" : "empire.coin.off");
+    }
+
+    /** A painted button whose label is read back after its click. */
+    static NodeVtable painted(Supplier<String> label, Component owner, Supplier<? extends Shape> shape, String helpKey,
+            List<String> hints) {
+        NodeVtable vt = GameControls.button(label, null, null);
+        W.painted(vt, owner, shape, () -> {
+            owner.repaint();
+            Speech.say(label.get());
+        });
+        if (helpKey != null) {
+            W.details(vt, () -> Arrays.asList(W.clean(W.t(helpKey))));
+        }
+        if (hints != null && !hints.isEmpty()) {
+            W.hints(vt, () -> hints);
+        }
+        return vt;
+    }
+
+    // One spending slider: its value and result as the bar paints them; Left/Right the wheel,
+    // Enter the label's click (lock), Backslash its right click (order).
+    private static NodeVtable slider(SystemViewer v, Component row, int cat) {
+        NodeVtable vt = new NodeVtable();
+        vt.controlType = ControlTypes.SLIDER;
+        Supplier<String> label = () -> W.t(Colony.categoryName(cat));
+        Supplier<String> value = () -> {
+            List<Colony> cols = colonies(v);
+            if (cols.isEmpty()) {
+                return "";
+            }
+            Colony c = cols.get(0);
+            String pct = Loc.get("ui", "panel.percent", "pct", Math.round(c.pct(cat) * 100));
+            String sub = MapText.spendingSubLine(c, cat);
+            return sub == null ? pct : W.join(pct, sub);
+        };
+        Supplier<String> state = () -> {
+            List<Colony> cols = colonies(v);
+            if (cols.isEmpty()) {
+                return null;
+            }
+            Colony c = cols.get(0);
+            List<String> s = new ArrayList<String>();
+            if (c.locked(cat)) {
+                s.add(Loc.get("ui", "state.locked"));
+            }
+            if (c.isUrged(cat)) {
+                s.add(Loc.get("ui", "empire.urged"));
+            } else if (c.hasOrder(cat)) {
+                s.add(Loc.get("ui", "empire.ordered"));
+            }
+            return s.isEmpty() ? null : String.join(", ", s);
+        };
+        vt.announcements = new ArrayList<NodeAnnouncement>(Arrays.asList(
+                new NodeAnnouncement(label, false, AnnouncementKinds.LABEL),
+                new NodeAnnouncement(value, true, AnnouncementKinds.VALUE),
+                new NodeAnnouncement(state, true, AnnouncementKinds.STATE)));
+        final boolean[] lockClicked = new boolean[1];
+        vt.stateText = () -> {
+            String st = state.get();
+            if (lockClicked[0]) {
+                lockClicked[0] = false; // after Enter: the lock it set, said either way
+                return W.join(value.get(), st == null ? Loc.get("ui", "empire.unlocked") : st);
+            }
+            return W.join(value.get(), st);
+        };
+        Supplier<Shape> labelBox = () -> W.field(row, "labelBox");
+        Supplier<Shape> sliderBox = () -> W.field(row, "sliderBox");
+        vt.onFocus = () -> W.hover(row, sliderBox.get());
+        vt.onClick = (button, mods) -> {
+            if (W.busy()) {
+                return;
+            }
+            if (W.click(row, labelBox.get(), button, mods)) {
+                lockClicked[0] = true;
+                W.hover(row, sliderBox.get());
+            }
+        };
+        vt.onActivate = () -> vt.onClick.click(1, 0);
+        vt.onAdjust = (sign, large) -> {
+            if (W.busy()) {
+                return;
+            }
+            List<Colony> cols = colonies(v);
+            if (!cols.isEmpty() && !cols.get(0).canAdjust(cat)) {
+                Speech.say(Loc.get("ui", cols.get(0).locked(cat) ? "panel.slider_locked" : "state.unavailable"));
+                return;
+            }
+            for (int i = 0; i < (large ? 5 : 1); i++) {
+                if (!GameControls.wheel(row, sliderBox.get(), -sign, 0, "spending slider")) {
+                    return;
+                }
+            }
+        };
+        W.at(vt, row, () -> W.whole(row));
+        W.hints(vt, () -> Hints.of().add("hint.enter", Loc.get("ui", "empire.lock"))
+                .add("hint.backslash", Loc.get("ui", "empire.order")).lines());
+        return vt;
+    }
+
+    // The result box beside a slider: clicks allocate what the category needs (smooth max; Shift smart max;
+    // Ctrl refresh all), as its help says.
+    private static NodeVtable result(SystemViewer v, Component row, int cat) {
+        Supplier<String> text = () -> {
+            List<Colony> cols = colonies(v);
+            if (cols.isEmpty()) {
+                return "";
+            }
+            String r = cols.get(0).category(cat).upcomingResult()[0];
+            return Loc.get("ui", "diplo.pair", "label", W.t(Colony.categoryName(cat)), "value",
+                    r == null || r.isEmpty() ? GameText.blank() : r);
+        };
+        NodeVtable vt = GameControls.button(text, null, null);
+        Supplier<Shape> box = () -> W.field(row, "resultBox");
+        W.painted(vt, row, box, () -> Speech.say(text.get()));
+        W.details(vt, () -> Arrays.asList(W.clean(W.t("ALLOCATION_RESULT_" + cat + "_HELP"))));
+        return vt;
+    }
+
+    // ---- MultiColonySpendingPane ----
+
+    static void multiSpending(GraphBuilder b, Object prefix, SystemViewer v, Component pane) {
+        if (pane == null) {
+            return;
+        }
+        Supplier<String> gov = () -> {
+            List<Colony> cols = colonies(v);
+            boolean yes = false;
+            boolean no = false;
+            for (Colony c : cols) {
+                if (c.isGovernor()) {
+                    yes = true;
+                } else {
+                    no = true;
+                }
+            }
+            return W.t(yes && no ? "GOVERNOR_IS_ON_AND_OFF_BUTTON" : yes ? "GOVERNOR_IS_ON_BUTTON"
+                    : "GOVERNOR_IS_OFF_BUTTON");
+        };
+        b.addItem(W.id(prefix, "m.governor"), painted(gov, pane, () -> W.field(pane, "governorBox"),
+                "MAIN_GOVERNOR_TOGGLE_HELP", null));
+        b.addItem(W.id(prefix, "m.coin"), painted(() -> coinText(colonies(v)), pane, () -> W.field(pane, "coinBox"),
+                null, null));
+        b.addItem(W.id(prefix, "m.options"), painted(() -> W.t("GOVERNOR_OPTIONS"), pane,
+                () -> W.field(pane, "optionsBox"), "MAIN_HELP_MOD_1B", Hints.of()
+                        .add("hint.shift_enter", Loc.get("ui", "empire.options.governor"))
+                        .add("hint.backslash", Loc.get("ui", "empire.options.special")).lines()));
+        b.startRow(W.id(prefix, "m.cats"));
+        for (int i = 0; i < 5; i++) {
+            final int cat = i;
+            NodeVtable vt = new NodeVtable();
+            vt.controlType = ControlTypes.TAB;
+            vt.announcements = new ArrayList<NodeAnnouncement>(Arrays.asList(
+                    new NodeAnnouncement(() -> W.t(Colony.categoryName(cat)), false, AnnouncementKinds.LABEL),
+                    new NodeAnnouncement(() -> orderText(v, cat), true, AnnouncementKinds.STATE)));
+            vt.selected = () -> selectedCat(pane) == cat;
+            Supplier<Shape> box = () -> W.field(pane, "catBox[" + cat + "]");
+            Runnable select = () -> {
+                if (selectedCat(pane) != cat) {
+                    W.click(pane, box.get(), 1, 0);
+                }
+            };
+            vt.onFocus = select;
+            vt.onActivate = select;
+            vt.onSecondary = () -> {
+                if (!W.busy() && W.click(pane, box.get(), 3, 0)) {
+                    String s = orderText(v, cat);
+                    Speech.say(W.join(W.t(Colony.categoryName(cat)), s == null ? Loc.get("ui", "empire.no_order") : s));
+                }
+            };
+            W.at(vt, pane, box);
+            W.details(vt, () -> Arrays.asList(W.clean(W.t("PLANETS_CATEGORY_HELP"))));
+            W.hints(vt, () -> Hints.of().add("hint.backslash", Loc.get("ui", "empire.order")).lines());
+            b.addItem(W.id(prefix, "m.cat", cat), vt);
+        }
+        b.endRow();
+        String[] boxes = {"spending0Box", "spending25Box", "spending50Box", "spending75Box", "spendingMaxBox"};
+        String[] labels = {"PLANETS_SPENDING_0", "PLANETS_SPENDING_25", "PLANETS_SPENDING_50", "PLANETS_SPENDING_75",
+                "PLANETS_SPENDING_MAX"};
+        for (int i = 0; i < boxes.length; i++) {
+            final int n = i;
+            Supplier<String> label = () -> W.t(labels[n], W.t(Colony.categoryName(selectedCat(pane))));
+            NodeVtable vt = GameControls.button(label, null, null);
+            W.painted(vt, pane, () -> W.field(pane, boxes[n]), () -> Speech.say(spendingSummary(v, selectedCat(pane))));
+            W.details(vt, () -> Arrays.asList(W.clean(W.t("PLANETS_SPENDING_HELP"))));
+            b.addItem(W.id(prefix, "m.level", i), vt);
+        }
+        b.addItem(W.id(prefix, "m.desc"), W.line(() -> {
+            String d = W.t("FLEETS_ADJUST_SPENDING_DESC2");
+            if (!Empire.thePlayer().ignoresPlanetEnvironment()) {
+                d = d + " " + W.t("FLEETS_ADJUST_SPENDING_DESC3");
+            }
+            return d;
+        }, pane, () -> null));
+    }
+
+    static int selectedCat(Component pane) {
+        Integer c = Reflect.get(pane, "selectedCat");
+        return c == null ? 0 : c;
+    }
+
+    // The category button's colour (MultiColonySpendingPane.drawSpendingButton): pending orders.
+    private static String orderText(SystemViewer v, int cat) {
+        List<Colony> cols = colonies(v);
+        boolean ordered = false;
+        boolean notOrdered = false;
+        boolean urged = false;
+        boolean notUrged = false;
+        for (Colony c : cols) {
+            if (c.hasOrder(cat)) {
+                ordered = true;
+            } else {
+                notOrdered = true;
+            }
+            if (c.isUrged(cat)) {
+                urged = true;
+            } else {
+                notUrged = true;
+            }
+        }
+        if ((ordered && notOrdered) || (urged && notUrged) || (urged && ordered)) {
+            return Loc.get("ui", "empire.order.mixed");
+        }
+        if (urged) {
+            return Loc.get("ui", "empire.urged");
+        }
+        if (ordered) {
+            return Loc.get("ui", "empire.ordered");
+        }
+        return null;
+    }
+
+    /** After a spending change on several colonies: the category's spending, colony by colony. */
+    static String spendingSummary(SystemViewer v, int cat) {
+        List<String> parts = new ArrayList<String>();
+        for (StarSystem s : shown(v)) {
+            Colony c = s.colony();
+            if (c != null) {
+                parts.add(Loc.get("ui", "diplo.pair", "label", MapText.systemName(s), "value",
+                        Loc.get("ui", "panel.percent", "pct", Math.round(c.pct(cat) * 100))));
+            }
+        }
+        return Loc.get("ui", "diplo.pair", "label", W.t(Colony.categoryName(cat)), "value", String.join(", ", parts));
+    }
+
+    // ---- ColonyShipPane: the build queue ----
+
+    static void ships(GraphBuilder b, Object prefix, SystemViewer v, Component pane) {
+        if (pane == null) {
+            return;
+        }
+        Supplier<String> design = () -> {
+            List<Colony> cols = colonies(v);
+            if (cols.isEmpty()) {
+                return "";
+            }
+            rotp.model.ships.Design d = cols.get(0).shipyard().design();
+            for (Colony c : cols) {
+                if (c.shipyard().design() != d) {
+                    d = null;
+                    break;
+                }
+            }
+            String name = d == null || d.scrapped() ? W.t("FLEETS_MULTIPLE_DESIGNS") : d.name();
+            String line = Loc.get("ui", "panel.design", "design", name);
+            if (cols.size() == 1) {
+                int n = cols.get(0).shipyard().upcomingShipCount();
+                if (n > 0) {
+                    line = W.join(line, Loc.plural("ui", "empire.ships_expected", n));
+                }
+            }
+            return line;
+        };
+        NodeVtable dvt = new NodeVtable();
+        dvt.controlType = ControlTypes.SLIDER;
+        dvt.announcements = new ArrayList<NodeAnnouncement>(
+                Arrays.asList(new NodeAnnouncement(design, true, AnnouncementKinds.LABEL)));
+        dvt.stateText = design;
+        W.painted(dvt, pane, () -> W.field(pane, "shipNameBox"), null);
+        dvt.onAdjust = (sign, large) -> {
+            if (!W.busy()) {
+                W.click(pane, W.field(pane, sign > 0 ? "nextDesign" : "prevDesign"), 1, 0);
+            }
+        };
+        dvt.hotspot = GameControls.spot(pane, () -> W.field(pane, "shipNameBox"),
+                () -> W.field(pane, "shipDesignBox"), () -> W.field(pane, "prevDesign"),
+                () -> W.field(pane, "nextDesign"));
+        W.details(dvt, () -> Arrays.asList(W.clean(W.t("MAIN_HELP_2E"))));
+        W.hints(dvt, () -> Hints.of().add("hint.arrows", Loc.get("ui", "empire.design.cycle"))
+                .add("hint.backslash", Loc.get("ui", "hint.act.previous")).lines());
+        b.addItem(W.id(prefix, "ship.design"), dvt);
+
+        Supplier<String> limit = () -> {
+            List<Colony> cols = colonies(v);
+            if (cols.isEmpty()) {
+                return "";
+            }
+            int lim = Integer.MAX_VALUE;
+            for (Colony c : cols) {
+                lim = Math.min(lim, c.shipyard().buildLimit());
+            }
+            return Loc.get("ui", "panel.limit", "label", W.t("MAIN_COLONY_SHIPYARD_LIMIT"), "value",
+                    lim == 0 ? W.t("MAIN_COLONY_SHIPYARD_LIMIT_NONE") : String.valueOf(lim));
+        };
+        NodeVtable lvt = new NodeVtable();
+        lvt.controlType = ControlTypes.SLIDER;
+        lvt.announcements = new ArrayList<NodeAnnouncement>(
+                Arrays.asList(new NodeAnnouncement(limit, true, AnnouncementKinds.LABEL)));
+        lvt.stateText = limit;
+        W.painted(lvt, pane, () -> W.field(pane, "limitBox"), null);
+        lvt.onAdjust = (sign, large) -> {
+            if (!W.busy()) {
+                W.click(pane, W.field(pane, sign > 0 ? "upArrow" : "downArrow"), 1,
+                        large ? InputEvent.SHIFT_DOWN_MASK : 0);
+            }
+        };
+        lvt.hotspot = GameControls.spot(pane, () -> W.field(pane, "limitBox"), () -> W.field(pane, "upArrow"),
+                () -> W.field(pane, "downArrow"));
+        W.details(lvt, () -> Arrays.asList(W.clean(W.t("MAIN_HELP_5J"))));
+        W.hints(lvt, () -> Hints.of().add("hint.enter", Loc.get("ui", "empire.limit.reset"))
+                .add("hint.shift_arrows", Loc.get("ui", "empire.limit.five")).lines());
+        b.addItem(W.id(prefix, "ship.limit"), lvt);
+    }
+
+    // ---- ColonyTransferFunds ----
+
+    static void transfer(GraphBuilder b, Object prefix, Component pane) {
+        if (pane == null) {
+            return;
+        }
+        b.addItem(W.id(prefix, "transfer.text"), W.line(() -> W.join(W.t("PLANETS_COLONY_TRANSFER_TITLE"),
+                W.t("PLANETS_COLONY_TRANSFER_DETAIL")), pane, () -> null));
+        NodeVtable vt = GameControls.button(() -> W.t("PLANETS_COLONY_TRANSFER_BUTTON"), null, null);
+        W.painted(vt, pane, () -> W.field(pane, "transferBox"), null);
+        W.details(vt, () -> Arrays.asList(W.clean(W.t("PLANETS_HELP_1E"))));
+        b.addItem(W.id(prefix, "transfer"), vt);
+    }
+
+    static final class GameText {
+        private GameText() {
+        }
+
+        static String blank() {
+            return Loc.get("ui", "empire.none");
+        }
+    }
+}

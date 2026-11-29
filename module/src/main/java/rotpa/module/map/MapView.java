@@ -50,7 +50,8 @@ final class MapView {
     static void keepVisible(MapFrame f, int east, int north, int size) {
         GalaxyMapPanel map = GameMap.mapPanel();
         MainUI main = GameMap.mainUI();
-        if (map == null || main == null || map.getWidth() <= 0) {
+        MapHost host = MapHosts.shown();
+        if (map == null || (main == null && host == null) || map.getWidth() <= 0) {
             return;
         }
         float[] box = GameMap.box(f, east, north, size);
@@ -59,8 +60,10 @@ final class MapView {
         int y0 = map.mapY(box[1]);
         int y1 = map.mapY(box[3]);
         int right = map.getWidth();
-        SpriteDisplayPanel panel = main.displayPanel();
-        if (panel != null && panel.isVisible() && panel.getX() > 0) {
+        SpriteDisplayPanel panel = host != null ? null : main.displayPanel();
+        if (host != null) {
+            right = Math.min(right, host.visibleRight());
+        } else if (panel != null && panel.isVisible() && panel.getX() > 0) {
             right = Math.min(right, panel.getX()); // the side panel covers the map's right part
         }
         int margin = Math.max(8, map.getHeight() / 20);
@@ -75,7 +78,7 @@ final class MapView {
     static void paint(Object component, Graphics g, MapFrame f, int east, int north, int size) {
         GalaxyMapPanel map = GameMap.mapPanel();
         if (map == null || component != map) {
-            return; // the Fleets, Systems and History maps get their own cursor later
+            return; // only the map the cursor is on (the main map, or a MapHost's)
         }
         float[] box = GameMap.box(f, east, north, size);
         int x0 = map.mapX(box[0]);
@@ -105,6 +108,11 @@ final class MapView {
      * mouse-position check bypassed (the real pointer is elsewhere).
      */
     static void hover(Sprite lead) {
+        MapHost host = MapHosts.shown();
+        if (host != null) {
+            host.hover(lead);
+            return;
+        }
         MainUI main = GameMap.mainUI();
         if (main == null) {
             return;
@@ -125,6 +133,11 @@ final class MapView {
 
     /** Clears the hover so the side panel shows the selection (hover wins over it). */
     static void clearHover() {
+        MapHost host = MapHosts.shown();
+        if (host != null) {
+            host.hover(null);
+            return;
+        }
         MainUI main = GameMap.mainUI();
         if (main == null) {
             return;
