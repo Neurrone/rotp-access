@@ -117,7 +117,22 @@ final class EspionageMissionScreen extends NoticeScreen {
             ControlId id = ControlId.structural(CompositeKey.of("esp", "cat", i));
             rotpa.core.graph.NodeVtable vt = Ctl.button(() -> label(cat), () -> overlay().canSelect(cat),
                     () -> choose(cat));
-            vt.details = () -> techs(cat);
+            // Hovered, a field offering several techs grows to list them
+            // (paintTechCategoryButton): focus hovers it, and the list is read
+            // while the game draws it.
+            vt.announcements = new ArrayList<rotpa.core.graph.NodeAnnouncement>(vt.announcements);
+            vt.announcements.add(rotpa.core.graph.NodeAnnouncement.kinded(() -> {
+                Integer hover = Reflect.get(overlay(), "techCategoryHoverButton");
+                List<String> names = techs(cat);
+                return hover != null && hover == cat && names.size() > 1 ? String.join(", ", names) : null;
+            }, rotpa.core.graph.AnnouncementKinds.VALUE));
+            vt.hotspot = new rotpa.module.game.Hotspot(rotp.ui.RotPUI.instance().mainUI().map(), () -> sprite(cat));
+            vt.onFocus = () -> {
+                java.awt.Rectangle r = sprite(cat);
+                if (r != null) {
+                    rotpa.module.game.Mouse.hover(rotp.ui.RotPUI.instance().mainUI().map(), rotpa.module.game.Mouse.center(r));
+                }
+            };
             if (first == null && overlay().canSelect(cat)) {
                 first = id;
             }
@@ -127,6 +142,16 @@ final class EspionageMissionScreen extends NoticeScreen {
         if (first != null) {
             b.setStart(first);
         }
+    }
+
+    // Where the game drew the field's button (its sprite's box), or null.
+    private java.awt.Rectangle sprite(int cat) {
+        Object[] sprites = Reflect.get(overlay(), "categorySprites");
+        if (sprites == null || cat >= sprites.length || !(sprites[cat] instanceof rotp.model.Sprite)) {
+            return null;
+        }
+        java.awt.Rectangle r = ((rotp.model.Sprite) sprites[cat]).getBox();
+        return r == null || r.width <= 0 ? null : new java.awt.Rectangle(r);
     }
 
     private void choose(int cat) {

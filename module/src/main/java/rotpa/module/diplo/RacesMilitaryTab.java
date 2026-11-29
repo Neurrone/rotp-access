@@ -71,7 +71,9 @@ public final class RacesMilitaryTab {
         }
         Decl.end(b);
 
-        Decl.section(b, "mil-designs", () -> Loc.get("ui", "races.designs"));
+        // The listing's column titles (drawShipDesignTitle) head the designs.
+        Decl.section(b, "mil-designs", () -> String.join(", ", Game.t("RACES_MILITARY_TACTICAL"),
+                Game.t("RACES_MILITARY_WEAPONS"), Game.t("RACES_MILITARY_SPECIALS")));
         List<ShipView> ships = ships(emp);
         if (ships.isEmpty()) {
             Decl.line(b, "mil-none", () -> Game.t("RACES_MILITARY_NO_SHIPS"));

@@ -279,6 +279,10 @@ final class RacesScreen extends GameScreen {
         } else {
             out.add(Game.t("RACES_OUT_OF_RANGE"));
         }
+        String portrait = portraitText(emp, view);
+        if (portrait != null) {
+            out.add(portrait);
+        }
         if (!emp.masksDiplomacy()) {
             out.add(relations(view));
         }
@@ -286,6 +290,29 @@ final class RacesScreen extends GameScreen {
             out.add(Loc.get("ui", "races.muted"));
         }
         return out;
+    }
+
+    // RacePlayerRelationsPane.drawRaceImage: the text written over the
+    // portrait (out of range is already the line beside it; out of range
+    // with our diplomat recalled the game strikes the portrait through
+    // instead, said with its own recalled words).
+    private static String portraitText(Empire emp, EmpireView view) {
+        Empire pl = Game.player();
+        boolean ours = view.embassy().diplomatGone();
+        boolean theirs = view.otherView().embassy().diplomatGone();
+        if (!view.inEconomicRange()) {
+            return ours ? pl.replaceTokens(Game.t("RACES_DIPLOMAT_RECALLED"), "alien") : null;
+        }
+        if (ours && theirs) {
+            return Game.t("RACES_DIPLOMATS_RECALLED");
+        }
+        if (ours) {
+            return pl.replaceTokens(Game.t("RACES_DIPLOMAT_RECALLED"), "alien");
+        }
+        if (theirs) {
+            return emp.replaceTokens(Game.t("RACES_DIPLOMAT_RECALLED", emp.raceName()), "alien");
+        }
+        return null;
     }
 
     /** The treaty as the game words it, with the cold-war note and an alliance's stars. */
@@ -318,17 +345,28 @@ final class RacesScreen extends GameScreen {
     private NodeVtable colorNode() {
         Supplier<String> label = () -> Loc.get("ui", "races.color", "empire", selected().raceName(),
                 "color", rotpa.module.game.EmpireColors.name(GameSession.instance().options().color(selected().colorId())));
-        return Ctl.button(label, null, () -> {
-            Empire e = selected();
-            Object pane = Reflect.get(ui(), "raceListingPanel");
+        NodeVtable vt = Ctl.button(label, null, () -> clickColor(1, 0));
+        // Every click goes to the icon as the mouse's would: Ctrl+Shift+right
+        // click there is the game's empire swap (RACES_HELP_0H).
+        vt.onClick = this::clickColor;
+        Ctl.at(vt, Reflect.get(ui(), "raceListingPanel"), () -> {
             java.util.Map<Empire, Shape> icons = Reflect.get(ui(), "colorIcons");
-            Shape icon = icons == null ? null : icons.get(e);
-            if (pane instanceof Component && Ctl.drawn(icon)) {
-                Mouse.click((Component) pane, Ctl.center(icon), 1, 0);
-            } else {
-                Speech.say(Loc.get("ui", "state.unavailable"));
-            }
+            return icons == null ? null : icons.get(selected());
         });
+        return Ctl.hinted(vt, () -> Hints.of().add("hint.ctrl_shift_backslash", Loc.get("ui", "races.hint.swap"))
+                .lines());
+    }
+
+    private void clickColor(int button, int mods) {
+        Empire e = selected();
+        Object pane = Reflect.get(ui(), "raceListingPanel");
+        java.util.Map<Empire, Shape> icons = Reflect.get(ui(), "colorIcons");
+        Shape icon = icons == null ? null : icons.get(e);
+        if (pane instanceof Component && Ctl.drawn(icon)) {
+            Mouse.click((Component) pane, Ctl.center(icon), button, mods);
+        } else {
+            Speech.say(Loc.get("ui", "state.unavailable"));
+        }
     }
 
     @SuppressWarnings("unchecked")
