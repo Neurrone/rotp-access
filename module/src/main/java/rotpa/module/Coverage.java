@@ -61,6 +61,14 @@ final class Coverage {
         // also a field or in boxBaseList; a pooled options panel keeps stale
         // entries from the page it showed before, at bounds no longer drawn.
         IGNORED.add("BaseModPanel.boxHelpList");
+        // The load, save and restart lists' whole area (drag-scrolling only): its rows are the controls.
+        IGNORED.add("LoadListingPanel.listBox");
+        IGNORED.add("FileListingPanel.listBox");
+        // The restart picker's column headings: drawn, never hit-tested (SelectRestartEmpireUI
+        // mouseMoved); the mod names its table's columns with the same words.
+        for (String f : new String[] {"empireBox", "homeworldBox", "raceBox", "abilitiesBox", "valueBox"}) {
+            IGNORED.add("SelectRestartEmpireUI." + f);
+        }
         // Original species only: the centre portrait is painted over the six newer species' column.
         for (int i = 10; i < 16; i++) {
             HIDDEN_WHEN.put("SetupRaceUI.raceBox[" + i + "]",
@@ -259,6 +267,12 @@ final class Coverage {
             BaseText t = (BaseText) v;
             if (seen.put(v, Boolean.TRUE) == null && rotpa.module.game.PaintedText.shown(t)) {
                 found.put(name, new Rectangle(t.bounds()));
+            }
+        } else if (v instanceof rotp.ui.game.HelpUI.HelpSpec) {
+            // A help bubble, painted by HelpUI from its spec.
+            rotp.ui.game.HelpUI.HelpSpec h = (rotp.ui.game.HelpUI.HelpSpec) v;
+            if (seen.put(v, Boolean.TRUE) == null) {
+                found.put(name, new Rectangle(h.x(), h.y(), h.xe() - h.x(), h.ye() - h.y()));
             }
         } else if (v instanceof Shape) {
             if (seen.put(v, Boolean.TRUE) == null) {

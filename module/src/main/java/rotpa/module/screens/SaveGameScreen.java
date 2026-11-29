@@ -49,6 +49,9 @@ public final class SaveGameScreen extends GameScreen {
     @Override
     public void build(GraphBuilder b) {
         final SaveGameUI ui = (SaveGameUI) panel();
+        if (ui == null) {
+            return; // another panel took over since the screen was chosen
+        }
         if (Boolean.TRUE.equals(Reflect.get(ui, "saving"))) {
             b.beginStop("saving");
             NodeVtable vt = new NodeVtable();
@@ -64,6 +67,8 @@ public final class SaveGameScreen extends GameScreen {
             NodeVtable vt = TextEdit.node(field, spec, () -> TextEdit.isFocused(field)
                     ? Hints.of().add("hint.enter", GameText.t("SAVE_GAME_OK")).lines()
                     : Collections.<String>emptyList());
+            vt.hotspot = new rotpa.module.game.Hotspot(field,
+                    () -> new java.awt.Rectangle(0, 0, field.getWidth(), field.getHeight()));
             b.addItem(NAME, vt);
             b.setStart(NAME);
         }
@@ -79,10 +84,12 @@ public final class SaveGameScreen extends GameScreen {
         });
         b.beginStop("buttons");
         b.startRow();
-        b.addItem(ControlId.structural(CompositeKey.of("save-game", "save")),
-                LoadGameScreen.button(() -> GameText.t("SAVE_GAME_OK"), () -> save(ui, field)));
-        b.addItem(ControlId.structural(CompositeKey.of("save-game", "cancel")),
-                LoadGameScreen.button(() -> GameText.t("SAVE_GAME_CANCEL"), ui::cancelSave));
+        NodeVtable save = LoadGameScreen.button(() -> GameText.t("SAVE_GAME_OK"), () -> save(ui, field));
+        save.hotspot = SaveFileTable.area(ui, "saveBox");
+        b.addItem(ControlId.structural(CompositeKey.of("save-game", "save")), save);
+        NodeVtable cancel = LoadGameScreen.button(() -> GameText.t("SAVE_GAME_CANCEL"), ui::cancelSave);
+        cancel.hotspot = SaveFileTable.area(ui, "cancelBox");
+        b.addItem(ControlId.structural(CompositeKey.of("save-game", "cancel")), cancel);
         b.endRow();
     }
 
