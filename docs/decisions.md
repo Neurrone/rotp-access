@@ -5,9 +5,10 @@ These are settled: don't ask about them again. `plan.md` holds the design detail
 ## Scope and architecture
 - Target **ROTP Fusion** (`../Rotp-Fusion`) only, not the original base game.
 - A standalone javaagent mod in this repo, not a fork, copying the module layout of `../snd-access`.
-- Installing Temurin JDK 21, Maven and Gradle via winget is approved. None are installed yet.
+- Toolchain: Temurin JDK 21, Maven and Gradle. The owner may install them with Chocolatey from an elevated shell. Package names verified 2026-11-29: `Temurin21` (21.0.13.1, the full JDK; `Temurin21jre` is the JRE only), `maven` (3.10.2), `gradle` (9.9.1). Command: `choco install Temurin21 -y --params="/ADDLOCAL=FeatureMain,FeatureEnvironment,FeatureJarFileRunWith,FeatureJavaHome"`, then `choco install maven gradle -y`, then a new terminal. Otherwise winget is approved. Check with `java -version`, `mvn -v` and `gradle -v` before installing anything.
+- Dev and test launches run with the mod's speech muted (snd-access's `SND_NO_SPEECH`-style switch). The `/speech` tap still records everything that would have been spoken.
 - The game's built-in VIP text console is skipped entirely. The mod targets the normal GUI.
-- Every screen and mechanic is covered. Excluded: map editor, debug options, test battle.
+- Every screen and mechanic is covered, including hot seat and play by email. Excluded: map editor, debug options, test battle. The game has no network multiplayer.
 - Localization: ship English only, with the infrastructure complete, so adding a language means adding only its translation file.
 
 ## Map
@@ -40,3 +41,8 @@ These are settled: don't ask about them again. `plan.md` holds the design detail
 - Mouse buttons: Enter = left, Delete = middle, Backslash = right, everywhere. Modifiers are forwarded.
 - All keys are rebindable.
 - There is no event-log hotkey; the log is a review buffer.
+- Ctrl+Shift+M toggles the whole mod on and off (per player in hot seat).
+
+## Per-game state
+- Each player has their own event log, turn summaries, bookmarks, map cursor and on/off state. This applies in single player too.
+- That state is saved in a sidecar file next to every save and restored on load. In play by email it stays on each player's machine.

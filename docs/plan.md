@@ -175,9 +175,28 @@ and a test walk. "VIP" = the VIP console already drives it (its code shows the h
     category tree/"more" views, tech info, free tech.
 36. History `HistoryUI` (turn replay: per-turn ownership/fleet summary, play/step).
 
-### 3.5 Multiplayer (last; real Swing components, check Access Bridge first)
-37. Hot seat: `HotSeatSetupPanel`, `HotSeatPrivacyPane` (PIN), `HotSeatDecisionPanels`, reports, replay, result. VIP console is disabled in hot seat.
-38. Play by email: `PlayByEmailSendPanel`, `PlayByEmailFinishPanel`.
+### 3.5 Multiplayer (in scope; built last)
+The game has hot seat and play by email (`../Rotp-Fusion/doc/multiplayer/hot-seat.md`, `play-by-email.md`). It has no network play.
+Their panels are real Swing components (`ui/multiplayer/*`, styled by `HotSeatStyle`), read by the generic Swing walker.
+37. Hot seat:
+    - setup: the player editor in galaxy setup, "Use Hot Seat", `HotSeatSetupPanel`;
+    - `HotSeatPrivacyPane`: "pass to <name>", Continue;
+    - "Finish Player Turn";
+    - `HotSeatDecisionPanels`: the game's screens for a decision, or a fallback list of legal choices;
+    - `HotSeatReportsPanel`, `HotSeatReportReplay`, `HotSeatResultPanel`;
+    - "Save checkpoint", and the restore-last-safe error screen.
+    Battles auto-resolve in hot seat, so there is no tactical combat; the summary of auto-resolved battles is read.
+38. Play by email: the PIN (choose or enter), `PlayByEmailSendPanel` (standing orders review, Send turn, "<name> is here"),
+    `PlayByEmailFinishPanel`, the final-result file, and the different-build error.
+Seat rules for the mod:
+- Every readout, the scanner, the turn watcher and the fog checks use the **current seat's** empire.
+- Map cursor, bookmarks, sweep state and the event log are kept per seat (the game already keeps a separate map position per seat).
+- At every handoff the mod stops speech and switches to the next seat's buffers, so the next player can't hear or read the previous player's information.
+  Each seat's buffers, bookmarks and map cursor are kept and restored when that seat's turn comes round again (see "Per-game mod state" below).
+- **Mod on/off toggle (Ctrl+Shift+M, owner choice):** a key that switches the whole mod off and on. Off means it claims no keys (every key goes to the game),
+  speaks nothing and draws nothing, except the toggle key itself, which says "ROTP Access off" / "on". In hot seat the state is per seat and restored at each handoff.
+- The mod never announces anything during another player's seat.
+- `HotSeatDesktop` installs its own key dispatcher (`HotSeatDesktop.java:36,129`); verify the order of the two dispatchers, and that the privacy cover blocks the mod's keys exactly as it blocks the game's.
 
 ### 3.6 Cross-cutting
 - Event log buffer (turn events, alerts, notifications, combat lines) — ES2 event-narration + SnD `EventLog`.
@@ -334,6 +353,13 @@ Every readout declares its parts once. The player can switch any part off and re
 - **sweep step:** "n of m", offset, glance;
 - **combat cell and stack:** side, design, count, HP, shields, weapons ready;
 - **event lines:** per event type, whether it is spoken and whether it is kept in the log.
+
+## 6.45 Per-game mod state (single player, hot seat and play by email alike)
+- Each **player** (empire) has its own event log and turn summaries, bookmarks, last map cursor position and mod on/off state. Single player is the same model with one player.
+- It is saved in a mod sidecar file next to every save, including autosaves and the game's recent save (`<save name>.rotpa.json`), and loaded with that save. So after a reload a player can still review the previous turns' log and use their bookmarks. Writing happens when the game saves, through a hook on the game's save path.
+- Play by email: the sidecar stays on each player's own computer, keyed by match ID and seat, and is never put in the turn file.
+- The log kept in the sidecar is capped (e.g. the last 20 turns) so it can't grow without limit.
+- Global preferences (key bindings, announcement parts, verbosity) stay in `settings.json` and are shared by all players.
 
 ## 6.5 Modals
 Every modal is a screen on the mod's screen stack. Focus moves into it, its title and content are announced, and Escape closes one layer.
