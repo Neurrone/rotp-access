@@ -13,9 +13,8 @@ Loose ends found while building and merging, with where they came from. Remove a
 - Error page: the mod reads every stack line, though the game stops drawing them at the window's bottom edge.
 - Species setup: returning from its help overlay lands on the species list, not on Help.
 - Map warnings (memory low, autosave failed): coverage lists the map's own panels underneath; check whether those still take clicks while a warning is up.
-- Map prompts not seen live: bombard prompt (and its result page), bombarded notice, ground battle; fleet redirect in flight (needs hyperspace communications) and retreat destination; the colony naming screen's own OK button (the game's field Enter was used). (phase 3)
+- Map prompts not seen live: bombard prompt (and its result page), ground battle; fleet redirect in flight (needs hyperspace communications) and retreat destination; the colony naming screen's own OK button (the game's field Enter was used). (phase 3)
 - Fleets screen (phase 6): a real mass deployment, rally to stargates, stop rallies, cancel transports and undeploy not seen live (need the orders or techs).
-- Planets (phase 6): the game's hover highlight stays on the last control the mod hovered until the next hover.
 - On-demand advisor (phase 8): the game's F1 on the map, design and planets screens opens it when the "show advisor" option is on (the default), but F1 is the mod's key help, so it is reachable only with that option off (then Ctrl+F1). Its welcome and each element's help are spoken (extras/AdvisorWatch) as the game's hover reaches an element, which the mod's focus does for few of them; its round OK button (MainUI.nextTurnControls) has no control on the map. Owner question: a key for it, or leave it.
 - Map advice (MapOverlayAdvice, phase 8): the mod reads it as a prompt (title, text, Dismiss); the game keeps the map's controls live under it, which the mod reaches after Dismiss. /coverage lists them while it is up.
 - Governor window (phase 8): changing "% Size" or "% Bright" restyles the window, which briefly loses the keyboard; focus lands back on its first control.

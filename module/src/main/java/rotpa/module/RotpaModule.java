@@ -110,6 +110,24 @@ public class RotpaModule implements ModModule {
         help.tick();
         buffers.tick();
         tickMap();
+        tickHover();
+    }
+
+    private rotpa.core.graph.ControlId hoverFocus;
+
+    // Focus landing on a control with no hover of its own (a text line, a
+    // hotkey offered as a button): the game's last hover highlight goes.
+    private void tickHover() {
+        rotpa.core.graph.GraphNode n = nav.focusedNode();
+        rotpa.core.graph.ControlId id = n == null ? null : n.id;
+        if (id == null || id.equals(hoverFocus)) {
+            hoverFocus = id;
+            return;
+        }
+        hoverFocus = id;
+        if (n.vtable.onFocus == null) {
+            rotpa.module.game.Mouse.leave();
+        }
     }
 
     private void tickMap() {

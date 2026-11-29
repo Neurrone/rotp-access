@@ -104,7 +104,8 @@ Walked on a quick-start game (Darlok), dev port 8775, 1427x892, through the real
 | Colonize prompt (MapOverlayColonizePrompt, in turn) | 4 areas, 0 uncovered | Text matched the screenshot. Yes opened the naming screen. |
 | Colony naming (ColonizePlanetUI) | not run (screen left within a second) | Skip stepped the animation to naming; the name field took the keyboard as the game focuses it, and its Enter (the game's own) colonized and resumed once. |
 | Allocate new colonies (MapOverlayAllocateSystems, in turn) | 1 area, 0 uncovered (during the turn only the overlay's areas count) | Notice text matched; the new colony's panel was editable from the prompt; Close resumed once. |
-| Bombard prompt, bombarded notice, ground battle | not seen live (no war or invasion reached) | Built from the game's paint code (keys, values, guards); answers guarded once per page. |
+| Bombarded notice (MapOverlayBombardedNotice, in turn) | 1 area, 0 uncovered (8 controls) | Seen live (a Meklar fleet staged at the homeworld): title, the turn the notice draws beside it ("Turn 3", added), population and factories with their losses, bases, shield, planet name and classification, matching the screenshot; Continue resumed. |
+| Bombard prompt, ground battle | not seen live (no invasion reached) | Built from the game's paint code (keys, values, guards); answers guarded once per page. |
 
 `/mapcoverage` (every star, fleet, transport and monster the main map draws in view, looked up in the mod's index at the cell the cursor lands on): at 1-ly view 24 systems, 3 fleets, 0 uncovered; at the 9-ly view 50 systems, 6 fleets, 1 transport, 0 uncovered.
 
@@ -191,3 +192,7 @@ Staged on the dev game (port 8775): war with the Meklar by `/eval`, 8 of their s
 - Combat prompt, fleet information: the pane's empire panel is now read before the designs, as drawn (RacesMilitaryUI.paintAlienData / paintPlayerData): "Ships by Hull Size", the four sizes (with counts when the report has them), the report line ("No data. Need additional spies to infiltrate."), then Planetary Shields, Deflector Shields, Armor, Missile Base, Ground Troop Bonus. The lines come from the Races Military tab's own readers (`RacesMilitaryTab.sizes`, `defense`, now public). Compared with a screenshot of the enemy pane: same lines and values (blank Armor and Missile Base as drawn), then "8 Calculator, Hull Medium, Armor 18, ...".
 - Combat prompt, flag: the control now says the flag's colour as its value ("No flag"), and a change speaks the new colour by the game's name ("flag White", Shift+Enter back to "No flag").
 - Results page: the game's bottom line "Click or Escape to Continue..." (BasePanel.drawSkipText) is read after Exit, with a hotspot on the text; Escape continued the turn (the scouted-systems notice followed). Coverage on the results page: 1 area, 0 uncovered (10 controls). The screenshot also showed the game's "Advancing to Turn 2... Ship Combat" notice over the dimmed page.
+
+## Hover highlight left behind (follow-up), 2026-11-29
+
+`game/Mouse`: a synthetic hover on another component first sends the last hovered one its mouseExited (as a real mouse leaving it), and focus landing on a control with no hover of its own (`RotpaModule.tickHover`) sends it too. The game's highlight no longer stays on the last control the mod hovered (seen on the main button bar: "Game" lit, focus moved to the colony card's title line, the screenshot shows the bar unlit; the same mouseExited clears the Planets panes' hover).

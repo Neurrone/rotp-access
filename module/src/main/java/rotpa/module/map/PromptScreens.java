@@ -473,6 +473,7 @@ public final class PromptScreens {
             String title = GameText.t("MAIN_BOMBARDED_TITLE", pl.sv.knownName(id),
                     attacker == null ? "" : attacker.raceName());
             out.add(attacker == null ? title : attacker.replaceTokens(title, "alien"));
+            out.add(o.displayYearOrTurn()); // the year or turn the notice draws beside its title
             out.addAll(damage(o, true, false));
             if (sys.empire() == null) {
                 out.add(GameText.t("MAIN_BOMBARD_DESTROYED"));
