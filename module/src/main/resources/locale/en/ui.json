@@ -912,7 +912,6 @@
   "param.unseen": "new",
   "options.search": "Search",
   "options.search_prompt": "Search the options for",
-  "options.search_value": "{text}, {count} results",
   "options.in_page": "in {page}",
   "dialog.field": "text",
   "dialog.default": "default",

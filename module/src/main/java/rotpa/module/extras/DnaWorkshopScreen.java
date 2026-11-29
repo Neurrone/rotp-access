@@ -56,7 +56,7 @@ import rotpa.module.game.Reflect;
  * all through the setting's own mouse listener, so the cost and every
  * dependent setting update as for the mouse. Focus moves the mouse onto it,
  * so the game's description line and guide popup follow; what they then show
- * is read (see {@link #drawnHelp}).</p>
+ * is read (SwingNodes.readDrawnHelp).</p>
  */
 final class DnaWorkshopScreen extends AccessScreen {
     private final GraphNavigator nav;
@@ -65,36 +65,7 @@ final class DnaWorkshopScreen extends AccessScreen {
     DnaWorkshopScreen(GraphNavigator nav) {
         this.nav = nav;
         this.swing = new SwingNodes(nav);
-        this.swing.decorate = this::drawnHelp;
-    }
-
-    /**
-     * What the workshop draws for the hovered control besides the control
-     * itself: its description in the bottom line (part of the readout, as an
-     * option's description is) and, while the Guide is on, the guide popup
-     * (its tooltip, less the description it repeats). Both read from what
-     * the game drew after focus moved the mouse onto the control.
-     */
-    private void drawnHelp(NodeVtable vt, final Component c) {
-        vt.announcements = new ArrayList<NodeAnnouncement>(vt.announcements);
-        vt.announcements.add(NodeAnnouncement.kinded(() -> {
-            List<String> d = swing.isHovered(c) ? Guide.descriptionPaneLines() : new ArrayList<String>();
-            String text = String.join(" ", d);
-            // A control named by its tip (an icon button) does not say it twice.
-            String name = vt.searchText == null ? null : vt.searchText.get();
-            return text.isEmpty() || text.equals(name) ? null : text;
-        }, AnnouncementKinds.TOOLTIP));
-        vt.tooltip = () -> {
-            if (!swing.isHovered(c)) {
-                return new ArrayList<String>();
-            }
-            List<String> lines = Guide.popupLines();
-            lines.removeAll(Guide.descriptionPaneLines());
-            return lines;
-        };
-        if (vt.details == null) {
-            vt.details = java.util.Collections::emptyList;
-        }
+        this.swing.readDrawnHelp();
     }
 
     @Override

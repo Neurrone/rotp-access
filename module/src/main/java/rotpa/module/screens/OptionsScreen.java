@@ -261,8 +261,7 @@ public final class OptionsScreen extends AccessScreen {
         vt.announcements = java.util.Arrays.asList(
                 new NodeAnnouncement(() -> Loc.get("ui", "options.search"), false, AnnouncementKinds.LABEL),
                 new NodeAnnouncement(() -> searchValue(field), true, AnnouncementKinds.VALUE));
-        vt.details = () -> rotpa.core.text.HtmlLines.lines(
-                rotp.ui.util.IParam.langHelp("SETTINGS_SEARCH_ICON"));
+        // No buffer text: the magnifier's guide (SETTINGS_SEARCH_ICON) shows only over the icon, which focus does not hover.
         // The game focuses its field only while the mouse is over it (and its
         // RotPUI takes focus back on every paint), so the query is asked for in
         // a box of its own, then set into the game's field, whose listener runs
@@ -272,6 +271,8 @@ public final class OptionsScreen extends AccessScreen {
                     Loc.get("ui", "options.search"), JOptionPane.PLAIN_MESSAGE, null, null, field.getText());
             if (input != null && page() == p) {
                 field.setText(input.toString());
+                // The mouse over the field again (the dialog took it away): the game shows the new results.
+                enterSearch(p, field);
             }
         });
         // The search box and its magnifier icon (searchBox, searchIconBox), the game's field over them.
@@ -286,7 +287,8 @@ public final class OptionsScreen extends AccessScreen {
         List<?> found = results == null ? null : Reflect.get(results, "finalList");
         java.util.Set<ControlId> ids = new java.util.HashSet<ControlId>();
         ids.add(fieldId);
-        if (found != null) {
+        // The result lines exist while the game shows its result list.
+        if (found != null && results instanceof Component && ((Component) results).isShowing()) {
             searchResults(b, p, (Component) results, found, ids);
         }
         // Focus gone from the search: the mouse leaving the field, as the
@@ -389,21 +391,30 @@ public final class OptionsScreen extends AccessScreen {
         }
     }
 
-    // The query and how many results the game found for it.
+    // The query in the game's search field.
     private static String searchValue(JTextField field) {
         String text = field.getText();
         if (text == null || text.isEmpty()) {
             return null;
         }
-        Object results = Reflect.get(field, "resultField");
-        List<?> found = results == null ? null : Reflect.get(results, "finalList");
-        return Loc.get("ui", "options.search_value", "text", text, "count", found == null ? 0 : found.size());
+        // The query as the field shows it; the game writes no count (its result lines follow).
+        return text;
     }
 
     // A search result: the parameter (or a page holding it) acted on by the
     // game's searchMouseAction, as a click on that part of the result line.
     private NodeVtable result(BaseCompactOptionsUI p, Component area, IParam<?> param, IParam<?> page) {
         NodeVtable vt = ParamNodes.forParam(param, true, p, () -> null, nav::speakState);
+        // A result line shows the setting and its page only: the page's description line
+        // and guide popup follow the page's own rows, not the result list.
+        List<NodeAnnouncement> own = new java.util.ArrayList<NodeAnnouncement>();
+        for (NodeAnnouncement a : vt.announcements) {
+            if (!AnnouncementKinds.TOOLTIP.equals(a.kind)) {
+                own.add(a);
+            }
+        }
+        vt.announcements = own;
+        vt.tooltip = null;
         if (page != null) {
             List<NodeAnnouncement> parts = new java.util.ArrayList<NodeAnnouncement>(vt.announcements);
             parts.add(1, NodeAnnouncement.kinded(() -> Loc.get("ui", "options.in_page",
@@ -434,12 +445,7 @@ public final class OptionsScreen extends AccessScreen {
                 nav.speakState(ParamNodes.value(param, true));
             };
         }
-        vt.details = () -> {
-            List<String> lines = new java.util.ArrayList<String>();
-            lines.addAll(ParamNodes.hints(param));
-            lines.addAll(ParamNodes.details(param));
-            return lines;
-        };
+        vt.details = () -> ParamNodes.hints(param);
         return vt;
     }
 

@@ -123,6 +123,10 @@ public final class ErrorScreens {
             }
             g.dispose();
             out.add("Version:" + rotp.Rotp.releaseId);
+            // The memory figures ErrorUI.paint draws in its corner (drawMemory; its displayMemory is always on).
+            if (ui.displayMemory()) {
+                out.add(rotp.Rotp.getMemoryInfo(true));
+            }
             return out;
         }
 

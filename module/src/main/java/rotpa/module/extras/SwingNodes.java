@@ -76,6 +76,40 @@ public final class SwingNodes {
      */
     public java.util.function.BiConsumer<NodeVtable, Component> decorate;
 
+    /**
+     * For a screen with a description line and guide popups (the DNA
+     * workshop, its name editor): each control also reads what the game
+     * draws for it once hovered, its description in that line (part of the
+     * readout, as an option's description is) and, while the Guide is on, the
+     * guide popup (its tooltip, less the description it repeats). Both are
+     * read from what the game drew after focus moved the mouse onto it.
+     */
+    public void readDrawnHelp() {
+        decorate = this::drawnHelp;
+    }
+
+    private void drawnHelp(final NodeVtable vt, final Component c) {
+        vt.announcements = new ArrayList<NodeAnnouncement>(vt.announcements);
+        vt.announcements.add(NodeAnnouncement.kinded(() -> {
+            List<String> d = isHovered(c) ? rotpa.module.game.Guide.descriptionPaneLines() : new ArrayList<String>();
+            String text = String.join(" ", d);
+            // A control named by its tip (an icon button) does not say it twice.
+            String name = vt.searchText == null ? null : vt.searchText.get();
+            return text.isEmpty() || text.equals(name) ? null : text;
+        }, AnnouncementKinds.TOOLTIP));
+        vt.tooltip = () -> {
+            if (!isHovered(c)) {
+                return new ArrayList<String>();
+            }
+            List<String> lines = rotpa.module.game.Guide.popupLines();
+            lines.removeAll(rotpa.module.game.Guide.descriptionPaneLines());
+            return lines;
+        };
+        if (vt.details == null) {
+            vt.details = Collections::emptyList;
+        }
+    }
+
     /** Whether c is the control the mouse is over (the last hovered). */
     public boolean isHovered(Component c) {
         return hovered == c;
