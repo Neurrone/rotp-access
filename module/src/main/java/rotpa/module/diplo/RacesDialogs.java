@@ -82,9 +82,35 @@ final class RacesDialogs {
             return vt;
         }
 
+        // A row's control stands on that row's box and arrows (ManageSpiesUI keeps one per row).
+        NodeVtable at(NodeVtable vt, final int row, final String... fields) {
+            final java.awt.Component p = pane();
+            vt.hotspot = new rotpa.module.game.Hotspot(p, () -> {
+                java.awt.Rectangle out = null;
+                for (String f : fields) {
+                    Object arr = Reflect.get(pane(), f);
+                    if (arr instanceof List && row < ((List<?>) arr).size()
+                            && ((List<?>) arr).get(row) instanceof java.awt.Shape) {
+                        java.awt.Rectangle r = ((java.awt.Shape) ((List<?>) arr).get(row)).getBounds();
+                        if (r.width > 0) {
+                            out = out == null ? r : out.union(r);
+                        }
+                    }
+                }
+                return out;
+            });
+            return vt;
+        }
+
         void okButton(GraphBuilder b) {
-            b.addItem(ControlId.structural(CompositeKey.of(key(), "ok")), Ctl.button(
-                    () -> Game.t("RACES_MANAGE_DIALOG_OK"), null, () -> Invoke.call(pane(), "exit", new Class<?>[0])));
+            NodeVtable ok = Ctl.button(
+                    () -> Game.t("RACES_MANAGE_DIALOG_OK"), null, () -> Invoke.call(pane(), "exit", new Class<?>[0]));
+            final java.awt.Component p = pane();
+            ok.hotspot = new rotpa.module.game.Hotspot(p, () -> {
+                Object r = Reflect.get(pane(), "okButton");
+                return r instanceof java.awt.Shape ? ((java.awt.Shape) r).getBounds() : null;
+            });
+            b.addItem(ControlId.structural(CompositeKey.of(key(), "ok")), ok);
         }
     }
 
@@ -116,12 +142,12 @@ final class RacesDialogs {
                     b.addItem(ControlId.referenced(v, CompositeKey.of("md", "name", v.empId())),
                             scrolls(Ctl.line(v::raceName), i, list.size()));
                     b.addItem(ControlId.structural(CompositeKey.of("md", "aud", v.empId())),
-                            scrolls(audience(v), i, list.size()));
+                            at(scrolls(audience(v), i, list.size()), i, "audienceBoxes"));
                     if (!finalWar) {
                         b.addItem(ControlId.structural(CompositeKey.of("md", "recall", v.empId())),
-                                scrolls(recall(v), i, list.size()));
+                                at(scrolls(recall(v), i, list.size()), i, "diploBoxes"));
                         b.addItem(ControlId.structural(CompositeKey.of("md", "mute", v.empId())),
-                                scrolls(mute(v), i, list.size()));
+                                at(scrolls(mute(v), i, list.size()), i, "muteBoxes"));
                     }
                     b.endRow();
                 }
@@ -209,30 +235,32 @@ final class RacesDialogs {
                 for (int i = 0; i < views.size(); i++) {
                     final int index = i;
                     final EmpireView v = views.get(i);
-                    b.startRow(CompositeKey.of("ms", "row"));
+                    // One group per empire, read down: its sliders take Left/Right, so a row could not be crossed.
+                    b.pushContext(CompositeKey.of("ms", "emp", v.empId()), v::raceName);
                     b.addItem(ControlId.referenced(v, CompositeKey.of("ms", "name", v.empId())),
                             scrolls(Ctl.line(v::raceName), i, views.size()));
-                    b.addItem(ControlId.structural(CompositeKey.of("ms", "spend", v.empId())), scrolls(Ctl.stepper(
-                            () -> Game.t("RACES_INTEL_SPENDING"), () -> spending(v),
+                    b.addItem(ControlId.structural(CompositeKey.of("ms", "spend", v.empId())), at(scrolls(rotpa.module.game.Sliders.withEnds(Ctl.stepper(
+                            () -> Game.t("RACES_INTEL_SPENDING"), () -> Ctl.join(spending(v), v.spies().newSpiesExpected()),
                             (sign, large) -> {
                                 Invoke.call(pane(), sign > 0 ? "increaseSliderValue" : "decreaseSliderValue",
                                         new Class<?>[] {int.class}, index);
                                 pane().repaint();
-                            }), i, views.size()));
+                            })), i, views.size()), i, "spendingBoxes", "spendingDecr", "spendingIncr"));
                     b.addItem(ControlId.structural(CompositeKey.of("ms", "spies", v.empId())),
                             scrolls(Ctl.line(() -> v.spies().numSpiesLabel()), i, views.size()));
-                    b.addItem(ControlId.structural(CompositeKey.of("ms", "mission", v.empId())), scrolls(Ctl.stepper(
+                    b.addItem(ControlId.structural(CompositeKey.of("ms", "mission", v.empId())), at(scrolls(Ctl.stepper(
                             () -> Game.t("RACES_INTEL_SPY_ORDERS"), () -> v.spies().missionName(),
                             (sign, large) -> {
                                 Invoke.call(pane(), sign > 0 ? "nextSpyMission" : "previousSpyMission",
                                         new Class<?>[] {int.class}, index);
                                 pane().repaint();
-                            }), i, views.size()));
-                    b.endRow();
+                            }), i, views.size()), i, "missionBoxes", "missionDecr", "missionIncr"));
+                    b.popContext();
                 }
             }
             okButton(b);
         }
+
 
         private String spending(EmpireView v) {
             Float total = Reflect.get(pane(), "totalPlanetaryProduction");

@@ -261,20 +261,51 @@ public final class OptionsScreen extends AccessScreen {
         // The search box and its magnifier icon (searchBox, searchIconBox), the game's field over them.
         vt.hotspot = new Hotspot(p, () -> Reflect.get(p, "searchBox"))
                 .with(() -> Reflect.<Rectangle>get(p, "searchIconBox"));
-        // The game shows its results while the mouse is over its field (mouseMoved from the field).
-        vt.onFocus = () -> {
-            if (field.isShowing()) {
-                rotpa.module.game.Mouse.hover(field,
-                        rotpa.module.game.Mouse.center(new Rectangle(0, 0, field.getWidth(), field.getHeight())));
-            }
-        };
-        b.addItem(ControlId.structural(CompositeKey.of("search-field")), vt);
+        // The game shows its field and results while the mouse is over the field.
+        vt.onFocus = () -> enterSearch(p, field);
+        ControlId fieldId = ControlId.structural(CompositeKey.of("search-field"));
+        b.addItem(fieldId, vt);
 
         Object results = Reflect.get(field, "resultField");
         List<?> found = results == null ? null : Reflect.get(results, "finalList");
-        if (found == null) {
+        java.util.Set<ControlId> ids = new java.util.HashSet<ControlId>();
+        ids.add(fieldId);
+        if (found != null) {
+            searchResults(b, p, (Component) results, found, ids);
+        }
+        // Focus gone from the search: the mouse leaving the field, as the
+        // game has it (BaseCompactOptionsUI.mouseExited clears the results).
+        if (searchEntered && !ids.contains(nav.focusedId())) {
+            searchEntered = false;
+            if (field.isShowing()) {
+                field.dispatchEvent(new MouseEvent(field, MouseEvent.MOUSE_EXITED, System.currentTimeMillis(), 0,
+                        -1, -1, 0, false, MouseEvent.NOBUTTON));
+            }
+        }
+    }
+
+    // Whether the mod has the mouse over the game's search field.
+    private boolean searchEntered;
+
+    // The mouse coming over the search field: the guide bubble of the last
+    // hovered control goes (the field is not drawn under it), then the
+    // field's own mouseEntered runs the search and shows its results.
+    private void enterSearch(BaseCompactOptionsUI p, JTextField field) {
+        if (!field.isShowing()) {
             return;
         }
+        Rectangle box = Reflect.get(p, "searchBox");
+        if (box != null && box.width > 0) {
+            rotpa.module.game.Mouse.hover(p, new java.awt.Point(box.x + box.width / 2, box.y + box.height / 2));
+        }
+        field.dispatchEvent(new MouseEvent(field, MouseEvent.MOUSE_ENTERED, System.currentTimeMillis(), 0,
+                field.getWidth() / 2, field.getHeight() / 2, 0, false, MouseEvent.NOBUTTON));
+        searchEntered = true;
+    }
+
+    // The game's result lines, each a setting (and the page holding it).
+    private void searchResults(GraphBuilder b, BaseCompactOptionsUI p, Component results, List<?> found,
+            java.util.Set<ControlId> ids) {
         // The game lists the most relevant result last (nearest its field);
         // read first, it is the one heard first.
         Object[] rows = found.toArray();
@@ -285,12 +316,60 @@ public final class OptionsScreen extends AccessScreen {
             if (param == null) {
                 continue;
             }
-            b.addItem(ControlId.referenced(param, CompositeKey.of("search-result", param.getLangLabel())),
-                    result(p, (Component) results, param, ui));
+            ControlId rid = ControlId.referenced(param, CompositeKey.of("search-result", param.getLangLabel()));
+            b.addItem(rid, onLine(result(p, results, param, ui), p, results, k, true));
+            ids.add(rid);
             if (ui != null) {
-                b.addItem(ControlId.referenced(ui, CompositeKey.of("search-page", param.getLangLabel())),
-                        result(p, (Component) results, ui, null));
+                ControlId pid = ControlId.referenced(ui, CompositeKey.of("search-page", param.getLangLabel()));
+                b.addItem(pid, onLine(result(p, results, ui, null), p, results, k, false));
+                ids.add(pid);
             }
+        }
+    }
+
+    // A result stands on its line of the game's result list: the page part
+    // left of the game's " |-> ", the setting right of it. Focus is the
+    // mouse resting there (ResultTextArea.mouseMoved puts its caret on it).
+    private NodeVtable onLine(NodeVtable vt, BaseCompactOptionsUI p, Component results, int row, boolean setting) {
+        vt.hotspot = new Hotspot(results, () -> lineBox(results, row, setting));
+        vt.onFocus = () -> {
+            Rectangle r = lineBox(results, row, setting);
+            if (r != null && results.isShowing()) {
+                rotpa.module.game.Mouse.hover(results, rotpa.module.game.Mouse.center(r));
+            }
+        };
+        return vt;
+    }
+
+    // That part of a result line, in the result list's own coordinates; null while the list is hidden.
+    private static Rectangle lineBox(Component results, int row, boolean setting) {
+        if (!(results instanceof javax.swing.JTextArea) || !results.isVisible() || results.getHeight() <= 0) {
+            return null;
+        }
+        javax.swing.JTextArea area = (javax.swing.JTextArea) results;
+        try {
+            if (row >= area.getLineCount()) {
+                return null;
+            }
+            int start = area.getLineStartOffset(row);
+            int end = area.getLineEndOffset(row);
+            String line = area.getText(start, end - start);
+            int sep = line.indexOf(IParam.ParamSearchResult.COL_SEP);
+            int from = start;
+            int to = end;
+            if (sep >= 0) {
+                if (setting) {
+                    from = start + sep + IParam.ParamSearchResult.COL_SEP.length();
+                } else {
+                    to = start + sep;
+                }
+            }
+            Rectangle a = area.modelToView2D(from).getBounds();
+            Rectangle z = area.modelToView2D(Math.max(from, to - 1)).getBounds();
+            return a.union(z);
+        } catch (javax.swing.text.BadLocationException e) {
+            ModLog.error("search result line " + row + " is not in the game's list", e);
+            return null;
         }
     }
 
@@ -315,7 +394,6 @@ public final class OptionsScreen extends AccessScreen {
                     "page", ParamNodes.label(page, true)), AnnouncementKinds.TOOLTIP));
             vt.announcements = parts;
         }
-        vt.onFocus = null;
         vt.onClick = (button, mods) -> SwingUtilities.invokeLater(() -> {
             MouseEvent e = new MouseEvent(area, MouseEvent.MOUSE_RELEASED, System.currentTimeMillis(), mods, 0, 0, 1,
                     false, button);

@@ -21,12 +21,37 @@ public final class Mouse {
     private Mouse() {
     }
 
+    /**
+     * Focus went to a control with no hover of its own: the mouse leaves the
+     * component the last hover went to, as a real mouse moving off it would.
+     */
+    public static void leave() {
+        Component last = lastHovered == null ? null : lastHovered.get();
+        lastHovered = null;
+        if (last != null && last.isShowing()) {
+            last.dispatchEvent(new MouseEvent(last, MouseEvent.MOUSE_EXITED, System.currentTimeMillis(), 0, -1, -1,
+                    0, false, MouseEvent.NOBUTTON));
+        }
+    }
+
+    // The component the last synthetic hover went to.
+    private static java.lang.ref.WeakReference<Component> lastHovered;
+
     public static Point center(Rectangle r) {
         return new Point(r.x + r.width / 2, r.y + r.height / 2);
     }
 
     /** The hover a mouse resting at p would cause (the game's mouseMoved). */
     public static void hover(Component c, Point p) {
+        // A mouse that moves on to another component leaves the last one:
+        // its mouseExited clears the hover highlight it drew (the main button
+        // bar, the Planets panes), which would otherwise stay lit.
+        Component last = lastHovered == null ? null : lastHovered.get();
+        if (last != null && last != c && last.isShowing()) {
+            last.dispatchEvent(new MouseEvent(last, MouseEvent.MOUSE_EXITED, System.currentTimeMillis(), 0, -1, -1,
+                    0, false, MouseEvent.NOBUTTON));
+        }
+        lastHovered = new java.lang.ref.WeakReference<Component>(c);
         c.dispatchEvent(new MouseEvent(c, MouseEvent.MOUSE_MOVED, System.currentTimeMillis(), 0, p.x, p.y, 0,
                 false, MouseEvent.NOBUTTON));
     }

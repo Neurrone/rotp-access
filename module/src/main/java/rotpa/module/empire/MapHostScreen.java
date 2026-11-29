@@ -86,6 +86,7 @@ abstract class MapHostScreen extends GameScreen implements MapHost {
     public void build(GraphBuilder b) {
         if (inPanels) {
             buildPanels(b);
+            rotpa.module.map.MapChrome.controls(b, mapPanel(), key());
         }
     }
 

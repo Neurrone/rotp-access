@@ -144,6 +144,7 @@ final class Orders {
             };
             vt.announcements = Arrays.asList(new NodeAnnouncement(text, true, AnnouncementKinds.LABEL));
             vt.stateText = text;
+            rotpa.module.game.Sliders.withEnds(vt);
             vt.onAdjust = (sign, large) -> {
                 if (GameSession.performingTurn()) {
                     Speech.say(Loc.get("ui", "turn.busy"));
@@ -458,6 +459,7 @@ final class Orders {
                 NodeAnnouncement.kinded(() -> String.join(". ", hints), Hints.KIND));
         vt.details = () -> hints;
         vt.stateText = text;
+        rotpa.module.game.Sliders.withEnds(vt);
         vt.onAdjust = (sign, large) -> {
             if (GameSession.performingTurn()) {
                 Speech.say(Loc.get("ui", "turn.busy"));

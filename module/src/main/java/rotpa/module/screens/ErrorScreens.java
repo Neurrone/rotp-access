@@ -73,6 +73,11 @@ public final class ErrorScreens {
         // name), the OS, the request, the email and Reddit addresses, the
         // exception and its stack, the version. Its texts are hard-coded
         // English in the game, read from its own fields.
+        // ErrorUI.drawString(g, str, x0, y0, w0, step): the y after the text's wrapped lines.
+        private static int advance(ErrorUI ui, java.awt.Graphics g, String s, int y0, int w0, int step) {
+            return y0 + step * ui.wrappedLines(g, s, w0).size();
+        }
+
         private static List<String> lines(ErrorUI ui) {
             List<String> out = new ArrayList<String>();
             if (ui == null) {
@@ -95,9 +100,28 @@ public final class ErrorScreens {
             out.add("Email: Broken.Registry@protonmail.com");
             out.add("Reddit: www.Reddit.com/r/rotp");
             out.add(e.toString());
+            // ErrorUI.paint stops at the line that passes the bottom margin
+            // (h - s60): the same layout, measured with the same fonts.
+            java.awt.Graphics g = new java.awt.image.BufferedImage(1, 1, java.awt.image.BufferedImage.TYPE_INT_ARGB)
+                    .getGraphics();
+            int w = ui.getWidth();
+            int w0 = w * 7 / 8;
+            g.setFont(ui.narrowFont(30));
+            int y0 = advance(ui, g, desc1 + file[m] + desc2, rotp.ui.RotPUI.scaledSize(80), w0,
+                    rotp.ui.RotPUI.scaledSize(35));
+            y0 += rotp.ui.RotPUI.scaledSize(50);
+            g.setFont(ui.narrowFont(24));
+            int step = rotp.ui.RotPUI.scaledSize(27);
+            y0 = advance(ui, g, e.toString(), y0 + rotp.ui.RotPUI.scaledSize(23), w0, step);
+            int maxY = ui.getHeight() - rotp.ui.RotPUI.scaledSize(60);
             for (StackTraceElement line : e.getStackTrace()) {
                 out.add(line.toString());
+                y0 = advance(ui, g, line.toString(), y0, w0, step);
+                if (y0 > maxY) {
+                    break;
+                }
             }
+            g.dispose();
             out.add("Version:" + rotp.Rotp.releaseId);
             return out;
         }
@@ -249,6 +273,8 @@ public final class ErrorScreens {
                         sprite(button(() -> GameText.t("MAIN_AUTOSAVE_FAILED_OK"), ((MapOverlayAutosaveFailed) o)::ok),
                                 o, "okButton"));
             }
+            // The side panel and the button bar stay live under the warning (outside a turn).
+            rotpa.module.map.MapChrome.under(b);
         }
     }
 }

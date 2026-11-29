@@ -29,14 +29,14 @@ Coverage counts below are the final ones. "Without hotspot" means mod nodes that
 - Coverage: 0 uncovered (39 areas with the language list open).
 - Fixed: the language control now also claims the game's language list (`GameLanguagePane.lang`), which appears on focus.
 - Checked: entries match the screenshot in game and no-game states (Save unavailable without a game); Continue, New Game, Ctrl+Enter quick start, Settings, Save, H help overlay.
-- Not reached: the `canRestart()` state (Settings and Restart only) needs a display change; Restart relaunches the JVM.
+- Restart-only state (follow-up, 2026-11-29): reached through the game's own Shrink control (window size 93% to 88%, which makes `GameUI.canRestart` true): the menu showed only Restart and Settings (screenshot). Fixed: the mod listed Settings before Restart; the menu now follows the drawn order (top to bottom). Added: Shrink and Expand say the window size the game shows beside them while hovered ("(88%)", `winSizeText`, which they now claim). Coverage 13 areas, 0 uncovered. Restart was not pressed (it relaunches the JVM); Expand brought the size back to 93% and the full menu returned.
 
 ### Species setup (SetupRaceUI)
 - Coverage: 0 uncovered (2 without hotspot: Random species and Rename species, the game's R and N hotkeys).
 - Fixed: every control had no hotspot; the colour picker claims all 16 squares, the ship set its six ship pictures (no click of their own), the name fields their boxes, the chosen-species text its panel. With "original species only" the mod listed 16 species while the game shows 10 (the other 6 are under the portrait); it now lists the 10. The species boxes' guide text ("The graphical representation of the player species...") is now in each species' details.
 - Fixed (game bug, worked around): N (rename species) hides this panel and the names page's close never shows it again; the window showed the main menu's backdrop and the mod went silent. The mod now reopens the panel the game's way (`selectSetupRacePanel`) when the page closes; logged as a game bug.
 - Checked: species Enter/arrows, custom toggle, ship set, name fields (edit, commit), colour, Help (Enter: help overlay, 11 bubbles, 0 uncovered; Backslash: hot keys), Next, Cancel.
-- Open: the DNA Workshop (Customize) has no mod screen at all (plan phase 8; `DNAWorkshopUI` and `NameEditorUI`, about 2200 lines). Returning from the help overlay lands on the species list, not on Help.
+- Open: the DNA Workshop (Customize) has no mod screen at all (plan phase 8; `DNAWorkshopUI` and `NameEditorUI`, about 2200 lines). Returning from the help overlay (follow-up, 2026-11-29): focus now lands back on Help (checked: Help, Enter, the overlay, Escape: "Select Your Avatar", "Help, button, 3 of 7").
 
 ### Galaxy setup (SetupGalaxyUI)
 - Coverage: 0 uncovered in every state tried: all 15 shapes (2 to 4 shape options, text and bitmap shapes), fixed / dynamic / random size, fixed / random opponent count, AI "Selectable" (per-opponent AI), selectable abilities, classic options (B), hot-seat button.
@@ -53,7 +53,7 @@ Coverage counts below are the final ones. "Without hotspot" means mod nodes that
 - Coverage: 0 uncovered on Tune Galaxy, Setup (Galaxy Configuration), Rules, Game Difficulty sub-page, species names page, in-game Rules, Game Settings, Advanced Options.
 - Fixed: a compact row's label text is part of its control (it was the value only); the search box and icon have a hotspot; Tune Galaxy adds the galaxy preview it leaves in view, read as galaxy setup reads it.
 - Checked: Left/Right/Shift+Right/Delete on an integer (Backup 5, 6, 11, back to 5 by /eval), sub-page open and Escape back to the same row, Ctrl+Enter list dialog, search (input box, 5 results).
-- Open: the compact page's search field and results are only shown by the game while the mouse is over the field; focusing the search node hovers the field, but the screenshot did not show it. A compact "Opponents Number" read 8 while the page painted a stale 5 (the game had not refreshed that text; the mod reads the value).
+- Search (follow-up, 2026-11-29): the game draws its search field and result list only while the mouse is over the field, and not at all under a guide bubble (SearchTextField.paintComponent). Focus on the search control now hovers the page at the search box (the last control's guide bubble goes) and sends the field its mouseEntered (the game's newSearch): the screenshot shows the field with its query and the ten result lines, in the order the mod reads from the bottom up. Each result and its page claim their part of their line (left and right of the game's " |-> ") and focus rests the mouse there (the result list's caret, checked by /eval on the focused line). Leaving the search stop sends the field its mouseExited, which hides the list as the game does (screenshot). Coverage on the in-game Rules page with results up: 276 areas, 0 uncovered (102 controls, all with hotspots). A compact "Opponents Number" painted a stale 5 while the setting was 8 (the game had not refreshed that text; the mod reads the setting): a game bug, not a mod gap.
 
 ### Dialog windows (ListDialogUI, JOptionPane, JFileChooser)
 - Coverage: 0 uncovered (list dialog 4 areas, input box 3, file chooser 11).
@@ -82,7 +82,7 @@ Coverage counts below are the final ones. "Without hotspot" means mod nodes that
 - Coverage: 0 uncovered on galaxy setup (14 bubbles), species setup, main menu (H), in-game tutorial. Bubbles now have hotspots; Next and Close stand for "click anywhere" and Escape.
 
 ### Error screens and map warnings
-- Error page (ErrorUI): was read from the report file's text (with a junk last line and a Java version the screen does not show); now reads what the page paints, and its control is the game's "Click or Escape to Continue...". The page has no hit areas (coverage 0 areas). Escape returns to the main menu. Open: all stack lines are read; the game stops drawing them at the bottom of the window.
+- Error page (ErrorUI): was read from the report file's text (with a junk last line and a Java version the screen does not show); now reads what the page paints, and its control is the game's "Click or Escape to Continue...". The page has no hit areas (coverage 0 areas). Escape returns to the main menu. Stack lines (follow-up, 2026-11-29): the mod lays the page out as ErrorUI.paint does (same fonts, wrapping and bottom margin) and reads the stack only as far as the game draws it: a 60-frame test exception (shown by /eval through selectErrorPanel) read frames 0 to 17, the screenshot's last line frame17. The memory figures the page draws in its corner (drawMemory, a diagnostic) are not read.
 - Error box (ErrorDialogPanel): message has a hotspot; OK stands for "click anywhere". Checked with `showError`.
 - Map warnings (autosave failed, memory low, 32-bit Java): read and dismissed (Skip, OK); their buttons have hotspots (map sprites). Open: while a warning is up, coverage lists the map's own panels (map work, not audited here); whether the game still takes clicks there was not checked.
 
@@ -102,9 +102,11 @@ Walked on a quick-start game (Darlok), dev port 8775, 1427x892, through the real
 | Systems scouted (MapOverlaySystemsScouted, in turn) | 3 areas, 0 uncovered | Text matched the screenshot (title, subtitle, name, classification, environment). Flag next changed the flag; Close resumed once. |
 | Ships constructed (MapOverlayShipsConstructed, in turn) | 1 area (the map mask), 0 uncovered | "Click or Escape to continue" claims the whole map (ClickToContinueSprite takes a click anywhere). Resumed once; the next prompt followed. |
 | Colonize prompt (MapOverlayColonizePrompt, in turn) | 4 areas, 0 uncovered | Text matched the screenshot. Yes opened the naming screen. |
-| Colony naming (ColonizePlanetUI) | not run (screen left within a second) | Skip stepped the animation to naming; the name field took the keyboard as the game focuses it, and its Enter (the game's own) colonized and resumed once. |
+| Colony naming (ColonizePlanetUI) | 0 uncovered | Walked 2026-11-29: the game refocuses the name field on every paint, so it is declared held (`TextEdit.heldByGame`); Down from the field reaches OK (focus owner still the field, as the game keeps it), Enter on OK colonized ("Shum has been colonized" notice followed). Screenshot: title, Colony Name field, OK. |
 | Allocate new colonies (MapOverlayAllocateSystems, in turn) | 1 area, 0 uncovered (during the turn only the overlay's areas count) | Notice text matched; the new colony's panel was editable from the prompt; Close resumed once. |
-| Bombard prompt, bombarded notice, ground battle | not seen live (no war or invasion reached) | Built from the game's paint code (keys, values, guards); answers guarded once per page. |
+| Bombarded notice (MapOverlayBombardedNotice, in turn) | 1 area, 0 uncovered (8 controls) | Seen live (a Meklar fleet staged at the homeworld): title, the turn the notice draws beside it ("Turn 3", added), population and factories with their losses, bases, shield, planet name and classification, matching the screenshot; Continue resumed. |
+| Bombard prompt and its result page (MapOverlayBombardPrompt, in turn) | 4 areas, 0 uncovered | Seen live (30 bombers built at the Meklar home by `/eval`, the game's turn): the turn it draws (added), title, question, population and factories with their estimates, bases, shield, planet; Yes, No and the flag buttons. Fixed: after Yes the mod kept reading the question and Yes/No while the game showed "Bombardment Completed." and "Click or Escape to Continue...": `Reflect.is` looked only for a method, and `bombarded` is a field (it now reads a boolean field too; the colony naming and ground battle screens' `exited` checks had the same fault). The result page now matches the screenshot. |
+| Ground battle (GroundBattleUI, in turn) | 0 areas (the whole screen is the click), 0 uncovered | Seen live (transports sent by the colony's own `scheduleTransportsToSystem`, landing after several turns): title, subtitle, each side's count and now its equipment line ("Titanium Suits, Light cape, Assault Rifle", as drawn under each count), the skip/continue control; the capture result and the allocation notice that followed matched the screenshot. |
 
 `/mapcoverage` (every star, fleet, transport and monster the main map draws in view, looked up in the mod's index at the cell the cursor lands on): at 1-ly view 24 systems, 3 fleets, 0 uncovered; at the 9-ly view 50 systems, 6 fleets, 1 transport, 0 uncovered.
 
@@ -119,7 +121,7 @@ The Fleets and Systems screens are maps: the main map's cursor, sweep, scanner, 
 | Screen / state | /coverage | Notes |
 |---|---|---|
 | Planets (PlanetsUI), each of the four views, one colony selected | 79 areas, 0 uncovered (142 mod controls, 3 without a hotspot: the game's quick-select hotkeys Ctrl+A, Q, Y offered as buttons) | Table rows, sort headers, tabs, name and notes fields, the single-colony panes, empire income, spending costs, treasury. |
-| Planets, several colonies selected (MultiColonySpendingPane) | 0 uncovered | Category buttons (select, Backslash order), the five level buttons, governor, funding, mandate. |
+| Planets, several colonies selected (MultiColonySpendingPane) | 60 areas, 0 uncovered (96 controls, 6 without a hotspot: the quick-select keys and the three below) | Category buttons (select, Backslash order), the five level buttons, then "Smart Max: Ship", "Lock: Ship", "Unlock: Ship" for the selected category: the game's Alt/Ctrl/Shift + S, D, W, E, R (PlanetsUI.keyPressed, no button of their own), named by the game's HK_SEL_E words and run through its key handler; then governor, funding, mandate. Checked with four colonies selected: Lock read back "Ship: locked", Unlock "Ship: unlocked", Smart Max each colony's share (66%, 100%...), confirmed by /eval. |
 | Funds transfer (TransferReserveUI, glass pane) | 31 areas, 0 uncovered (33 controls) | Governor budget buttons in the game's left-to-right order, check boxes, the two limits, amount slider, info, action buttons. |
 | Systems, cursor | 11 areas, all the Tab state's | Range shading (`GalaxyMapPanel.shipRangeArea`, `scoutRangeArea`) added to IGNORED: painted fills, not controls. |
 | Systems, panels | 11 areas, 0 uncovered (12 controls) | Tabs, system name and planet, flag, alert, notes (JTextArea), history lines, help, exit. |
@@ -133,9 +135,9 @@ Operated and confirmed:
 - Fleets: Enter on a colony and on a fleet in the cell picker toggles them in the selection (the replacement for right-drag box selection; the count read back); the glance says selected / filtered out / target; filters and their alternate wording; Deploy Fleets opens the deploy panel, Enter on a star sets the target (Deploy stays unavailable when the game's `canDeployFleets` says no), Cancel; rally panel (chain rallies check box); spending panel (50% applied to every selected colony, read back); Send Transports, target picked on the map, the dialog's per-colony transport slider (steps, Fill, Stable), Send (the dialog closes; transports read back).
 
 Not reached or open:
-- Fleets: an actual mass deployment (the test fleet could not reach the targets tried; the button follows the game's own check), Rally to stargates (no stargates), the stop-rallies and cancel-transports buttons (shown only when such orders exist), undeploy.
-- The map's control sprites on the map's left edge (zoom, ranges, flight paths and so on) are not reachable on these screens, as on the main map (they are sprites, not fields).
-- Planets: the "accrued" Military column (F12) and the governor options windows (Mandate opens the separate GovernorFrame, read by the generic window screen if any) were not walked.
+- Fleets (follow-up, 2026-11-29): staged by `/eval` with the game's model (stargates on two colonies, a rally point with `sv.rallySystem`, a transport order with `scheduleTransportsToSystem`, ships built and one fleet deployed with `ships.deployFleet`). Walked: Cancel Transports (`/eval` 1 to 0), Stop Rallies (1 to 0, and 4 to 0), Start rallying nearest stargates (rallies set 2->1, 13->0, 3->1, 5->1), Cancel Deployments in the deploy panel (deployed fleets 2 to 0), a real mass deployment (all fleets selected, Ursa picked on the map as target, Deploy Fleets: 3 fleets deployed). Fixed: those buttons were read back with the screen's title; they now say what changed in the game's words ("1 selected systems have already scheduled transports", "N selected fleets already have assigned deployments.") or "No selected system has a rally point" / "... is sending transports". Coverage 0 uncovered in each panel.
+- Map control sprites (follow-up, 2026-11-29): reachable on all maps, see "Map chrome" below.
+- Planets (follow-up, 2026-11-29): the Military View with F12 (the game's key) gains the Accrual column: the header row grew from 11 to 12 cells and each row reads its accrual ("0"), matching the screenshot; coverage 78 areas, 0 uncovered. Mandate in the single-colony panel (Down from the name field to "Mandate, button, 11 of 26", Enter) opened the governor window (GovernorFrame took the keyboard; 61 areas, 0 uncovered); Escape closed it and the Planets screen took the keys again.
 
 ## Remaining screens (phase 8), 2026-11-29
 
@@ -155,6 +157,75 @@ Walked on a quick-start Bulrathi game played to turn 49 with the Next Turn key (
 Operated and confirmed: History: cursor moves, sweep, Shift+Q survey (owners at the turn), scanner categories and items, Alt+Home, Alt+End, Shift+C, Ctrl+C, the turn bar (a turn, a tenth), Back (15 times: turns and the owner changes read back), Play to the end (each turn spoken, then Reset), the game's own F and B keys, Escape back to the screen that opened it; the cursor outline matched the screenshot. Game over: Replay (into History and back), A few more turns (back to the map). Advice: Dismiss. Colony view: Z both ways, Back to the map. DNA workshop: Erratic and Ship Attack Bonus stepped (the total value changed 40 to 43), a ship-size choice (Small selected), a description setting opening the name editor, its Cancel returning, Exit to species setup; view mode's Escape back to Races. Governor: Auto Attack toggled and its ship count stepped (GovernorOptions read back: true, 2; then restored), % Bright stepped and restored, Escape closing the window and the keyboard returning to the game. Advisor: switched on and off by `/eval` (its welcome and "Advisor off" spoken).
 
 Not reached or open: see followups.md (advisor key, advice coverage, governor restyle focus, game-over Exit to the main menu). RacesSetColorUI and the ship and leader rename dialogs were already covered by the Races screens (phase 7) and were not re-audited.
+
+## Ship design (phase 4 follow-ups), 2026-11-29
+
+Dev port 8775, quick-start Bulrathi game, 1427x892.
+
+| Screen / state | /coverage | Notes |
+|---|---|---|
+| Rename / deploy dialog (ConfirmCreateUI) | 3 areas, 0 uncovered (3 controls, all with hotspots) | The name field, then Rename (Deploy) and Cancel as controls of their own. The game refocuses the field on every paint, so the field is declared held by the game (`TextEdit.heldByGame`): Up/Down leave it for the buttons, and on a button the mod's keys apply. The buttons are no longer in `Coverage.IGNORED`. |
+
+| Automation buttons of a deployed design (Auto Scout, Attack, Colonize) | the button's area is claimed by both of its controls | Each button is followed by "Governor's Scout Count: 1" (the game's GOVERNOR_AUTO_*_COUNT words), a slider standing for the game's Alt+wheel over the button; on the button itself Left/Right are the wheel (1 ship) and Shift+Left/Right the Shift wheel (5). The game's Ctrl+wheel (20) has no key of its own (Ctrl+arrows are the buffer keys); every count is reachable by 1 and 5 steps. |
+
+Operated and confirmed: Auto Scout on (Enter), Right, Shift+Right: "checked, 2 ships, own count", "7 ships"; the governor's count Right, Shift+Right, Left: 2, 7, 6; `/eval` read own 7, governor 6. Dialog: typed into the name (echoed), Down to Rename, Enter: "Renamed to ScoutX" and `/eval` read the new name; Cancel: "name unchanged"; a new design from the Available slot (D), Down to Deploy, Enter: "Paw deployed", `/eval` active. The screenshot showed the dialog with the focused button hovered.
+
+## Sliders: Home/End (keymap), 2026-11-29
+
+Home/End on a slider with ends take it to its minimum / maximum (`NodeVtable.onExtreme`, run by the navigator; `game/Sliders.withEnds` repeats the slider's own large step, the game's click or wheel, until the readout stops changing). Given to: colony spending sliders (map card and Planets/Fleets panes), the Planets tax rate, research allocation, fleet ship counts, the transport amount, mass transports, funds transfer amount, the History turn bar, the design weapon counts, the Races spending bars (intelligence, diplomacy, Manage Spies), bounded number settings of the options pages (not wrapping, range up to 10000), and the governor window's spinners (the model's own minimum and maximum). Not given to choosers that wrap round (language, ship set, design to build, colour, flags, component pickers, missions) nor to counters the game leaves open or wraps (missile bases, build limit, default max bases), where Home/End keep their list meaning. Checked on the homeworld's Ind slider (Eco locked): Home 0% ("Need 75.0", Tech took 66%), End 66% again, read back as the game's values; the F1 help says "on a slider, its minimum / maximum".
+
+## Map chrome: control sprites and the main button bar (follow-up), 2026-11-29
+
+`map/MapChrome`: the map's own controls outside the side panels are a "Map controls" stop in each map's Tab state (main map examine graph, Fleets and Systems panels), in screen order (top to bottom): the help "?", Star Display, Ship Display, flight paths, circular grid, ranges (each a display setting with its value as the sprite writes it on hover, e.g. "Every moving things"; Enter next, Backslash previous), zoom in, zoom out, Settings, Rules, colony cleanliness, spy reports (only while the game draws its icon), the treasury and six research fields (only where the game draws them: `showTreasuryResearchBar`, the main map), the year/turn display, A few more turns (only in that state). The main map adds a "main-buttons" stop: Game, Systems, Fleets, Designs, Empires, Colonies, Tech and Next Turn (its label as the game paints it). Every control is clicked where the game draws it through the map's own hover and release.
+
+| Screen / state | /coverage | Notes |
+|---|---|---|
+| Main map, homeworld examined | 64 areas, 0 uncovered (61 controls) | Was 9 uncovered (button bar and help sprite). |
+| Fleets, panels | 14 areas, 0 uncovered | 10 map controls (no treasury or research bar, as drawn). |
+| Systems, panels | 11 areas, 0 uncovered | 10 map controls. |
+
+Operated: Ship Display (Enter: "Transports and armed ships", Backslash back: "Every moving things", /eval `shipDisplay` All), zoom in, the year display (Enter twice: "Year 14215", "Turn 1"; /eval `displayYear` restored), main bar Fleets (opened the Fleets screen). Screenshots of the main map and the Fleets map matched the lists (hover highlight on the focused sprite; the Fleets map draws no research bar, so none is offered).
+
+## Combat follow-ups (unread texts), 2026-11-29
+
+Staged on the dev game (port 8775): war with the Meklar by `/eval`, 8 of their ships built at the homeworld, the game's N.
+
+- Combat prompt, fleet information: the pane's empire panel is now read before the designs, as drawn (RacesMilitaryUI.paintAlienData / paintPlayerData): "Ships by Hull Size", the four sizes (with counts when the report has them), the report line ("No data. Need additional spies to infiltrate."), then Planetary Shields, Deflector Shields, Armor, Missile Base, Ground Troop Bonus. The lines come from the Races Military tab's own readers (`RacesMilitaryTab.sizes`, `defense`, now public). Compared with a screenshot of the enemy pane: same lines and values (blank Armor and Missile Base as drawn), then "8 Calculator, Hull Medium, Armor 18, ...".
+- Combat prompt, flag: the control now says the flag's colour as its value ("No flag"), and a change speaks the new colour by the game's name ("flag White", Shift+Enter back to "No flag").
+- Results page: the game's bottom line "Click or Escape to Continue..." (BasePanel.drawSkipText) is read after Exit, with a hotspot on the text; Escape continued the turn (the scouted-systems notice followed). Coverage on the results page: 1 area, 0 uncovered (10 controls). The screenshot also showed the game's "Advancing to Turn 2... Ship Combat" notice over the dimmed page.
+
+## Hover highlight left behind (follow-up), 2026-11-29
+
+`game/Mouse`: a synthetic hover on another component first sends the last hovered one its mouseExited (as a real mouse leaving it), and focus landing on a control with no hover of its own (`RotpaModule.tickHover`) sends it too. The game's highlight no longer stays on the last control the mod hovered (seen on the main button bar: "Game" lit, focus moved to the colony card's title line, the screenshot shows the bar unlit; the same mouseExited clears the Planets panes' hover).
+
+## Races: stale areas of the other view (follow-up), 2026-11-29
+
+Each Races tab paints a player view and an other-empire view and keeps the other view's shapes at their last bounds (they are still hit-tested by the game's mouseMoved: a game bug). Coverage now skips them by the view shown (`Coverage.HIDDEN_WHEN`, from the game's paint code): Intelligence, player shown: the spy-count arrows and box and the mission box (drawAISpyOrders); Intelligence and Diplomacy, other empire shown: Manage Spies (drawPlayerIntelligenceBureau); Military, other shown: the missile-base maximum (drawPlayerDefenseInfo, stop 0); Diplomacy, other shown: the security bar and its arrows (drawSecuritySliderBar). The empire list's whole area (`RacePlayerRelationsPane.contactsListBox`, drag and wheel scrolling; its rows are the controls) is in IGNORED. Walked: each of Intelligence, Military, Diplomacy with the player, then the Meklar, then the player again: 0 uncovered in every state (before: 3, 1, 3, 3, 1 uncovered). The screenshot of the player's Intelligence view shows no spy-count arrows where the stale shapes sat (702,205). The Military `shipListBox` gap noted in phase 7 did not reappear.
+
+## What stays live under map overlays (follow-up), 2026-11-29
+
+From the game's code: an overlay that takes the map's clicks (`IMapOverlay.consumesClicks`, the default: spy report, memory low, autosave failed, 32-bit Java) leaves only its own buttons among the map's sprites (`MainUI.clickingOnSprite` passes clicks to `nextTurnControls` only), but the Swing panels above the map (the side panel, the main button bar) keep taking clicks outside a turn. The map advice takes no clicks at all (`consumesClicks` false), so everything stays live beside it.
+
+- Spy report (MapOverlaySpies): adds the turn and "Current Spy Report" lines it draws, hotspots on Close, Intelligence and Threaten, then the main button bar (the game hides the side panel while the report is up). Coverage: 9 areas, 0 uncovered (11 controls). Coverage skips MainUI's own sprites under a click-taking overlay (all but its nextTurnControls) and the Intelligence/Threaten buttons while no empire's report is shown (they are drawn only then).
+- Map warnings (autosave failed shown by `/eval` `showAutosaveFailedPrompt`): after the warning's text and OK, the side panel and the button bar (`MapChrome.under`). Coverage 63 areas, 0 uncovered. Operated under the warning: the Ind slider Right (70% to 72%), then OK.
+- Map advice (MapOverlayAdvice, shown by `/eval` `showAdvice`): after title, text and Dismiss, the side panel, the button bar, the alerts and the map's control sprites (`MapChrome.beside`). Coverage 66 areas, 0 uncovered (the year display is skipped while an alert shows: neither drawn nor hit-tested then). The map's own objects stay the map cursor's, after Dismiss.
+
+## Closed without a change (follow-ups), 2026-11-29
+
+- History: the replay draws no fleets (`HistoryUI`'s map handler has `drawShips` false), so there is no fleet summary to read; the mod reads what the replay draws (stars, owners, nebulae).
+- Choose research (SelectNewTechUI): the game's own Up/Down can overrun its list when more than 10 techs are offered (a game bug); the mod moves through the list itself and never sends the game those keys, so its players do not meet it.
+
+## Tech news, reallocate mode (follow-up), 2026-11-29
+
+Reached through the game's own path: `/eval` `player().learnTech("RoboticControls:2")` (the game's DiscoverTechNotification), then the game's N. The prompt read "Bulrathi Scientists Achieve a Computers Breakthrough", the tech and its description, Continue; then the reallocate page: "Should we increase the industry ratios of all of our colonies to upgrade our factory controls?" and No, +25%, +50%, +75% (screenshot: the same question and the four buttons). Coverage: 4 areas, 0 uncovered (5 controls). +25% read back "+25%"; `/eval` showed the homeworld with an industry order; the turn went on (the bombarded notice followed). The frame-empire mode is still not seen live (followups.md).
+
+## Governor window: restyle (follow-up), 2026-11-29
+
+"% Size" and "% Bright" make the game hide and reshow its window (GovernorOptionsPanel.resetPanel), which takes the keyboard away for a moment. The screen now remembers the focused control by the panel's field holding it and, when the window comes back within 3 seconds, lands on that field's (possibly rebuilt) control. Checked: % Bright Right then Left (101, then 100, restored): after each restyle "Governor options" then "Aspect, % Bright, slider, 100, 4 of 4" (it used to land on "All Governors ON"). The game's brief hide is still heard as "Galaxy map" in between.
+
+## On-demand advisor's X (follow-up), 2026-11-29
+
+While the on-demand advisor shows, its round "X" (IAdvisor.EXIT_BOX, added to the map's next-turn controls as it draws) is a control in the map's "Map controls" stop, clicked through its own handler (the game's `ADVISOR.advanceMap`). Opened by `/eval` `toggleOnDemandAdvisor` (the welcome was spoken), X found as "X, button, 14 of 19", Enter: the screenshot shows the advisor gone and the control left the list. Coverage with the advisor up: 64 areas, 0 uncovered.
 
 ## Multiplayer: hot seat and play by email (phase 9), 2026-11-29
 
@@ -191,3 +262,65 @@ Reached by the game's own options: main menu Settings → User Interface → ROT
 | Keys, and each context page (Menus, lists and panels; Galaxy map cursor; Combat grid ...) | 33 / 60 / 32 areas, 0 uncovered | One button per rebindable key: Enter captures a new chord, Delete puts back the default; "Reset to defaults" on the Keys page. |
 
 Operated and confirmed (settings.json read after each): hints off and on (the hint part left every readout, then came back; flipping back to the default unsets the value); a part moved twice and reset; map "cursor north" rebound: Ctrl+K refused (Turn and year, in-game screens), Shift+S refused (a game key on the galaxy map), Ctrl+X taken, then Ctrl+X moved the cursor on a live map, plain Up no longer did, and the F1 key help listed "Ctrl+X"; the middle-click key: K refused, Ctrl+; refused (a click key takes no modifiers), ; taken, then ; on the row reset it; Reset to defaults emptied the file's key entries. Readouts compared with screenshots: top page, Buttons readout page, galaxy-map keys page, Events, the User Interface page with the new button.
+
+## Espionage: steal and frame (follow-up), 2026-11-29
+
+Staged through the game's own code: contact between all four empires (`embassy().setContact()`), a Psilon and a Klackon colony founded near Meklon (`Empire.colonize`, so both are in the victim's economic range), four techs learned by the Meklar (`tech().learnTech`) and the player's spy network refreshed (`updateTechList`), then an `EspionageMission` built from that network and handed to the game's own `espionageDecisionAdapter().present` on a thread standing in for the turn thread.
+
+| Screen / state | /coverage | Notes |
+|---|---|---|
+| Choose a category (MapOverlayEspionageMission) | the overlay's areas covered; the side panel was flagged only because this staging runs outside a turn (in a real turn the map's controls are inert) | Fixed: its title went to the log as "a [alien_race] base" (the token was not replaced; now "a Meklar base", as drawn); the turn it draws at the top left is now read ("Turn 15"). Categories with nothing to steal read "No Available Technology, unavailable", matching the screenshot. |
+| Stolen tech (DiscoverTechUI, spy view) | n/a (one Continue) | "Our spies have infiltrated the Meklar research center at Meklon.", the tech and its description. |
+| Frame an empire (MODE_FRAME_EMPIRE) | 2 areas, 0 uncovered | "Our spies have managed to frame another empire for the theft.", "Choose the victim empire:", Psilon Republic, Klackon Hive: matched the screenshot. Klackon chosen: "Klackon Hive framed"; the reallocate page followed (the stolen tech is a terraforming one), No; back on the map, the player knows Improved Terraforming +20 (`/eval`), the homeworld now "Size 100+". |
+
+## Sabotage: mission and results (follow-up), 2026-11-29
+
+Staged through the game's own `RotPUI.selectSabotagePanel(new SabotageMission(spyNetwork, spy), sysId)` on a thread standing in for the turn thread (the Meklar colony 32 Serpens given 40 factories, and fully scanned by the player's `sv.refreshFullScan` so the missions are available), and `selectSabotageResultReport(player, homeworld, FACTORIES, 3)` for a report of sabotage against the player.
+
+| Screen / state | /coverage | Notes |
+|---|---|---|
+| Choose the mission (SabotageUI, REQUEST_MISSION) | 6 areas, 0 uncovered (13 controls) | Added: the system picture's line ("32 Serpens, Meklar World, Arid, Size 70, Ultra Poor, Fertile"), which claims the picture's star and planet circles (hovering them changes the detail text); `SpyDetailPane.textureClip` (a texture) in IGNORED. Mission buttons unavailable where the game's `sv.canSabotage*` say no (an unscanned colony: all three). Take No Action ends the panel (the game's exit). |
+| Animation, then the result | 0 areas | "Escape or Click to Skip Animation", then "Your spies destroyed 1 factories." and "Click or Escape to Continue..." (screenshot matched); `/eval`: factories 40 to 39. If the animation ends just as the skip key is pressed, that press continues past the result (the game's own state machine; one step per press). |
+| Report of sabotage against the player | 0 areas | The same pages; the game itself draws "Your spies destroyed 3 factories." for this report (its wording), and the mod reads what it draws. |
+
+In these stagings the game's wait for the turn returns at once (no turn running), so the map was brought back by `/eval` `selectMainPanel`; in a turn the turn thread does that.
+
+## Galactic council: vote, ruling, game over Exit (follow-up), 2026-11-29
+
+Staged through the game's own turn: the council's private schedule set to convene on the next turn (`nextAction` CONVENE, `actionCountdown` 1, status ACTIVE, by reflection), then the game's N; the council opened from the turn (CouncilVoteNotification). For the ruling, twelve Psilon colonies were founded with `Empire.colonize` and populated (`setPopulation`) so their leader could reach two thirds.
+
+| Screen / state | /coverage | Notes |
+|---|---|---|
+| Convene (ANNOUNCE) | 2 areas, 0 uncovered | Turn, "The High Council Convenes", the text with both candidates by name; View Voter Summary, Begin Voting. Matched the screenshot. |
+| Each vote (SHOW_VOTE_RESULT) | 1 area, 0 uncovered | "The Psilon Republic cast 2 votes for Dynalon!", each candidate's total, "4 votes required to win election.", Continue. |
+| Player's vote (ASK_PLAYER_VOTE) | 4 areas, 0 uncovered | Added the turn the box draws ("Turn 16"); "Select a candidate.", "We must cast our 1 votes.", totals; Dynalon, Ixitixl, Abstain, View Voter Summary. Voting Dynalon read back as "The Bulrathi Empire cast 1 votes for Dynalon!"; with no two thirds the council adjourned ("The High Council Adjourns"). |
+| Ruler elected (ACCEPT_RULING) | 2 areas, 0 uncovered | Second convention, the player voted Ixitixl, Dynalon won 11 of 11 required: turn (added), "Ruler of the Galaxy Elected!", the ruler, totals; Accept Ruling, Reject Ruling. Accept: `/eval` leader Psilon, the player allied with the council; the game ended in "Diplomatic Loss". |
+| Game over (GameOverUI), Exit | 3 areas, 0 uncovered | Title, the story's paragraphs, A few more turns, Replay, Exit; Exit took the game to the main menu ("Continue Game" first, Save Game unavailable with no game loaded). |
+
+Reject Ruling (the final war) was not taken, to keep the game; it is the same button path as Accept.
+
+## Races: Manage Spies, Manage Diplomats, Status charts (follow-up), 2026-11-29
+
+Turn-16 game with three known empires (Meklar at war, Psilon and Klackon in contact, all in range).
+
+| Screen / state | /coverage | Notes |
+|---|---|---|
+| Manage Spies (ManageSpiesUI, S) | 0 uncovered (was 21) | Fixed: the rows' spending bar and arrows, mission box and arrows and OK had no hotspots (the game keeps them in lists per row; `ManageSpiesUI.listBox`, a scroll area, and its texture clip are in IGNORED); the time to the next spy the game draws beside the bar was not read ("0 BC/year: 327 Years"); the rows were a table row whose sliders take Left/Right, so the mission column could not be reached: each empire is now a group read down (name, Spending, spies, Spy Orders). Operated: Meklar spending one step (`/eval` allocation 1 to 2, "655 Years" to "327 Years"), Spy Orders Right ("Espionage", `/eval` mission Espionage). Screenshot matched (bars, years, "No spies", orders). |
+| Manage Diplomats (ManageDiplomatsUI, D) | 0 uncovered (was 9) | Fixed: Audience, Recall/Reinstate Diplomat and Mute/Unmute Warnings had no hotspots. Operated on Klackon: Mute ("muted", button now Unmute), Recall ("Klackon: Our diplomat recalled", the Audience cell then reads "Our diplomat recalled" as drawn), both undone (`/eval` muted false, recalled false). |
+| Status, an empire selected (line charts) | 27 areas, 0 uncovered | Six charts, each a table with one row per turn (Turn 1 to 16), the player's value and the other empire's ("blank" where the chart says No Data); population read 58, 59, 61... matching the rising start of the drawn line. "Show Bulrathi History" opens the History replay (walked in phase 8). |
+
+## Fleet orders in flight: redirect and retreat destination (follow-up), 2026-11-29
+
+- Redirect: the player given Hyperspace Communications (`tech().learnTech("HyperspaceComm:0")`), a fleet sent with the game's `ships.deployFleet`, one turn played. Found by the scanner ("Fleets, yours"), Enter, Tab: the action list reads "Redirect" (plus Rallying and "Automatically retreat upon arrival"); Redirect entered targeting ("Select destination for Bulrathi Fleet, 6 ships"), the scanner opened on valid destinations ("Durzol: 1 turn"), Alt+Home, Enter: "redirected to Durzol, arrives in 1 turn"; `/eval`: destination Durzol (was 32 Serpens). The screenshot shows the new flight path.
+- Retreat destination: an armed fleet retreated with the game's `ships.retreatFleet` (so it is retreating this turn); its action list reads "Choose retreat destination"; targeting offered the game's allowed retreat systems (8, nearest "32 Serpens: 2 turns"), Enter: "to 32 Serpens, arrives in 2 turns", `/eval` destination 32 Serpens (was Ursa).
+- Also seen on the way: the council's Reject Ruling (Final war: the Psilon leader's message followed, `/eval` finalWar true).
+
+## Hot seat in a real match (follow-up), 2026-11-29
+
+A two-human hot-seat match started from galaxy setup (Players: Use Hot Seat, both default humans, Start), hand-offs answered with Enter. Staged with the game's model between hand-offs: war between Player 1 and the Alkari with six Alkari ships at Player 1's homeworld (`startAlwaysAtWar`, `ships.buildShips`), later thirty Player 1 bombers at the Alkari homeworld.
+
+- Research decision: after both players ended turn 1 ("Resolving the shared turn..."), Player 1's hand-off led to "Select the next computer technology our researchers should focus on." with two techs and the cover's Save checkpoint (2 areas, 0 uncovered; screenshot matched); Enter chose Deep Space Scanner (`/eval` current tech Scanner:1), the other fields followed.
+- Auto-resolved battle report (HotSeatReportsPanel): "Player 1 - Reports": two "Space battle" entries at Ursa ("Your forces lost or withdrew from the battle.", "Scout lost: 2", "Colony Ship lost: 1"), the Empire report alert, Continue: line for line as the screenshot.
+- Bombard prompt in the match (the game's native prompt during the resolved turn): turn, "Our forces are orbiting an enemy Alkari colony.", the estimates, Yes/No/flag; Yes applied it (`/eval` Altair population 55 to 36, factories 33 to 0) and the next research decision followed.
+
+Not reached in this session (followups.md): an invasion report, the council under hot seat, offers between the humans, espionage and sabotage missions there, a seat eliminated.

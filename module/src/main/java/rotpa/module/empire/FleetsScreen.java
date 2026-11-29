@@ -321,7 +321,7 @@ final class FleetsScreen extends MapHostScreen {
                 }
                 return n == 0 ? null : W.t("FLEETS_STOP_RALLIES_DESC", n);
             });
-            button(b, "sa.stop_rallies", pane, "stopRalliesBox", () -> W.t("FLEETS_STOP_RALLIES"), this::title);
+            button(b, "sa.stop_rallies", pane, "stopRalliesBox", () -> W.t("FLEETS_STOP_RALLIES"), this::rallies);
         } else if (ui.showingTransportPanel()) {
             countLine(b, pane, "sa.transports_desc", () -> {
                 int n = 0;
@@ -333,7 +333,7 @@ final class FleetsScreen extends MapHostScreen {
                 return n == 0 ? null : W.t("FLEETS_CANCEL_TRANSPORTS_DESC", n);
             });
             button(b, "sa.stop_transports", pane, "stopTransportsBox", () -> W.t("FLEETS_CANCEL_TRANSPORTS"),
-                    this::title);
+                    this::transports);
         } else if (ui.showingSpendingPanel()) {
             b.addItem(W.id("fleets", "sa.spend_desc"), W.line(() -> {
                 int n = ui().filteredSystems.size();
@@ -394,9 +394,11 @@ final class FleetsScreen extends MapHostScreen {
             String start = deployFoot != null ? "FLEETS_DEPLOY_FLEETS" : rallyFoot != null ? "FLEETS_START_RALLIES"
                     : "FLEETS_DEPLOY_TRANSPORTS";
             if (rallyFoot != null) {
-                button(b, "to_gate", foot, "toGateBox", () -> W.t("FLEETS_RALLY_TO_STARGATES"), this::title);
+                button(b, "to_gate", foot, "toGateBox", () -> W.t("FLEETS_RALLY_TO_STARGATES"), this::rallies);
             }
-            buttonAlways(b, "start", foot, "startBox", () -> W.t(start), this::title);
+            Supplier<String> result = deployFoot != null ? this::deployed : rallyFoot != null ? this::rallies
+                    : this::transports;
+            buttonAlways(b, "start", foot, "startBox", () -> W.t(start), result);
             button(b, "cancel", foot, "cancelBox", () -> W.t("FLEETS_CANCEL"), this::title);
         }
         if (spending != null) {
@@ -431,6 +433,37 @@ final class FleetsScreen extends MapHostScreen {
     }
 
     /** A painted button, declared when the game draws it; after its click, then is said. */
+    // What a rally or transport order button changed: the selected systems that now have one (the game's count line).
+    private String rallies() {
+        int n = 0;
+        for (StarSystem s : ui().filteredSystems) {
+            if (Empire.thePlayer().sv.hasRallyPoint(s.id)) {
+                n++;
+            }
+        }
+        return n == 0 ? Loc.get("ui", "empire.fleets.no_rallies") : W.t("FLEETS_STOP_RALLIES_DESC", n);
+    }
+
+    private String deployed() {
+        int n = 0;
+        for (ShipFleet fl : ui().filteredFleets) {
+            if (fl.isDeployed()) {
+                n++;
+            }
+        }
+        return W.t("FLEETS_UNDEPLOYING_FLEETS", n);
+    }
+
+    private String transports() {
+        int n = 0;
+        for (StarSystem s : ui().filteredSystems) {
+            if (Empire.thePlayer().sv.hasActiveTransport(s.id)) {
+                n++;
+            }
+        }
+        return n == 0 ? Loc.get("ui", "empire.fleets.no_transports") : W.t("FLEETS_CANCEL_TRANSPORTS_DESC", n);
+    }
+
     private void button(GraphBuilder b, String key, Component owner, String field, Supplier<String> label,
             Supplier<String> then) {
         if (owner == null || !GameControls.painted(W.field(owner, field))) {

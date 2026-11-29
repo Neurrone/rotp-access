@@ -141,6 +141,17 @@ final class RotpaInput {
             }
         }
         JTextComponent field = focusedTextField();
+        if (field != null && rotpa.module.game.TextEdit.isHeldByGame(field)) {
+            // A field the game never lets go of (it refocuses it on every
+            // paint): Up and Down leave it for the dialog's other controls,
+            // and on those the mod's keys apply as anywhere else.
+            rotpa.core.graph.GraphNode on = nav.focusedNode();
+            boolean onField = on != null && on.vtable.textField != null;
+            boolean upDown = (code == KeyEvent.VK_UP || code == KeyEvent.VK_DOWN) && !shift && !ctrl && !alt;
+            if (!onField || upDown) {
+                return key(code, shift, ctrl, alt);
+            }
+        }
         if (field != null) {
             // The field owns every key but the help, and the key that ends
             // an edit the mod started (Escape; Enter where the field has none).

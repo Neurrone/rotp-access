@@ -116,8 +116,26 @@ public final class Reflect {
 
     /** A boolean method's answer; false when absent (logged). */
     public static boolean is(Object target, String name) {
-        Boolean b = call(target, name);
-        return b != null && b;
+        if (target == null) {
+            return false;
+        }
+        // A no-argument method of that name, else a boolean field (the
+        // bombard prompt's "bombarded", the colony and ground battle
+        // screens' "exited" are fields).
+        Object b = hasMethod(target.getClass(), name) ? call(target, name) : get(target, name);
+        return b instanceof Boolean && (Boolean) b;
+    }
+
+    // Whether the class (or a superclass) declares a no-argument method of that name; no report.
+    private static boolean hasMethod(Class<?> cls, String name) {
+        for (Class<?> c = cls; c != null; c = c.getSuperclass()) {
+            for (Method m : c.getDeclaredMethods()) {
+                if (m.getName().equals(name) && m.getParameterCount() == 0) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     private static Field field(Class<?> cls, String name) {

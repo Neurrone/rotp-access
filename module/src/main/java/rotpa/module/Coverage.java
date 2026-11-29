@@ -64,12 +64,6 @@ final class Coverage {
 
     static {
         DRAWN_ON.put("DesignUI", "configPanel");
-        // The design name dialog keeps its name field focused (it requests
-        // focus on every paint); its Deploy/Rename and Cancel buttons are the
-        // field's own Enter and Escape (ConfirmCreateUI's InputMap), named in
-        // the field's usage hint.
-        IGNORED.add("ConfirmCreateUI.createButtonArea");
-        IGNORED.add("ConfirmCreateUI.cancelButtonArea");
         // The choose-research prompt's scroll bar: every tech on offer is in
         // the list, and focusing one scrolls it into view (the game's wheel).
         IGNORED.add("SelectNewTechUI.contactsScroller");
@@ -81,6 +75,13 @@ final class Coverage {
         IGNORED.add("MainTitlePanel.textureArea"); // RacesUI title bar's texture region (paintComponent)
         IGNORED.add("ExitButton.textureClip"); // ExitButton's texture clip; its buttonBox is the control
         IGNORED.add("SabotageButtonsPanel.textureClip"); // the sabotage buttons' texture clip (paintComponent)
+        IGNORED.add("SpyDetailPane.textureClip"); // the sabotage detail pane's texture clip (paintComponent)
+        // Manage Spies / Manage Diplomats: the dialog's texture clip and its list's whole area
+        // (wheel and drag scrolling only; the rows' boxes are the controls).
+        IGNORED.add("ManageSpiesUI.textureClip");
+        IGNORED.add("ManageSpiesUI.listBox");
+        IGNORED.add("ManageDiplomatsUI.textureClip");
+        IGNORED.add("ManageDiplomatsUI.listBox");
         // Galaxy maps (phase 6): the painted ship and scout range shading (GalaxyMapPanel's
         // range areas, filled in drawRanges); the cursor speaks range crossings instead.
         IGNORED.add("GalaxyMapPanel.shipRangeArea");
@@ -114,6 +115,48 @@ final class Coverage {
         for (String f : new String[] {"empireBox", "homeworldBox", "raceBox", "abilitiesBox", "valueBox"}) {
             IGNORED.add("SelectRestartEmpireUI." + f);
         }
+        // Races screen: each tab paints a player view and an other-empire view
+        // (paintPlayerData / paintAIData) and keeps the other view's shapes at
+        // their last bounds. Not drawn, so not offered (the game still
+        // hit-tests them; that is its bug, logged in screen-audit.md).
+        java.util.function.BooleanSupplier playerShown = () -> {
+            rotp.ui.races.RacesUI r = rotp.ui.races.RacesUI.instance;
+            return r != null && r.selectedEmpire() != null && r.selectedEmpire().isPlayer();
+        };
+        java.util.function.BooleanSupplier otherShown = () -> !playerShown.getAsBoolean();
+        // The spy count arrows belong to the other empire's spy orders (drawAISpyOrders).
+        for (String f : new String[] {"spyMaxIncr", "spyMaxDecr", "maxSpyBox", "spyMissionBox", "missionIncr",
+                "missionDecr"}) {
+            HIDDEN_WHEN.put("RacesIntelligenceUI." + f, playerShown);
+        }
+        // Manage Spies is the player's intelligence bureau's (drawPlayerIntelligenceBureau).
+        HIDDEN_WHEN.put("RacesIntelligenceUI.manageSpiesBox", otherShown);
+        HIDDEN_WHEN.put("RacesDiplomacyUI.manageSpiesBox", otherShown);
+        // The missile base maximum is the player's defence pane's (drawPlayerDefenseInfo, stop 0).
+        for (String f : new String[] {"maxBasesIncr", "maxBasesDecr", "maxBasesBox"}) {
+            HIDDEN_WHEN.put("RacesMilitaryUI." + f, otherShown);
+        }
+        // The security spending bar is the player's counter-intelligence bureau's (drawSecuritySliderBar).
+        for (String f : new String[] {"buttonSlider", "buttonIncr", "buttonDecr"}) {
+            HIDDEN_WHEN.put("RacesDiplomacyUI." + f, otherShown);
+        }
+        // The spy report's Intelligence and Threaten buttons: drawn only with an
+        // empire's report shown (and Threaten only when the player can threaten).
+        java.util.function.Supplier<rotp.model.empires.Empire> spySel = () -> {
+            rotp.ui.RotPUI r = rotp.ui.RotPUI.instance();
+            Object o = r == null || r.mainUI() == null ? null : r.mainUI().overlay();
+            return o instanceof rotp.ui.main.overlay.MapOverlaySpies
+                    ? rotpa.module.game.Reflect.<rotp.model.empires.Empire>get(o, "selectedEmpire") : null;
+        };
+        HIDDEN_WHEN.put("MapOverlaySpies.intelButton", () -> spySel.get() == null);
+        HIDDEN_WHEN.put("MapOverlaySpies.threatenButton", () -> spySel.get() == null
+                || !rotp.model.game.GameSession.instance().galaxy().player().diplomatAI().canThreaten(spySel.get()));
+        // MainUI's year display (its first control sprite) is neither drawn nor
+        // hit-tested while an alert shows (YearDisplaySprite.draw / isSelectableAt).
+        HIDDEN_WHEN.put("MainUI.baseControls[0]", () -> rotp.model.game.GameSession.currentAlert() != null);
+        // The Races empire list's whole area (drag and wheel scrolling only; RacePlayerRelationsPane):
+        // its rows are the controls, and with no empire known it is an empty box.
+        IGNORED.add("RacePlayerRelationsPane.contactsListBox");
         // Original species only: the centre portrait is painted over the six newer species' column.
         for (int i = 10; i < 16; i++) {
             HIDDEN_WHEN.put("SetupRaceUI.raceBox[" + i + "]",
@@ -223,7 +266,19 @@ final class Coverage {
         }
         if (c instanceof BasePanel) {
             skipNotControls(c, seen);
+            int before = out.size();
             fields(c, c, root, out, seen);
+            if (overlay instanceof rotp.ui.main.overlay.IMapOverlay
+                    && ((rotp.ui.main.overlay.IMapOverlay) overlay).consumesClicks(null)) {
+                // An overlay that takes the map's clicks (MainUI.clickingOnSprite): of
+                // MainUI's own sprites only its nextTurnControls (the overlay's buttons) act.
+                for (int i = out.size() - 1; i >= before; i--) {
+                    String n = out.get(i).name;
+                    if (n.startsWith("MainUI.") && !n.startsWith("MainUI.nextTurnControls")) {
+                        out.remove(i);
+                    }
+                }
+            }
         }
         if (overlay != null) {
             fields(overlay, ((rotp.ui.main.MainUI) c).map(), root, out, seen);

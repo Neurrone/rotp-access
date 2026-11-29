@@ -120,6 +120,26 @@ public final class TextEdit {
         return t == null || t.isEmpty() ? Loc.get("ui", "text.blank") : t;
     }
 
+    // Fields the game keeps focused the whole time its dialog is up (it
+    // requests focus on every paint), so the dialog's other controls can
+    // never take the keyboard.
+    private static final Map<JTextComponent, Boolean> HELD = new WeakHashMap<JTextComponent, Boolean>();
+
+    /**
+     * Declares a field the game keeps focused while its dialog is up (the
+     * design name, the colony name): the dialog's other controls are the
+     * mod's to reach, so Up and Down move between them from the field, and
+     * on any other control the mod's keys apply as usual (RotpaInput).
+     */
+    public static void heldByGame(JTextComponent field) {
+        HELD.put(field, Boolean.TRUE);
+    }
+
+    /** Whether the game holds this field focused (see {@link #heldByGame}). */
+    public static boolean isHeldByGame(JTextComponent field) {
+        return HELD.containsKey(field);
+    }
+
     /** Whether the field has the keyboard (or would have it, the game window being in the background). */
     public static boolean isFocused(JTextComponent field) {
         return focusOwner() == field;
