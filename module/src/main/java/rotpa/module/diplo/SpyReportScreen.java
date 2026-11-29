@@ -210,7 +210,8 @@ final class SpyReportScreen extends NoticeScreen {
                         "closeButton"));
 
         List<Empire> emps = empires();
-        if (emps.size() > 1) {
+        // The report draws a tab per empire, even a lone one.
+        if (!emps.isEmpty()) {
             b.beginStop("empires");
             for (final Empire e : emps) {
                 NodeVtable vt = Ctl.button(e::raceName, null, () -> {
@@ -221,6 +222,14 @@ final class SpyReportScreen extends NoticeScreen {
                 vt.announcements.add(new NodeAnnouncement(
                         () -> selected() == e ? Loc.get("ui", "state.selected") : null, true,
                         AnnouncementKinds.SELECTED));
+                // Where the game drew this empire's tab (its tabs follow the empire list).
+                final int index = emps.indexOf(e);
+                vt.hotspot = new rotpa.module.game.Hotspot(rotp.ui.RotPUI.instance().mainUI().map(), () -> {
+                    List<?> tabs = Reflect.get(overlay(), "tabs");
+                    Object t = tabs != null && index < tabs.size() ? tabs.get(index) : null;
+                    java.awt.Rectangle r = t instanceof rotp.model.Sprite ? ((rotp.model.Sprite) t).getBox() : null;
+                    return r == null || r.width <= 0 ? null : new java.awt.Rectangle(r);
+                });
                 b.addItem(ControlId.referenced(e, CompositeKey.of("spy", "tab", e.id)), vt);
             }
         }
