@@ -168,12 +168,18 @@ public final class ParamNodes {
         if (p != null) {
             parts.add(new NodeAnnouncement(() -> state(p), true, AnnouncementKinds.STATE));
         }
+        if (p != null && s.details == null) {
+            // The option's description, the line its page shows for it: part
+            // of what the focused option says (owner ruling). Its full guide
+            // is its tooltip, read after it when tooltips are read.
+            parts.add(NodeAnnouncement.kinded(() -> description(p), AnnouncementKinds.TOOLTIP));
+            vt.tooltip = () -> guide(p);
+        }
         final Supplier<List<String>> hints = s.hints != null ? s.hints : () -> hints(p);
         parts.add(NodeAnnouncement.kinded(() -> String.join(". ", hints.get()), Hints.KIND));
         vt.announcements = parts;
         vt.searchText = label;
-        final Supplier<List<String>> more = s.details != null ? s.details
-                : () -> p != null ? details(p) : new ArrayList<String>();
+        final Supplier<List<String>> more = s.details != null ? s.details : ArrayList::new;
         vt.details = () -> {
             List<String> lines = new ArrayList<String>(hints.get());
             lines.addAll(more.get());
@@ -357,6 +363,30 @@ public final class ParamNodes {
             s.add(Loc.get("ui", "param.unseen", "count", p.getUnseen()));
         }
         return s.isEmpty() ? null : String.join(", ", s);
+    }
+
+    /** The description the option's page shows for it (Box.getDescription: its description, else its tooltip). */
+    public static String description(IParam<?> p) {
+        try {
+            String desc = p.getGuiDescription();
+            if (desc == null || desc.isEmpty()) {
+                desc = p.getToolTip();
+            }
+            return desc == null ? null : String.join(" ", HtmlLines.lines(desc));
+        } catch (RuntimeException e) {
+            ModLog.error("description of " + p.getLangLabel() + " failed", e);
+            return null;
+        }
+    }
+
+    /** The game's full guide for the option (its guide popup), as lines. */
+    public static List<String> guide(IParam<?> p) {
+        try {
+            return HtmlLines.lines(p.getFullHelp());
+        } catch (RuntimeException e) {
+            ModLog.error("guide of " + p.getLangLabel() + " failed", e);
+            return new ArrayList<String>();
+        }
     }
 
     /** The description line, then the game's full help, as buffer lines. */

@@ -354,6 +354,8 @@ public final class ModPages {
         // The top page.
         List<IParam<?>> top = new ArrayList<IParam<?>>();
         CategorySetting hint = (CategorySetting) global.child(Hints.KIND);
+        top.add(bool("ROTPA_TOOLTIPS", ModSettings.get().readTooltips, () -> Loc.get("ui", "settings.read_tooltips"),
+                () -> Loc.get("ui", "settings.desc.read_tooltips")));
         top.add(bool("ROTPA_HINTS", (BoolSetting) hint.child("enabled"), () -> Loc.get("ui", "settings.hints"),
                 () -> Loc.get("ui", "settings.desc.hints")));
         top.add(rotp.model.game.IBaseOptsTools.HEADER_SPACER_50);

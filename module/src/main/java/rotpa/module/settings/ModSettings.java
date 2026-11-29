@@ -38,9 +38,15 @@ public final class ModSettings {
 
     public final Settings settings;
     public final Announcements announcements;
+    /** Whether a control's tooltip is read after it when focus lands on it. */
+    public final rotpa.core.settings.BoolSetting readTooltips;
 
     private ModSettings() {
         CategorySetting root = new CategorySetting("settings", Setting.loc("menu.settings"));
+        CategorySetting general = root.add(new CategorySetting("general", Setting.loc("settings.general")));
+        general.sortPriority = -1;
+        readTooltips = general.add(new rotpa.core.settings.BoolSetting("read_tooltips",
+                Setting.loc("settings.read_tooltips"), true));
         announcements = new Announcements(root);
         declareReadouts(announcements);
         settings = new Settings(root);
@@ -61,6 +67,7 @@ public final class ModSettings {
         s.settings.setWriter(ModSettings::write);
         current = s;
         GraphAnnouncer.partPolicy = s.announcements;
+        rotpa.core.nav.GraphNavigator.readTooltips = s.readTooltips::get;
         return s;
     }
 

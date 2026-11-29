@@ -52,6 +52,14 @@ public final class NodeVtable {
     public Supplier<List<String>> details;
 
     /**
+     * Optional. The control's tooltip, one line per entry: read after its
+     * readout when focus lands on it while the player has tooltips read
+     * (otherwise only in the UI buffer, right after the head line). A control
+     * with no tooltip of its own has its {@link #details} read instead.
+     */
+    public Supplier<List<String>> tooltip;
+
+    /**
      * Optional. Whether this is the selected member of its stop, for a control
      * that does not SAY so: where entering the stop lands, exactly as a
      * non-empty {@link AnnouncementKinds#SELECTED} part does for one that

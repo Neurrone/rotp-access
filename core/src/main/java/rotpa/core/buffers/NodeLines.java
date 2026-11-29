@@ -27,6 +27,84 @@ public final class NodeLines {
     private NodeLines() {
     }
 
+    // The node's declared tooltip, as lines.
+    private static List<String> tooltips(GraphNode node) {
+        List<String> out = new ArrayList<String>();
+        if (node.vtable.tooltip == null) {
+            return out;
+        }
+        try {
+            List<String> t = node.vtable.tooltip.get();
+            if (t != null) {
+                out.addAll(t);
+            }
+        } catch (Throwable t) {
+            ModLog.error("buffer lines: a tooltip failed", t);
+        }
+        return out;
+    }
+
+    /**
+     * What is read after a node's readout when focus lands on it and the
+     * player has tooltips read: its tooltip, or with none its details, leaving
+     * out anything the readout already said (a description part, the usage
+     * hint, a repeat of the label).
+     */
+    public static List<String> spokenTooltip(GraphNode node) {
+        List<String> out = new ArrayList<String>();
+        if (node == null) {
+            return out;
+        }
+        Set<String> said = new HashSet<String>();
+        for (NodeAnnouncement part : GraphAnnouncer.effectiveAnnouncements(node)) {
+            if (part == null || part.text == null) {
+                continue;
+            }
+            String text;
+            try {
+                text = part.text.get();
+            } catch (Throwable t) {
+                continue;
+            }
+            if (text == null) {
+                continue;
+            }
+            String clean = bare(TextFilter.clean(text));
+            said.add(clean);
+            for (String piece : clean.split("\\. |, ")) {
+                said.add(bare(piece));
+            }
+        }
+        List<String> lines = tooltips(node);
+        if (node.vtable.tooltip == null && node.vtable.details != null) {
+            try {
+                List<String> d = node.vtable.details.get();
+                if (d != null) {
+                    lines.addAll(d);
+                }
+            } catch (Throwable t) {
+                ModLog.error("tooltip: details failed", t);
+            }
+        }
+        for (String line : lines) {
+            String clean = line == null ? "" : bare(TextFilter.clean(line));
+            if (!clean.isEmpty() && said.add(clean)) {
+                out.add(line);
+            }
+        }
+        return out;
+    }
+
+    // A line compared without the punctuation that ends it: a guide heading
+    // "Graphics Level:" repeats the label "Graphics Level".
+    private static String bare(String s) {
+        String t = s.trim();
+        while (!t.isEmpty() && ":.,;".indexOf(t.charAt(t.length() - 1)) >= 0) {
+            t = t.substring(0, t.length() - 1).trim();
+        }
+        return t;
+    }
+
     public static List<String> lines(GraphNode node) {
         List<String> out = new ArrayList<String>();
         if (node == null) {
@@ -73,6 +151,7 @@ public final class NodeLines {
             out.add(sb.toString());
         }
 
+        details.addAll(tooltips(node));
         if (node.vtable.details != null) {
             try {
                 List<String> own = node.vtable.details.get();

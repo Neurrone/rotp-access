@@ -42,6 +42,12 @@ public final class GraphNavigator {
     private KeyGraph graph;
     private AccessScreen screen;
 
+    /** Whether a control's tooltip is read after its readout when focus lands on it (the module's setting). */
+    public static java.util.function.BooleanSupplier readTooltips = () -> true;
+
+    // The landing the differ just took quietly: its tooltips stay unsaid too.
+    private boolean landingQuiet;
+
     // The identity onFocus last ran for (independent of what was spoken: an
     // arrow speaks its own landing).
     private ControlId focusedKey;
@@ -216,6 +222,8 @@ public final class GraphNavigator {
             // preceding feedback — unless the focus request asked otherwise.
             if (!takeQuietLanding()) {
                 speak(GraphAnnouncer.compose(lastSpokenNode, node), interruptLanding);
+            } else {
+                landingQuiet = true;
             }
             lastSpokenKey = node.id;
             lastSpokenNode = node;
@@ -224,7 +232,11 @@ public final class GraphNavigator {
         if (focusedKey == null || !focusedKey.equals(node.id)) {
             focusedKey = node.id;
             focusLanded(node);
+            if (!landingQuiet) {
+                speakTooltips(node);
+            }
         }
+        landingQuiet = false;
 
         watchLive(node);
         watchText(node);
@@ -750,6 +762,23 @@ public final class GraphNavigator {
     // Run the focused node's activation; speak its stateText as immediate
     // feedback when it declares one, and rebaseline the live watch so the
     // same change isn't spoken twice.
+    // After a spoken landing: the node's tooltip, queued behind its readout.
+    private void speakTooltips(GraphNode node) {
+        boolean read;
+        try {
+            read = readTooltips.getAsBoolean();
+        } catch (Throwable t) {
+            ModLog.error("tooltip setting failed", t);
+            read = true;
+        }
+        if (!read) {
+            return;
+        }
+        for (String line : rotpa.core.buffers.NodeLines.spokenTooltip(node)) {
+            speak(line, false);
+        }
+    }
+
     private void focusLanded(GraphNode node) {
         if (node.vtable.onFocus == null) {
             return;
