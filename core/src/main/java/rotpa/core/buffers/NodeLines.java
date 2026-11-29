@@ -46,7 +46,7 @@ public final class NodeLines {
 
     /**
      * What is read after a node's readout when focus lands on it and the
-     * player has tooltips read: its tooltip, or with none its details, leaving
+     * player has tooltips read: its declared tooltip (never its details), leaving
      * out anything the readout already said (a description part, the usage
      * hint, a repeat of the label).
      */
@@ -78,17 +78,9 @@ public final class NodeLines {
         for (String h : GraphAnnouncer.hintLines(node)) {
             said.add(bare(TextFilter.clean(h)));
         }
+        // Only a tooltip the control declares: what the game shows as its
+        // tooltip. Its details are the buffer's, never read on their own.
         List<String> lines = tooltips(node);
-        if (node.vtable.tooltip == null && node.vtable.details != null) {
-            try {
-                List<String> d = node.vtable.details.get();
-                if (d != null) {
-                    lines.addAll(d);
-                }
-            } catch (Throwable t) {
-                ModLog.error("tooltip: details failed", t);
-            }
-        }
         for (String line : lines) {
             String clean = line == null ? "" : bare(TextFilter.clean(line));
             if (!clean.isEmpty() && said.add(clean)) {

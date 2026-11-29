@@ -65,8 +65,8 @@ class TooltipTest {
         spoken.clear();
         nav.onAction(NavAction.DOWN);
         nav.ensureFocus();
-        // No tooltip of its own: its details, the repeat of its label left out.
-        assertEquals(Arrays.asList("Scanner", "Shows nearby ships"), spoken);
+        // No tooltip of its own: its details stay in the buffer, unread.
+        assertEquals(Arrays.asList("Scanner"), spoken);
     }
 
     @Test

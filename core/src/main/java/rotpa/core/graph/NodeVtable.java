@@ -54,8 +54,9 @@ public final class NodeVtable {
     /**
      * Optional. The control's tooltip, one line per entry: read after its
      * readout when focus lands on it while the player has tooltips read
-     * (otherwise only in the UI buffer, right after the head line). A control
-     * with no tooltip of its own has its {@link #details} read instead.
+     * (otherwise only in the UI buffer, right after the head line). Only what
+     * the game itself shows as the control's tooltip; {@link #details} are
+     * never read automatically.
      */
     public Supplier<List<String>> tooltip;
 
