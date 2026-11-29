@@ -19,7 +19,7 @@ The Fleets screen, the game's `F` key on the map, is a map with the same cursor,
 
 - `Enter` on one of your colonies or fleets adds it to the selection, or takes it out. This replaces the game's drag-select with the mouse. If a cell holds several things, pick one from the list.
 - Each cell also says whether what is there is selected, filtered out or the target.
-- `Tab` goes to the side panels: the system and fleet selections with their filters, the mass actions, and the deploy, rally, transport and spending panels. `Shift+Tab` or `Escape` returns to the map.
+- `Tab` goes to the side panels: the system and fleet selections with their filters, the mass actions, and the deploy, rally, transport and spending panels. `Tab` and `Shift+Tab` move to the next and previous panel; `Escape` returns to the map.
 - In the deploy, rally and transport panels, `Enter` on a star on the map picks it as the target.
 - Send Transports opens a dialog with one row per colony, each with its own transports slider.
 

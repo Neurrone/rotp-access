@@ -683,8 +683,7 @@ public final class GalaxyMap {
             total += Scanner.scope(query, query.taxonomy().size() - 1, sub).size();
         }
         speech.speak(Loc.plural("ui", "find.matches", total, "query", q) + ". "
-                + Loc.get("ui", "scan.scope", "category", r.category().labelText(),
-                        "sub", r.subcategory().labelText(), "item", scanItemText(r)), true);
+                + Glance.scope(r.category().labelText(), r.subcategory().labelText(), scanItemText(r)), true);
     }
 
     public void scanCategory(int delta) {
@@ -710,8 +709,8 @@ public final class GalaxyMap {
         }
         String item = scanItemText(r);
         if (r.answer() == ScannerCursor.Answer.SCOPE) {
-            item = Loc.get("ui", "scan.scope", "category", r.category().labelText(),
-                    "sub", r.subcategory().label() == null ? "" : r.subcategory().label().get(), "item", item);
+            item = Glance.scope(r.category().labelText(),
+                    r.subcategory().label() == null ? "" : r.subcategory().label().get(), item);
         }
         speech.speak(item, true);
     }

@@ -380,8 +380,8 @@ public final class HistoryMap {
         String item = Loc.get("ui", "scan.item", "name", name(h, t), "offset", r.item().offsetText(false),
                 "position", Loc.get("ui", "position", "index", r.index() + 1, "count", r.count()));
         if (r.answer() == ScannerCursor.Answer.SCOPE) {
-            item = Loc.get("ui", "scan.scope", "category", r.category().labelText(),
-                    "sub", r.subcategory().label() == null ? "" : r.subcategory().label().get(), "item", item);
+            item = Glance.scope(r.category().labelText(),
+                    r.subcategory().label() == null ? "" : r.subcategory().label().get(), item);
         }
         speech.speak(item, true);
     }

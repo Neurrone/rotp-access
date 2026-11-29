@@ -111,3 +111,10 @@ These are settled: don't ask about them again. `plan.md` holds the design detail
 - The Take slider (the build limit's Alt mode), the Fleets screen's mod instructions (for now) and colour meanings read as words are kept (owner, 2026-11-29).
 - Colour meanings read as words also cover: a colony table row number drawn for a system with an event ("3, event"), and the green default-design icon ("Design: Scout, default design" on the colony panels; "default design" on the Races military rows) (owner, 2026-11-29).
 - Tech news buttons are read with the key digit the game draws on them ("2, +25%"); the digits work as the game's hotkeys. The turn banner stays as is: "Turn processing" at the start, the turn summary at the end (owner, 2026-11-29).
+- "???" opponent slots in galaxy setup are read as "random" (owner, 2026-11-29).
+- An empty list the game draws empty is read as "None" everywhere (owner, 2026-11-29).
+- Escape on an open guide popup in the DNA workshop closes it and says "Guide closed" (owner, 2026-11-29).
+- Another empire's fleet always says its relation (Ally / Enemy), in orbit too, so affiliation is read uniformly (owner, 2026-11-29; the panel draws it only under way).
+- A control the game draws greyed is listed and read as unavailable (e.g. Set Rally Point with one colony), not left out (owner, 2026-11-29).
+- A scanner subcategory named as its category ("Valid destinations") is said once (owner, 2026-11-29).
+- Shift+Tab is always the previous section: no screen sends it back to a map (owner, 2026-11-29).

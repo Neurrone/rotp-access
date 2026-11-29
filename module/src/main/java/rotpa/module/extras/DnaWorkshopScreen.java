@@ -115,6 +115,14 @@ final class DnaWorkshopScreen extends AccessScreen {
     // Escape closes an open file list (as a click away from it does); otherwise it is the game's.
     @Override
     public boolean onCancel() {
+        // An open guide popup (GuideUI on the glass pane): Escape closes it, as the
+        // game's own Escape does there, and says so (owner ruling 2026-11-29).
+        java.awt.Component glass = rotp.Rotp.getFrame() == null ? null : rotp.Rotp.getFrame().getGlassPane();
+        if (glass instanceof rotp.ui.game.GuideUI && glass.isVisible()) {
+            rotp.ui.game.GuideUI.close();
+            rotpa.module.Speech.say(rotpa.core.loc.Loc.get("ui", "guide.closed"));
+            return true;
+        }
         DNAWorkshopUI ui = ui();
         Object content = ui == null ? null : Reflect.get(ui, "contentPane");
         return content instanceof Container && SwingNodes.closePopup((Container) content);

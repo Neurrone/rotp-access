@@ -565,7 +565,8 @@ final class Glance {
         parts.add(fleetTitle(fl));
         parts.add(ships(shipCount(fl)));
         parts.addAll(fleetStatus(fl));
-        // Ally / Enemy only where the fleet panel draws it: a fleet under way.
+        // Ally / Enemy for every other empire's fleet (owner ruling 2026-11-29:
+        // affiliation read uniformly, though the panel draws it only under way).
         String relation = relation(fl);
         if (relation != null) {
             parts.add(relation);
@@ -573,11 +574,10 @@ final class Glance {
         return String.join(", ", parts);
     }
 
-    // FleetGraphicPane's Ally / Enemy line: drawn for another empire's fleet under way only.
+    // FleetGraphicPane's Ally / Enemy words, for any other empire's fleet.
     private static String relation(ShipFleet fl) {
         Empire pl = GameMap.player();
-        boolean underWay = fl.launched() || (fl.isDeployed() && !pl.knowETA(fl));
-        if (!underWay || fl.empire().isPlayer() || fl.empire().isMonster()) {
+        if (fl.empire().isPlayer() || fl.empire().isMonster()) {
             return null;
         }
         if (pl.alliedWith(fl.empId())) {
@@ -717,5 +717,17 @@ final class Glance {
             parts.add(GameText.t("MAIN_FLEET_IN_ORBIT"));
         }
         return String.join(", ", parts);
+    }
+
+    /**
+     * A scanner scope with its item: "Systems, yours. Sol, ...". A
+     * subcategory named as its category ("Valid destinations") is said once
+     * (owner ruling 2026-11-29).
+     */
+    static String scope(String category, String sub, String item) {
+        if (sub == null || sub.trim().isEmpty() || sub.trim().equalsIgnoreCase(category == null ? "" : category.trim())) {
+            return Loc.get("ui", "scan.scope.single", "category", category, "item", item);
+        }
+        return Loc.get("ui", "scan.scope", "category", category, "sub", sub, "item", item);
     }
 }

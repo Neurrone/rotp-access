@@ -299,6 +299,13 @@ final class Orders {
                 action(b, "rally.move", () -> Loc.get("ui", "order.rally_move"), null,
                         () -> map.startTargeting(new Targeting(Targeting.Kind.RALLY_MOVE, id, back, false)));
             }
+        } else {
+            // Drawn greyed (EmpireSystemPanel.rallyPointEnabled false, e.g. a single colony):
+            // read as unavailable (owner ruling 2026-11-29).
+            NodeVtable vt = GameControls.button(() -> GameText.t("MAIN_COLONY_RELOCATE_LABEL"), () -> false, null);
+            vt.onActivate = () -> Speech.say(Loc.get("ui", "state.unavailable"));
+            vt.hotspot = SidePanes.spot(shipPane, "rallyPointBox");
+            b.addItem(actionId("rally"), vt);
         }
         if (pl.canRallyFleetsTo(id) && othersRally(sys)) {
             action(b, "rally.all_here", () -> Loc.get("ui", "order.rally_all_here"), null, () -> {
