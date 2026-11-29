@@ -65,6 +65,7 @@ public class RotpaModule implements ModModule {
         rotpa.module.tech.TechScreens.register(screens);
         rotpa.module.design.DesignScreens.register(screens);
         state = new ModState(events);
+        rotpa.module.diplo.DiploScreens.register(screens, events);
         buffers = new Buffers(nav, events, h.speech());
         map = new rotpa.module.map.GalaxyMap(state::map, h.speech(), events, nav);
         screens.register(map.screen());

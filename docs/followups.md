@@ -10,3 +10,7 @@ Loose ends found while building and merging, with where they came from. Remove a
 - Map: a coverage check of its own (every visible star, fleet and transport reachable by cursor, scanner and sweep), since /coverage scans fields and Swing controls, not map sprites. (phase 2 merge)
 - Hot seat: hot-seat saves go through HotSeatPersistence.save, which needs a hook so they get sidecars. (phase 9)
 - SelectNewTechUI: the game's own Up/Down may overrun its list with more than 10 techs (game bug; the mod never sends it those keys). (phase 4)
+- Races (phase 7): not reached live yet: the council's accept/reject ruling, the sabotage result screen, the frame-an-empire choice (DiscoverTechUI steal mode), Manage Spies and the Manage Diplomats rows with empires in range, Status charts with many turns of data.
+- Races: /coverage flags fields the game leaves stale when switching between the player and another empire (Intelligence: spyMaxIncr/Decr, maxSpyBox; Military: shipListBox, maxBases*; Intelligence other: manageSpiesBox; Diplomacy other: buttonSlider). Confirm each against a screenshot of that view and teach Coverage to skip areas the current view does not draw. The empty contacts list (contactsListBox, no known empires yet) is flagged too.
+- Spy report overlay: the map's bottom buttons and range areas under it are flagged; if the game still accepts clicks on them while the report is up, the mod must offer them.
+- The Races abilities button opens the DNA workshop (phase 8).

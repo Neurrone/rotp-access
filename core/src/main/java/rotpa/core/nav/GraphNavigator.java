@@ -628,8 +628,9 @@ public final class GraphNavigator {
             }
         }
 
-        // Nothing moved: consume edges inside trees; bubble from plain lists.
-        return KeyGraph.inTree(focusNode);
+        // Nothing moved: consume edges inside trees; bubble from plain lists,
+        // unless the screen keeps its edges from the game.
+        return KeyGraph.inTree(focusNode) || (screen != null && screen.holdsNavKeys());
     }
 
     // Speak the focused group's post-toggle state and rebaseline the differ +
