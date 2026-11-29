@@ -282,6 +282,41 @@ public final class GraphAnnouncer {
     }
 
     /**
+     * The node's usage hint as the player has it read: the text of its HINT
+     * part when that part is spoken (its setting), else null.
+     */
+    public static String hintText(GraphNode node) {
+        for (NodeAnnouncement a : effectiveAnnouncements(node)) {
+            if (AnnouncementKinds.HINT.equals(a.kind)) {
+                String t = a.text != null ? a.text.get() : null;
+                return t == null || t.trim().isEmpty() ? null : t;
+            }
+        }
+        return null;
+    }
+
+    /** The node's usage hint lines whatever the setting (for the UI buffer). */
+    public static java.util.List<String> hintLines(GraphNode node) {
+        java.util.List<String> out = new ArrayList<String>();
+        if (node == null || node.vtable.announcements == null) {
+            return out;
+        }
+        for (NodeAnnouncement a : node.vtable.announcements) {
+            if (a != null && AnnouncementKinds.HINT.equals(a.kind) && a.text != null) {
+                String t = a.text.get();
+                if (t != null) {
+                    for (String piece : t.split("\\. ")) {
+                        if (!piece.trim().isEmpty()) {
+                            out.add(piece.trim());
+                        }
+                    }
+                }
+            }
+        }
+        return out;
+    }
+
+    /**
      * A node's own readout: its effective announcement parts, resolved live,
      * the non-empty ones joined as SayTheSpire2 joins them — each part's
      * text, its suffix (a comma unless the player turned it off), a space.
@@ -292,6 +327,9 @@ public final class GraphAnnouncer {
         StringBuilder sb = new StringBuilder();
         String pending = null;
         for (NodeAnnouncement a : effectiveAnnouncements(node)) {
+            if (AnnouncementKinds.HINT.equals(a.kind)) {
+                continue; // read after the tooltip, not in the readout
+            }
             String t = a.text != null ? a.text.get() : null;
             if (t == null || t.isEmpty()) {
                 continue;

@@ -86,5 +86,6 @@ These are settled: don't ask about them again. `plan.md` holds the design detail
 - The Java Access Bridge is kept out of the game's process (the agent sets javax.accessibility.assistive_technologies empty before AWT starts), so the screen reader does not announce the game's own Swing focus changes ("panel"). -Drotpa.accessBridge=on keeps it.
 
 ## Tooltips (ruled 2026-11-29)
-- One setting, "Read tooltips" (on at first): a control's tooltip is read after its readout when focus lands on it, never repeating what the readout said; it is always in the UI buffer. There is no short/long distinction (ROTP has none). For an option, its one-line description is part of its readout and its full guide is its tooltip.
+- One setting, "Read tooltips automatically" (on at first): a control's tooltip is read after its readout when focus lands on it, never repeating what the readout said; it is always in the UI buffer. There is no short/long distinction (ROTP has none). For an option, its one-line description is part of its readout and its full guide is its tooltip.
 - The review buffer for the focused control is called the UI buffer.
+- On landing the order is: the readout, then the tooltip (when "Read tooltips automatically" is on), then the usage hint (when "Read usage hints automatically" is on). The UI buffer has the same order, with one line per usage hint.

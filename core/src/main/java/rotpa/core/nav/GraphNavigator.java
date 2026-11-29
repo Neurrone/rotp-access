@@ -762,7 +762,7 @@ public final class GraphNavigator {
     // Run the focused node's activation; speak its stateText as immediate
     // feedback when it declares one, and rebaseline the live watch so the
     // same change isn't spoken twice.
-    // After a spoken landing: the node's tooltip, queued behind its readout.
+    // After a spoken landing: the node's tooltip, then its usage hint, queued behind its readout.
     private void speakTooltips(GraphNode node) {
         boolean read;
         try {
@@ -771,11 +771,15 @@ public final class GraphNavigator {
             ModLog.error("tooltip setting failed", t);
             read = true;
         }
-        if (!read) {
-            return;
+        if (read) {
+            for (String line : rotpa.core.buffers.NodeLines.spokenTooltip(node)) {
+                speak(line, false);
+            }
         }
-        for (String line : rotpa.core.buffers.NodeLines.spokenTooltip(node)) {
-            speak(line, false);
+        // Then its usage hint, when the player has hints read (the hint part's setting).
+        String hint = GraphAnnouncer.hintText(node);
+        if (hint != null) {
+            speak(hint, false);
         }
     }
 

@@ -17,7 +17,7 @@ public final class Hints {
     }
 
     /** The announcement-part kind of a usage hint. */
-    public static final String KIND = "hint";
+    public static final String KIND = rotpa.core.graph.AnnouncementKinds.HINT;
 
     private final List<String> lines = new ArrayList<String>();
 

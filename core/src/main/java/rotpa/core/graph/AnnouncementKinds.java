@@ -24,6 +24,12 @@ public final class AnnouncementKinds {
     public static final String TOOLTIP = "tooltip";
     /** An expandable group's expanded/collapsed word, supplied by the engine. */
     public static final String EXPANDED = "expanded";
+    /**
+     * A usage hint (what the control's other clicks do): not part of the
+     * readout; read after the control's tooltip when the player has usage
+     * hints read automatically, and last in the UI buffer.
+     */
+    public static final String HINT = "hint";
     /** "3 of 6": supplied by the engine from the sibling count, unless a node declares its own. */
     public static final String POSITION = "position";
 }

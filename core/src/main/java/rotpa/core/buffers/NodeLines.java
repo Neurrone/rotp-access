@@ -75,6 +75,9 @@ public final class NodeLines {
                 said.add(bare(piece));
             }
         }
+        for (String h : GraphAnnouncer.hintLines(node)) {
+            said.add(bare(TextFilter.clean(h)));
+        }
         List<String> lines = tooltips(node);
         if (node.vtable.tooltip == null && node.vtable.details != null) {
             try {
@@ -115,7 +118,8 @@ public final class NodeLines {
         for (NodeAnnouncement part : GraphAnnouncer.effectiveAnnouncements(node)) {
             if (part == null || part.text == null || AnnouncementKinds.ROLE.equals(part.kind)
                     || AnnouncementKinds.POSITION.equals(part.kind)
-                    || AnnouncementKinds.EXPANDED.equals(part.kind)) {
+                    || AnnouncementKinds.EXPANDED.equals(part.kind)
+                    || AnnouncementKinds.HINT.equals(part.kind)) {
                 continue;
             }
             String text = null;
@@ -141,13 +145,13 @@ public final class NodeLines {
                 // Said already: the part, and each piece of a part that joins
                 // several ("First Boss, achieved" has said "First Boss").
                 String clean = TextFilter.clean(h);
-                seen.add(clean);
+                seen.add(bare(clean));
                 for (String piece : clean.split(",")) {
-                    seen.add(piece.trim());
+                    seen.add(bare(piece));
                 }
             }
             // And the whole line: a card's title line is its name and tier.
-            seen.add(TextFilter.clean(sb.toString()));
+            seen.add(bare(TextFilter.clean(sb.toString())));
             out.add(sb.toString());
         }
 
@@ -164,14 +168,26 @@ public final class NodeLines {
         }
         // A detail repeating a head part, or an earlier detail (the same
         // tooltip reached twice), is folded: the reader steps through new
-        // information only.
+        // information only. The usage hints come last, in the order they are
+        // read: the readout, its tooltip, then the hints.
+        List<String> hints = GraphAnnouncer.hintLines(node);
+        Set<String> hintSet = new HashSet<String>();
+        for (String h : hints) {
+            hintSet.add(bare(TextFilter.clean(h)));
+        }
         for (String line : details) {
             if (line == null) {
                 continue;
             }
-            String clean = TextFilter.clean(line);
-            if (!clean.isEmpty() && seen.add(clean)) {
+            String clean = bare(TextFilter.clean(line));
+            if (!clean.isEmpty() && !hintSet.contains(clean) && seen.add(clean)) {
                 out.add(line);
+            }
+        }
+        for (String h : hints) {
+            String clean = bare(TextFilter.clean(h));
+            if (!clean.isEmpty() && seen.add(clean)) {
+                out.add(h);
             }
         }
         return out;

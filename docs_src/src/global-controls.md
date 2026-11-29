@@ -9,7 +9,7 @@ Many game controls do something different on a right click or a middle click, of
 - `Delete`: middle click
 - `Ctrl`, `Shift` or `Alt` with any of these: the same click with that key held
 
-A control whose other clicks do something says so at the end of its description, for example "Backslash: previous value. Delete: reset". These hints are also in the [control buffer](buffers.md).
+A control whose other clicks do something says so after its tooltip, for example "Backslash: previous value. Delete: reset". These hints are also in the [control buffer](buffers.md).
 
 Examples:
 

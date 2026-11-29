@@ -70,6 +70,38 @@ class TooltipTest {
     }
 
     @Test
+    void theUsageHintComesAfterTheTooltipInSpeechAndInTheBuffer() {
+        SpeechPipeline pipeline = new SpeechPipeline();
+        pipeline.setTap((text, interrupt, source) -> spoken.add(text));
+        GraphNavigator nav = new GraphNavigator(pipeline);
+        nav.attach(new AccessScreen() {
+            @Override
+            public String key() {
+                return "h";
+            }
+
+            @Override
+            public boolean isActive() {
+                return true;
+            }
+
+            @Override
+            public void build(GraphBuilder b) {
+                NodeVtable a = new NodeVtable();
+                a.announcements = Arrays.asList(NodeAnnouncement.of("Flag"),
+                        NodeAnnouncement.kinded(() -> "Backslash: previous colour", AnnouncementKinds.HINT));
+                a.tooltip = () -> Arrays.asList("Marks the system on the map");
+                a.details = () -> Arrays.asList("Backslash: previous colour");
+                b.addItem(ControlId.structural("a"), a);
+            }
+        });
+        nav.ensureFocus();
+        assertEquals(Arrays.asList("Flag", "Marks the system on the map", "Backslash: previous colour"), spoken);
+        assertEquals(Arrays.asList("Flag", "Marks the system on the map", "Backslash: previous colour"),
+                rotpa.core.buffers.NodeLines.lines(nav.focusedNode()));
+    }
+
+    @Test
     void tooltipsOffReadsTheReadoutOnly() {
         GraphNavigator.readTooltips = () -> false;
         attached();
