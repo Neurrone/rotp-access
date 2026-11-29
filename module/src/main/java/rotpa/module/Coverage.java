@@ -50,7 +50,9 @@ final class Coverage {
     }
 
     /** Fields known to hold layout, not controls: "SimpleClassName.field". */
-    private static final List<String> IGNORED = new ArrayList<String>();
+    private static final List<String> IGNORED = new ArrayList<String>(java.util.Arrays.asList(
+            // The combat prompt's darkening of the map around its box (paintOverMap), not a control.
+            "MapOverlayShipCombatPrompt.mask"));
 
     /**
      * Panels whose areas are drawn on another of their components, by simple
@@ -151,8 +153,25 @@ final class Coverage {
                     SwingUtilities.convertRectangle(c.getParent(), c.getBounds(), root)));
             return;
         }
+        // A map overlay (a prompt over the map) keeps its controls as sprites
+        // in the overlay object, placed in the map panel's coordinates.
+        Object overlay = c instanceof rotp.ui.main.MainUI ? ((rotp.ui.main.MainUI) c).overlay() : null;
+        if (overlay instanceof rotp.ui.main.overlay.MapOverlayNone) {
+            overlay = null;
+        }
+        if (overlay != null && rotp.model.game.GameSession.performingTurn()) {
+            // A prompt during the turn: the map's own controls are inert
+            // (MainUI.selectSprite passes clicks only to the overlay's
+            // nextTurnControls; MainButtonPanel needs enableButtons()), so only
+            // the prompt's areas count.
+            fields(overlay, ((rotp.ui.main.MainUI) c).map(), root, out, seen);
+            return;
+        }
         if (c instanceof BasePanel) {
-            fields(c, root, out, seen);
+            fields(c, c, root, out, seen);
+        }
+        if (overlay != null) {
+            fields(overlay, ((rotp.ui.main.MainUI) c).map(), root, out, seen);
         }
         if (c instanceof Container) {
             for (Component child : ((Container) c).getComponents()) {
@@ -174,11 +193,12 @@ final class Coverage {
     }
 
     // The panel's own fields, from its class up to (not including) BasePanel.
-    private static void fields(Component panel, JRootPane root, List<Element> out, Map<Object, Boolean> seen) {
+    private static void fields(Object holder, Component panel, JRootPane root, List<Element> out,
+            Map<Object, Boolean> seen) {
         Map<String, Rectangle> found = new LinkedHashMap<String, Rectangle>();
         panes.clear();
-        for (Class<?> cls = panel.getClass(); cls != null && cls != BasePanel.class && cls != JPanel.class
-                && cls != JComponent.class; cls = cls.getSuperclass()) {
+        for (Class<?> cls = holder.getClass(); cls != null && cls != BasePanel.class && cls != JPanel.class
+                && cls != JComponent.class && cls != Object.class; cls = cls.getSuperclass()) {
             for (Field f : cls.getDeclaredFields()) {
                 if (Modifier.isStatic(f.getModifiers()) || f.getType().isPrimitive()) {
                     continue;
@@ -190,7 +210,7 @@ final class Coverage {
                 Object v;
                 try {
                     f.setAccessible(true);
-                    v = f.get(panel);
+                    v = f.get(holder);
                 } catch (ReflectiveOperationException | RuntimeException e) {
                     continue;
                 }
@@ -204,6 +224,11 @@ final class Coverage {
             if (c instanceof Component) {
                 drawnOn = (Component) c;
             }
+        }
+        if (holder instanceof rotp.ui.combat.ShipBattleUI && rotpa.module.game.Reflect.is(holder, "readyToShowResult")) {
+            // The battle's results page: the grid and battle-bar rectangles keep their last
+            // bounds but are not drawn, and a click only finishes or exits (ShipBattleUI.mouseReleased).
+            found.keySet().retainAll(java.util.Collections.singleton("ShipBattleUI.exitBox"));
         }
         for (Map.Entry<String, Rectangle> e : found.entrySet()) {
             Rectangle r = e.getValue();
@@ -225,6 +250,9 @@ final class Coverage {
         }
         if (v instanceof rotp.util.AdviceBox && ((rotp.util.AdviceBox) v).getPane() != null) {
             panes.put(name, ((rotp.util.AdviceBox) v).getPane());
+        }
+        if (v instanceof rotp.ui.sprites.MapSprite) {
+            v = ((rotp.ui.sprites.MapSprite) v).getBox(); // a map sprite's clickable box
         }
         if (v instanceof Rectangle) {
             if (seen.put(v, Boolean.TRUE) == null) {

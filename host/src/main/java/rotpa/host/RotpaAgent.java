@@ -58,10 +58,22 @@ public final class RotpaAgent {
             {"rotp.model.game.GameSession", "dismissAlert"},
     };
 
+    /**
+     * Methods whose entry the module sees synchronously (Dispatcher.gameCall).
+     * A combat stack's turn ends here; the AI's stack turns run one after
+     * another inside one EDT call, and the narrator says each as it ends.
+     */
+    private static final String[][] SYNC = {
+            {"rotp.model.combat.ShipCombatManager", "turnDone"},
+    };
+
     /** Paint methods (taking a Graphics first) the module draws over. */
     private static final String[][] PAINT = {
             {"rotp.ui.RotPUI", "paint"},
             {"rotp.ui.main.GalaxyMapPanel", "paintComponent"},
+            // Tactical combat: the AI's stack turns run on the EDT, painting as
+            // they go; the combat narrator reads each stack turn's changes here.
+            {"rotp.ui.combat.ShipBattleUI", "paintComponent"},
     };
 
     private static void installHooks(Instrumentation inst) {
@@ -82,6 +94,9 @@ public final class RotpaAgent {
         }
         for (String[] h : EXIT) {
             builder = hook(builder, h[0], ElementMatchers.named(h[1]), Advices.Exit.class);
+        }
+        for (String[] h : SYNC) {
+            builder = hook(builder, h[0], ElementMatchers.named(h[1]), Advices.Sync.class);
         }
         for (String[] h : PAINT) {
             builder = hook(builder, h[0], ElementMatchers.named(h[1])

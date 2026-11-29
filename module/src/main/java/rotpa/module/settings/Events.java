@@ -24,5 +24,8 @@ public final class Events {
     /** Research news: a tech discovered, traded, plundered or stolen, and the research prompts. */
     public static final String TECH = "tech";
 
-    public static final List<String> ALL = Arrays.asList(NOTICE, ALERT, TURN, RESULT, TECH);
+    /** What happened in a space battle: each stack's turn, the results. */
+    public static final String COMBAT = "combat";
+
+    public static final List<String> ALL = Arrays.asList(NOTICE, ALERT, TURN, RESULT, TECH, COMBAT);
 }

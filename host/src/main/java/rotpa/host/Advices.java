@@ -50,6 +50,18 @@ final class Advices {
         }
     }
 
+    /** On entry to a method the module must see as it happens (Dispatcher.gameCall). */
+    static final class Sync {
+        private Sync() {
+        }
+
+        @Advice.OnMethodEnter(suppress = Throwable.class)
+        static void enter(@Advice.Origin("#t.#m") String method, @Advice.This Object self,
+                @Advice.AllArguments Object[] args) {
+            Dispatcher.gameCall(method, self, args);
+        }
+    }
+
     /** At the end of a paint method taking a Graphics: the mod draws over it. */
     static final class Paint {
         private Paint() {
