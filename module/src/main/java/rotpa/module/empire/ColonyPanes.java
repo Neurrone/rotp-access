@@ -4,6 +4,7 @@ import java.awt.Component;
 import java.awt.Container;
 import java.awt.Shape;
 import java.awt.event.InputEvent;
+import java.awt.event.KeyEvent;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -455,6 +456,7 @@ final class ColonyPanes {
             W.details(vt, () -> Arrays.asList(W.clean(W.t("PLANETS_SPENDING_HELP"))));
             b.addItem(W.id(prefix, "m.level", i), vt);
         }
+        selectionKeys(b, prefix, v, pane);
         b.addItem(W.id(prefix, "m.desc"), W.line(() -> {
             String d = W.t("FLEETS_ADJUST_SPENDING_DESC2");
             if (!Empire.thePlayer().ignoresPlanetEnvironment()) {
@@ -462,6 +464,58 @@ final class ColonyPanes {
             }
             return d;
         }, pane, () -> null));
+    }
+
+    // The Planets screen's "Current Selection" keys (S, D, W, E, R for the five
+    // categories, with Alt: Smart Max, Ctrl: Lock, Shift: Unlock; PlanetsUI.keyPressed),
+    // which the pane draws no button for: controls for the selected category,
+    // run by the game's own key handler. Named in the game's words (HK_SEL_E).
+    private static final int[] CAT_KEYS = {KeyEvent.VK_S, KeyEvent.VK_D, KeyEvent.VK_W, KeyEvent.VK_E, KeyEvent.VK_R};
+
+    private static void selectionKeys(GraphBuilder b, Object prefix, SystemViewer v, Component pane) {
+        final rotp.ui.planets.PlanetsUI planets = (rotp.ui.planets.PlanetsUI) javax.swing.SwingUtilities
+                .getAncestorOfClass(rotp.ui.planets.PlanetsUI.class, pane);
+        if (planets == null) {
+            return; // only the Planets screen has these keys
+        }
+        // "Spending to 100% / Smart Max / Lock / Unlock"
+        final String[] words = W.t("HK_SEL_E").split("\\s*/\\s*");
+        final String[] fallback = {null, "empire.multi.smart_max", "empire.multi.lock", "empire.multi.unlock"};
+        final int[] mods = {0, InputEvent.ALT_DOWN_MASK, InputEvent.CTRL_DOWN_MASK, InputEvent.SHIFT_DOWN_MASK};
+        for (int i = 1; i <= 3; i++) {
+            final int n = i;
+            Supplier<String> label = () -> {
+                String w = words.length == 4 ? words[n].trim() : Loc.get("ui", fallback[n]);
+                return Loc.get("ui", "diplo.pair", "label", w, "value", W.t(Colony.categoryName(selectedCat(pane))));
+            };
+            NodeVtable vt = GameControls.button(label, null, null);
+            vt.onActivate = () -> {
+                if (W.busy()) {
+                    return;
+                }
+                int cat = selectedCat(pane);
+                GameControls.key(planets, CAT_KEYS[cat], mods[n]);
+                Speech.say(n == 1 ? spendingSummary(v, cat) : lockSummary(v, cat));
+            };
+            W.details(vt, () -> Arrays.asList(W.clean(W.t("PLANETS_HELP_HK"))));
+            b.addItem(W.id(prefix, "m.key", i), vt);
+        }
+    }
+
+    // Whether the shown colonies have the category locked: all, none or some.
+    private static String lockSummary(SystemViewer v, int cat) {
+        int locked = 0;
+        int all = 0;
+        for (Colony c : colonies(v)) {
+            all++;
+            if (c.locked(cat)) {
+                locked++;
+            }
+        }
+        String state = locked == all ? Loc.get("ui", "state.locked")
+                : locked == 0 ? Loc.get("ui", "empire.unlocked")
+                : Loc.get("ui", "empire.multi.locked_some", "n", locked, "count", all);
+        return Loc.get("ui", "diplo.pair", "label", W.t(Colony.categoryName(cat)), "value", state);
     }
 
     static int selectedCat(Component pane) {
