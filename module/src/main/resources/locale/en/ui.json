@@ -76,9 +76,7 @@
   "glance.treasury_revenue": "{detail}, {revenue}",
   "glance.research_field": "{field} {pct}%: {project}",
   "glance.research_ready": "{tech}, {status}",
-  "glance.research_stalled": "{tech}, {rp}, no research allocated",
-  "glance.research_turns": "{tech}, {rp}, {count} turns",
-  "glance.research_turns.one": "{tech}, {rp}, {count} turn",
+  "glance.research_progress": "{tech}, {rp}",
 
   "buffer.none": "nothing to review",
   "buffer.line": "{buffer}: {line}",

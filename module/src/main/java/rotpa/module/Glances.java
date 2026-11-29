@@ -77,25 +77,23 @@ final class Glances {
         return Loc.get("ui", "glance.treasury", "reserve", reserve, "detail", detail);
     }
 
-    /** Ctrl+.: each research field: its project, its share of research, and how far it has to go. */
+    /** Ctrl+.: each research field: its share of research, its project and the RP remaining. */
     static String research() {
         Empire pl = GameSession.instance().galaxy().player();
-        float totalRP = pl.totalPlanetaryResearch();
         List<String> fields = new ArrayList<String>();
         for (int i = 0; i < 6; i++) {
             TechCategory cat = pl.tech().category(i);
             String name = GameText.t(cat.key());
             int pct = Math.round(cat.allocationPct() * 100);
             fields.add(Loc.get("ui", "glance.research_field", "field", name, "pct", pct,
-                    "project", project(cat, totalRP)));
+                    "project", project(cat)));
         }
         return String.join(". ", fields);
     }
 
-    // What the field is working on, as the research status widget names it,
-    // with the turns left at the current rate (the model's own per-turn
-    // research for the field, interest included).
-    private static String project(TechCategory cat, float totalRP) {
+    // What the field is working on, as the map's research status widget
+    // shows it (TechStatusSprite): its tech and the RP remaining.
+    private static String project(TechCategory cat) {
         if (cat.researchCompleted()) {
             return GameText.t("MAIN_TECH_COMPLETED");
         }
@@ -108,12 +106,7 @@ final class Glances {
             return Loc.get("ui", "glance.research_ready", "tech", tech.name(),
                     "status", GameText.t("MAIN_TECH_RP_DISCOVERY"));
         }
-        float perTurn = cat.currentResearch(totalRP);
-        String rp = GameText.t("MAIN_TECH_RP_REMAINING", String.valueOf(remaining));
-        if (perTurn <= 0) {
-            return Loc.get("ui", "glance.research_stalled", "tech", tech.name(), "rp", rp);
-        }
-        int turns = (int) Math.ceil(remaining / perTurn);
-        return Loc.plural("ui", "glance.research_turns", turns, "tech", tech.name(), "rp", rp);
+        return Loc.get("ui", "glance.research_progress", "tech", tech.name(),
+                "rp", GameText.t("MAIN_TECH_RP_REMAINING", String.valueOf(remaining)));
     }
 }

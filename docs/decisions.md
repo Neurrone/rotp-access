@@ -53,3 +53,7 @@ These are settled: don't ask about them again. `plan.md` holds the design detail
 - **Bookmark digits** (Shift/Ctrl/Alt+digit) are the mod's on the galaxy, Fleets and Systems maps, overriding the reverse and same-colour flag loops (Shift/Ctrl+7/8). On the **History** screen the digits stay the game's (replay pace).
 - **Ctrl+Left/Right** are the buffer keys everywhere, overriding the Load/Save list-width keys.
 - No approval needed, because the mod avoids the clash: Plus/Minus and / bind the main-row keys only (numpad +, -, / and 9 stay the game's flag loops); mod chords match modifiers exactly (Alt+- stays "full galaxy view"); surveyor keys are not live in the map prompts; Escape on the map passes to the game when the mod has nothing to close; bare Shift, Ctrl and Alt are never consumed; a claimed chord's press, typed and release events are all consumed together.
+
+## Glances (ruled 2026-11-29)
+- Readouts say what the game shows on screen; nothing derived that a sighted player cannot see. The research glance (Ctrl+.) gives each field's share, project and "RP Remaining" as the map's research widget does, with no turns-left estimate (this overrides keymap.md's "turns left").
+- The turn glance (Ctrl+K) says both turn and year, although the game's display shows one at a time (a click toggles it).

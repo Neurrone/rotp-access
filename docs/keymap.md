@@ -21,7 +21,7 @@
 | Ctrl+Home / Ctrl+End | First / last line of the buffer; in the log, Ctrl+End is the most recent event | — |
 | Ctrl+K | Turn and year (in-game screens) | none: no game handler uses K |
 | Ctrl+B | Treasury (what the map's treasury widget shows): reserve in BC, tax rate, tax revenue per turn. In-game screens only | in-game Ctrl+B acts as B (raise max bases), which stays on B; the main menu's Ctrl+B (open the latest-release web page) is untouched because the key is not active there |
-| Ctrl+. | Research summary: each field's project, % allocation, turns left. In-game screens only | none: no game handler uses the period key |
+| Ctrl+. | Research summary: each field's % allocation, project and RP remaining, as the map's research widget shows them. In-game screens only | none: no game handler uses the period key |
 | Ctrl+Shift+M | Mod accessibility on / off (always active, even when the mod is off). Off: the mod claims no other key, speaks and draws nothing. In hot seat the state is per player | none distinct: the game ignores modifiers on M, so this only duplicates plain M (manual on the main menu, back to main menu in galaxy setup, manage spies in the spy report, mute in Races), which stays on M |
 | Ctrl+Shift+F | Find: on the map, search scanner items by name; on other screens, search the screen | map: acts as Ctrl+F (flag colour), which stays on Ctrl+F |
 
