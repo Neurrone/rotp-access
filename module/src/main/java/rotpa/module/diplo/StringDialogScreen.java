@@ -93,7 +93,7 @@ final class StringDialogScreen extends AccessScreen {
         vt.announcements = new ArrayList<NodeAnnouncement>();
         vt.announcements.add(NodeAnnouncement.kinded(() -> field == null ? "" : field.getText(),
                 AnnouncementKinds.VALUE));
-        vt.announcements.add(NodeAnnouncement.kinded(() -> String.join(". ", Hints.of()
+        vt.announcements.add(NodeAnnouncement.kinded(() -> Game.sentences(Hints.of()
                 .add("sd.hint.enter",rotp.ui.RotPUI.instance().text("BUTTON_TEXT_SET"))
                 .add("sd.hint.tab", Loc.get("ui", "sd.buttons")).lines()), Hints.KIND));
         if (field != null) {

@@ -70,7 +70,7 @@ final class EspionageMissionScreen extends NoticeScreen {
 
     @Override
     protected String noticeText() {
-        return String.join(". ", Game.yearOrTurn(), title(), Game.t("NOTICE_ESPIONAGE_SUBTITLE"),
+        return Game.sentences(Game.yearOrTurn(), title(), Game.t("NOTICE_ESPIONAGE_SUBTITLE"),
                 Game.t("NOTICE_ESPIONAGE_FOOTER"));
     }
 

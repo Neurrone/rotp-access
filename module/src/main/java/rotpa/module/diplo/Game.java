@@ -80,6 +80,27 @@ final class Game {
         return RotPUI.instance().displayYearOrTurn();
     }
 
+    /** Lines read as sentences: a period between them unless one already ends in punctuation. */
+    static String sentences(java.util.List<String> lines) {
+        StringBuilder sb = new StringBuilder();
+        for (String s : lines) {
+            if (s == null || s.trim().isEmpty()) {
+                continue;
+            }
+            s = s.trim();
+            if (sb.length() > 0) {
+                char last = sb.charAt(sb.length() - 1);
+                sb.append(".:!?,;".indexOf(last) >= 0 ? " " : ". ");
+            }
+            sb.append(s);
+        }
+        return sb.toString();
+    }
+
+    static String sentences(String... lines) {
+        return sentences(java.util.Arrays.asList(lines));
+    }
+
     static String t(String key) {
         return GameText.t(key);
     }

@@ -72,7 +72,7 @@ final class Ctl {
     /** Adds usage hints (other clicks) as the readout's last part and the buffer's lines. */
     static NodeVtable hinted(NodeVtable vt, Supplier<List<String>> hints) {
         List<NodeAnnouncement> parts = new ArrayList<NodeAnnouncement>(vt.announcements);
-        parts.add(NodeAnnouncement.kinded(() -> String.join(". ", hints.get()), Hints.KIND));
+        parts.add(NodeAnnouncement.kinded(() -> Game.sentences(hints.get()), Hints.KIND));
         vt.announcements = parts;
         Supplier<List<String>> old = vt.details;
         vt.details = () -> {

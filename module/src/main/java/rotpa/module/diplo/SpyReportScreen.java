@@ -81,7 +81,7 @@ final class SpyReportScreen extends NoticeScreen {
             parts.add(e.name());
             parts.addAll(report(e));
         }
-        return String.join(". ", parts);
+        return Game.sentences(parts);
     }
 
     // MapOverlaySpies.paintOverMap: the selected empire's report lines.
@@ -209,7 +209,7 @@ final class SpyReportScreen extends NoticeScreen {
             for (final Empire e : emps) {
                 NodeVtable vt = Ctl.button(e::raceName, null, () -> {
                     overlay().selectEmpire(e);
-                    Speech.say(String.join(". ", report(e)));
+                    Speech.say(Game.sentences(report(e)));
                 });
                 vt.announcements = new ArrayList<NodeAnnouncement>(vt.announcements);
                 vt.announcements.add(new NodeAnnouncement(

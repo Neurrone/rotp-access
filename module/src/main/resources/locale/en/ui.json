@@ -7,6 +7,7 @@
   "screen.main_menu": "Main menu",
 
   "diplo.pair": "{label}: {value}",
+  "diplo.continue": "Continue",
   "diplo.not_taken": "The game did not take that yet; try again",
   "diplo.reply": "{n}: {reply}",
   "diplo.reply_detail": "{n}: {reply}, {detail}",

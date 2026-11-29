@@ -91,7 +91,7 @@ final class SabotageScreen extends NoticeScreen {
             parts.add(Game.t("SABOTAGE_SELECT_TARGET"));
             parts.add(systemName(ui().systemToDisplay()));
             parts.add(prompt());
-            return String.join(". ", parts);
+            return Game.sentences(parts);
         }
         return state() == SHOW_RESULTS ? result() : null;
     }
@@ -176,7 +176,7 @@ final class SabotageScreen extends NoticeScreen {
         // GalaxyMapPane.clickingOnSprite: the star becomes the clicked sprite.
         GameSession.var("SABOTAGEUI_CLICKED_SPRITE", sys);
         ui().repaint();
-        Speech.say(String.join(". ", systemData()) + ". " + prompt());
+        Speech.say(Game.sentences(systemData()) + ". " + prompt());
     }
 
     @Override

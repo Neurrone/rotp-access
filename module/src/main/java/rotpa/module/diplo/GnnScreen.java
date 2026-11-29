@@ -9,6 +9,7 @@ import rotp.ui.GNNUI;
 import rotpa.core.graph.CompositeKey;
 import rotpa.core.graph.ControlId;
 import rotpa.core.graph.GraphBuilder;
+import rotpa.core.loc.Loc;
 import rotpa.module.game.Reflect;
 
 /**
@@ -69,7 +70,7 @@ final class GnnScreen extends NoticeScreen {
         parts.add(title());
         parts.add(story());
         parts.addAll(rankings());
-        return String.join(". ", parts);
+        return Game.sentences(parts);
     }
 
     @Override
@@ -85,7 +86,7 @@ final class GnnScreen extends NoticeScreen {
             }));
         }
         ControlId cont = ControlId.structural("gnn-continue");
-        b.addItem(cont, Ctl.button(() -> Game.t("CLICK_CONTINUE"), null, this::advance));
+        b.addItem(cont, Ctl.button(() -> Loc.get("ui", "diplo.continue"), null, this::advance));
         b.setStart(cont);
     }
 

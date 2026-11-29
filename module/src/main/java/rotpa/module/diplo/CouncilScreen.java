@@ -79,7 +79,7 @@ final class CouncilScreen extends NoticeScreen {
 
     @Override
     protected String noticeText() {
-        return String.join(". ", lines());
+        return Game.sentences(lines());
     }
 
     // The text the game draws on the current screen, in order.
@@ -285,8 +285,23 @@ final class CouncilScreen extends NoticeScreen {
     // until then the button reads unavailable).
     private ControlId rect(GraphBuilder b, String field, String label) {
         ControlId id = ControlId.structural(CompositeKey.of("council", field));
-        b.addItem(id, Ctl.shapeButton(() -> label, ui(), () -> Reflect.get(ui(), field),
-                () -> Ctl.drawn(Reflect.<Rectangle>get(ui(), field))));
+        // A click before the game's first paint waits for it (retried).
+        rotpa.core.graph.NodeVtable vt = Ctl.shapeButton(() -> label, ui(), () -> Reflect.get(ui(), field), null);
+        vt.onClick = (button, mods) -> {
+            final Object shown = subject();
+            attempt(() -> {
+                if (!showing() || subject() != shown) {
+                    return true;
+                }
+                if (!Ctl.drawn(Reflect.<Rectangle>get(ui(), field))) {
+                    return false;
+                }
+                rotpa.module.game.Mouse.click(ui(), Ctl.center(Reflect.<Rectangle>get(ui(), field)), button, mods);
+                return true;
+            });
+        };
+        vt.onActivate = () -> vt.onClick.click(1, 0);
+        b.addItem(id, vt);
         return id;
     }
 

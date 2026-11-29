@@ -84,7 +84,7 @@ final class DiplomaticMessageScreen extends NoticeScreen {
     protected String noticeText() {
         List<String> parts = new ArrayList<String>(header());
         parts.add(remark());
-        return String.join(". ", parts);
+        return Game.sentences(parts);
     }
 
     // What the game draws above the diplomat for another empire.
@@ -123,7 +123,7 @@ final class DiplomaticMessageScreen extends NoticeScreen {
         if (replies == 0) {
             // The game takes a click anywhere (or its first digit) as "continue".
             first = ControlId.structural("dm-continue");
-            b.addItem(first, Ctl.button(() -> Game.t("CLICK_CONTINUE"), null, () -> choose(0)));
+            b.addItem(first, Ctl.button(() -> Loc.get("ui", "diplo.continue"), null, () -> choose(0)));
         }
         for (int i = 0; i < replies; i++) {
             final int n = i;
@@ -149,15 +149,32 @@ final class DiplomaticMessageScreen extends NoticeScreen {
     // talking (the game ignores keys then).
     private void choose(int i) {
         final Object shown = subject();
+        final Empire emp = diplomat();
+        final String before = treaty(emp);
         attempt(() -> {
             if (!showing() || subject() != shown) {
                 return true; // already answered (another screen now)
             }
             Game.press(KeyEvent.VK_1 + i);
             Boolean exited = Reflect.get(ui(), "exited");
-            return !(ui() != null && message() != null && subject() == shown
+            boolean taken = !(ui() != null && message() != null && subject() == shown
                     && exited != null && !exited);
+            if (taken) {
+                // The treaty the choice changed, read back (a further message speaks for itself).
+                String after = treaty(emp);
+                if (after != null && !after.equals(before)) {
+                    Game.result(Ctl.join(emp.name(), after));
+                }
+            }
+            return taken;
         });
+    }
+
+    private static String treaty(Empire emp) {
+        if (emp == null || emp.isPlayer()) {
+            return null;
+        }
+        return RacesScreen.treatyLine(Game.player().treatyWithEmpire(emp.id));
     }
 
     @Override
