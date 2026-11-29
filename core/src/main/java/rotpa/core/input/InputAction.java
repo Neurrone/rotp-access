@@ -1,6 +1,7 @@
 package rotpa.core.input;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.function.BooleanSupplier;
 import java.util.function.IntConsumer;
@@ -34,6 +35,10 @@ public final class InputAction {
     private boolean overOverlay;
     private boolean unlisted;
     private boolean yieldsToGame;
+    private boolean fixed;
+    // The chords as registered, kept once the player rebinds the action.
+    private List<KeyChord> defaultChords;
+    private List<KeyChord> defaultAliases;
 
     private InputAction(String id, String labelKey, NavAction nav) {
         this.id = id;
@@ -108,6 +113,72 @@ public final class InputAction {
         return this;
     }
 
+    /**
+     * Not rebindable: a key the settings page does not offer (Escape, which
+     * also ends a key capture; a family that follows another key).
+     */
+    public InputAction fixed() {
+        fixed = true;
+        return this;
+    }
+
+    public boolean isFixed() {
+        return fixed;
+    }
+
+    /** The chords the key help names, in order. */
+    public List<KeyChord> chords() {
+        return Collections.unmodifiableList(chords);
+    }
+
+    /** The chords as registered (the defaults), aliases included. */
+    public List<KeyChord> defaultChords() {
+        List<KeyChord> all = new ArrayList<KeyChord>(defaultChords != null ? defaultChords : chords);
+        all.addAll(defaultAliases != null ? defaultAliases : aliases);
+        return all;
+    }
+
+    /** The registered chords the key help names (no aliases). */
+    public List<KeyChord> defaultNamedChords() {
+        return Collections.unmodifiableList(defaultChords != null ? defaultChords : chords);
+    }
+
+    /** Whether the action has its registered chords (the player has not rebound it). */
+    public boolean hasDefaultChords() {
+        return defaultChords == null;
+    }
+
+    /**
+     * Bind the action to these chords instead (the player's rebinding). The
+     * aliases go too: they are other spellings of the old key. Takes effect
+     * at the next press.
+     */
+    public void rebind(List<KeyChord> next) {
+        if (next == null || next.isEmpty()) {
+            throw new IllegalArgumentException("action " + id + " needs a chord");
+        }
+        if (defaultChords == null) {
+            defaultChords = new ArrayList<KeyChord>(chords);
+            defaultAliases = new ArrayList<KeyChord>(aliases);
+        }
+        chords.clear();
+        aliases.clear();
+        chords.addAll(next);
+    }
+
+    /** Back to the registered chords. */
+    public void resetChords() {
+        if (defaultChords == null) {
+            return;
+        }
+        chords.clear();
+        chords.addAll(defaultChords);
+        aliases.clear();
+        aliases.addAll(defaultAliases);
+        defaultChords = null;
+        defaultAliases = null;
+    }
+
     public boolean worksOverOverlay() {
         return overOverlay;
     }
@@ -146,7 +217,8 @@ public final class InputAction {
         handler.accept(digit);
     }
 
-    List<KeyChord> allChords() {
+    /** Every chord that answers, aliases included. */
+    public List<KeyChord> allChords() {
         List<KeyChord> all = new ArrayList<KeyChord>(chords);
         all.addAll(aliases);
         return all;

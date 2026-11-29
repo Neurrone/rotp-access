@@ -114,7 +114,12 @@ final class RotpaInput {
         boolean shift = e.isShiftDown();
         boolean ctrl = e.isControlDown();
         boolean alt = e.isAltDown();
-        if (code == RotpaKeys.TOGGLE_CODE && shift && ctrl && !alt) {
+        if (rotpa.module.keys.KeyCapture.active()) {
+            // Rebinding a key from the settings page: this press is the new chord.
+            rotpa.module.keys.KeyCapture.press(code, shift, ctrl, alt);
+            return true;
+        }
+        if (answers(keys.find("mod.toggle"), code, shift, ctrl, alt)) {
             state.toggle();
             speech.speak(Loc.get("ui", state.enabled() ? "mod.on" : "mod.off"), true);
             return true;
@@ -126,7 +131,7 @@ final class RotpaInput {
         if (field != null) {
             // The field owns every key but the help, and the key that ends
             // an edit the mod started (Escape; Enter where the field has none).
-            if (code == java.awt.event.KeyEvent.VK_F1 && !shift && !ctrl && !alt) {
+            if (answers(keys.find("help"), code, shift, ctrl, alt)) {
                 return run(keys.find("help"), -1);
             }
             if (!shift && !ctrl && !alt && rotpa.module.game.TextEdit.leaveKey(field, code)) {
@@ -136,6 +141,19 @@ final class RotpaInput {
             return false;
         }
         return key(code, shift, ctrl, alt);
+    }
+
+    // Whether one of a's chords (as the player bound them) is this press.
+    private static boolean answers(InputAction a, int code, boolean shift, boolean ctrl, boolean alt) {
+        if (a == null) {
+            return false;
+        }
+        for (rotpa.core.input.KeyChord c : a.allChords()) {
+            if (c.keycode == code && c.shift == shift && c.ctrl == ctrl && c.alt == alt) {
+                return true;
+            }
+        }
+        return false;
     }
 
     // How the field's own handling of a caret key reads (the navigator's echo).
