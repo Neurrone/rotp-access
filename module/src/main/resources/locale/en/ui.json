@@ -316,6 +316,8 @@
   "map.glance.nebula": "nebula",
   "map.glance.population": "{label} {value}",
   "map.glance.labelled": "{label}: {value}",
+  "war.row.own": "{years}: {ships}, yours",
+  "war.row.other": "{years}: {ships}, others",
   "map.nebula": "Nebula",
   "map.star.unnamed": "{colour} star",
   "map.star.unexplored": "unexplored {colour} star",

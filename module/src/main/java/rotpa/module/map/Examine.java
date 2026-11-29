@@ -138,17 +138,21 @@ final class Examine {
         final Empire pl = GameMap.player();
         final int id = sys.id;
         boolean own = pl.sv.empId(id) == pl.id && sys.colony() != null && sys.colony().empire() == pl;
+        // War view: a colonized system's card is the game's WarViewPanel (SpriteDisplayPanel.selectBestPanel).
+        boolean war = GalaxyMapPanel.isWarView() && pl.sv.isScouted(id) && pl.sv.isColonized(id);
         b.beginStop("info");
         b.pushContext(CompositeKey.of("system", id), () -> Glance.systemName(sys));
-        text(b, id("sys", "line"), () -> Glance.panelLine(sys, false)).hotspot = SidePanes.spot(
+        text(b, id("sys", "line"), () -> Glance.panelLine(sys, false, !war)).hotspot = SidePanes.spot(
                 () -> SidePanes.find("SystemGraphicPane"), "starCircle", "planetCircle");
-        if (own) {
+        if (war) {
+            warView(b, sys);
+        } else if (own) {
             colonyInfo(b, sys);
         } else {
             otherSystemInfo(b, sys);
         }
         b.popContext();
-        if (own) {
+        if (own && !war) {
             spending(b, sys);
             shipyard(b, sys);
         }
@@ -161,6 +165,84 @@ final class Examine {
             systemActions(b, sys, own);
         }
         b.popContext();
+    }
+
+    // ---- war view (WarViewPanel) ----
+
+    // The incoming-fleets pane (its title and one row per arrival year and side, as
+    // IncomingFleetsPane.buildLists and paintComponent make them: the player's in
+    // green, others' in red), then its Exit War View button.
+    private static void warView(GraphBuilder b, final StarSystem sys) {
+        // The pane (its title; the rows below; its clicks only scroll, and the game resets the scroll as it paints).
+        text(b, id("war", "title"), () -> GameText.t("WAR_VIEW_TITLE")).hotspot =
+                SidePanes.whole(() -> SidePanes.find("IncomingFleetsPane"));
+        List<String> rows = warRows(sys);
+        for (int i = 0; i < rows.size(); i++) {
+            final int k = i;
+            text(b, id("war", "row", i), () -> {
+                List<String> now = warRows(sys);
+                return k < now.size() ? now.get(k) : "";
+            }).hotspot = SidePanes.whole(() -> SidePanes.find("IncomingFleetsPane"));
+        }
+        NodeVtable exit = rotpa.module.game.GameControls.button(() -> GameText.t("WAR_VIEW_EXIT"), null, null);
+        exit.onActivate = () -> {
+            SidePanes.click(() -> SidePanes.find("ExitWarViewButton"), "exitBox", 1, 0);
+            Speech.say(Loc.get("ui", "action.war_view.now_off"));
+        };
+        exit.hotspot = SidePanes.spot(() -> SidePanes.find("ExitWarViewButton"), "exitBox");
+        b.addItem(id("war", "exit"), exit);
+    }
+
+    static List<String> warRows(StarSystem sys) {
+        Empire pl = GameMap.player();
+        java.util.TreeMap<Integer, Map<Boolean, Map<String, Integer>>> years =
+                new java.util.TreeMap<Integer, Map<Boolean, Map<String, Integer>>>();
+        java.util.function.BiConsumer<Integer, rotp.model.galaxy.Ship> add = (turn, sh) -> {
+            boolean mine = sh.empire() == pl;
+            Map<String, Integer> m = years.computeIfAbsent(turn, t -> new java.util.HashMap<Boolean, Map<String, Integer>>())
+                    .computeIfAbsent(mine, t -> new java.util.HashMap<String, Integer>() /* the pane's own HashMap order */);
+            if (sh instanceof Transport) {
+                m.merge(GameText.t("WAR_VIEW_TRANSPORT"), ((Transport) sh).size(), Integer::sum);
+            } else {
+                ShipFleet fl = (ShipFleet) sh;
+                for (int d = 0; d < rotp.model.ships.ShipDesignLab.MAX_DESIGNS; d++) {
+                    if (fl.num(d) > 0 && !fl.design(d).allowsCloaking()) {
+                        m.merge(fl.design(d).name(), fl.num(d), Integer::sum);
+                    }
+                }
+            }
+        };
+        years.put(0, new java.util.HashMap<Boolean, Map<String, Integer>>());
+        for (ShipFleet fl : pl.visibleOrbitingFleet(sys)) {
+            add.accept(0, fl);
+        }
+        for (rotp.model.galaxy.Ship sh : pl.incomingKnownETAFleets(sys.id)) {
+            add.accept(sh.travelTurnsRemainingAdjusted(), sh);
+        }
+        for (StarSystem s : pl.allColonizedSystems()) {
+            if (s != null && s.transportAmt() > 0 && s.transportDestId == sys.id) {
+                int turn = (int) Math.ceil(s.colony().transport().travelTimeAdjusted(sys));
+                years.computeIfAbsent(turn, t -> new java.util.HashMap<Boolean, Map<String, Integer>>())
+                        .computeIfAbsent(true, t -> new java.util.HashMap<String, Integer>() /* the pane's own HashMap order */)
+                        .merge(GameText.t("WAR_VIEW_TRANSPORT"), s.transportAmt(), Integer::sum);
+            }
+        }
+        List<String> out = new ArrayList<String>();
+        for (Map.Entry<Integer, Map<Boolean, Map<String, Integer>>> y : years.entrySet()) {
+            for (boolean mine : new boolean[] {true, false}) {
+                Map<String, Integer> m = y.getValue().get(mine);
+                if (m == null || m.isEmpty()) {
+                    continue;
+                }
+                List<String> ships = new ArrayList<String>();
+                for (Map.Entry<String, Integer> e : m.entrySet()) {
+                    ships.add(e.getValue() + " " + e.getKey());
+                }
+                out.add(Loc.get("ui", mine ? "war.row.own" : "war.row.other", "years", y.getKey(),
+                        "ships", String.join(", ", ships)));
+            }
+        }
+        return out;
     }
 
     /** The colony's side panel without its actions (a prompt that leaves the panel editable). */
@@ -808,7 +890,9 @@ final class Examine {
                     null, null);
             races.onActivate = () -> SidePanes.click(() -> SidePanes.find("EmpireColonyFoundedPane"), "nameBox", 1, 0);
             races.hotspot = SidePanes.spot(() -> SidePanes.find("EmpireColonyFoundedPane"), "nameBox");
-            b.addItem(id("action", "empire_view"), races);
+            if (!GalaxyMapPanel.isWarView()) { // war view's card has no colony name to click
+                b.addItem(id("action", "empire_view"), races);
+            }
         } else if (sv.isColonized(id) && !GalaxyMapPanel.isWarView()) {
             // Another empire's colony: its name's click (DetailBasePane.nameBox) opens
             // the Races screen's diplomacy tab on that empire.
