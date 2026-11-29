@@ -32,42 +32,28 @@ final class SaveFileTable {
     private SaveFileTable() {
     }
 
-    // LoadGameUI/SaveGameUI sort orders (their SORT_* constants).
-    private static final int FN_UP = 1;
-    private static final int FN_DN = 2;
-    private static final int DT_UP = 3;
-    private static final int DT_DN = 4;
-    private static final int SZ_UP = 5;
-    private static final int SZ_DN = 6;
 
     /** The sort buttons: labelKeys are the game's for name, size and date, in its drawing order. */
     static void sortButtons(GraphBuilder b, final BasePanel ui, String prefix, String nameKey, String sizeKey,
-            String dateKey) {
+            String dateKey, int first) {
         b.beginStop("sort");
-        sortButton(b, ui, prefix, "name", nameKey, "sortByFileName", FN_UP, FN_DN, "sort.name_up", "sort.name_down",
-                "fileNameBox");
-        sortButton(b, ui, prefix, "size", sizeKey, "sortBySize", SZ_UP, SZ_DN, "sort.size_up", "sort.size_down",
-                "fileSizeBox");
-        sortButton(b, ui, prefix, "date", dateKey, "sortByDate", DT_UP, DT_DN, "sort.date_up", "sort.date_down",
-                "fileDateBox");
+        sortButton(b, ui, prefix, "name", nameKey, "sortByFileName", "fileNameBox", first);
+        sortButton(b, ui, prefix, "size", sizeKey, "sortBySize", "fileSizeBox", first);
+        sortButton(b, ui, prefix, "date", dateKey, "sortByDate", "fileDateBox", first);
     }
 
+    // The game draws no mark of the sort order: the button says its name; a
+    // sort says the file the list now starts with (first: the first file row).
     private static void sortButton(GraphBuilder b, final BasePanel ui, String prefix, String key,
-            final String labelKey, final String method, final int up, final int down, final String upWord,
-            final String downWord, final String boxField) {
+            final String labelKey, final String method, final String boxField, final int first) {
         final Supplier<String> state = () -> {
-            Integer order = Reflect.get(ui, "sortOrder");
-            if (order == null) {
-                return null;
-            }
-            return order == up ? Loc.get("ui", "sort.sorted", "order", Loc.get("ui", upWord))
-                    : order == down ? Loc.get("ui", "sort.sorted", "order", Loc.get("ui", downWord)) : null;
+            List<String> names = Reflect.get(ui, "saveFiles");
+            return names == null || names.size() <= first ? null : names.get(first);
         };
         NodeVtable vt = new NodeVtable();
         vt.controlType = ControlTypes.BUTTON;
         vt.announcements = Arrays.asList(
-                NodeAnnouncement.kinded(() -> GameText.t(labelKey), AnnouncementKinds.LABEL),
-                NodeAnnouncement.kinded(state, AnnouncementKinds.VALUE));
+                NodeAnnouncement.kinded(() -> GameText.t(labelKey), AnnouncementKinds.LABEL));
         vt.onActivate = () -> Reflect.call(ui, method);
         vt.stateText = state;
         vt.hotspot = area(ui, boxField);

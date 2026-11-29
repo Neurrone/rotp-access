@@ -72,7 +72,7 @@ public final class SaveGameScreen extends GameScreen {
             b.addItem(NAME, vt);
             b.setStart(NAME);
         }
-        SaveFileTable.sortButtons(b, ui, "save-game", "SAVE_GAME_FILENAME", "SAVE_GAME_SIZE", "SAVE_GAME_DATE");
+        SaveFileTable.sortButtons(b, ui, "save-game", "SAVE_GAME_FILENAME", "SAVE_GAME_SIZE", "SAVE_GAME_DATE", 1);
         // Row 0 of the game's list is the empty new-file row the field sits on.
         SaveFileTable.rows(b, ui, "save-game", GameText.t("SAVE_GAME_TITLE"), 1, i -> SaveFileTable.reveal(ui, i), i -> {
             List<String> names = Reflect.get(ui, "saveFiles");

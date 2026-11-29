@@ -401,7 +401,9 @@ public final class ParamNodes {
             s.add(Loc.get("ui", "param.ghost"));
         }
         if (p.isSubMenu() && p.getUnseen() > 0) {
-            s.add(Loc.get("ui", "param.unseen", "count", p.getUnseen()));
+            // A compact page draws a sub-menu holding settings not yet seen with another
+            // icon (subMenuMoreIcon, BaseCompactOptionsUI.paintSetting); it shows no count.
+            s.add(Loc.get("ui", "param.unseen"));
         }
         return s.isEmpty() ? null : String.join(", ", s);
     }

@@ -127,19 +127,26 @@ public final class GalaxySetupScreen extends GameScreen {
 
     private void galaxy(GraphBuilder b, SetupGalaxyUI g, IGameOptions opts) {
         b.beginStop("galaxy");
-        param(b, g, "shapeBox", () -> GameText.t(opts.selectedGalaxyShape()));
+        // Shape, Size and Difficulty are named by the headings the game paints over them (drawGalaxyBoxes).
+        param(b, g, "shapeBox", () -> GameText.t(opts.selectedGalaxyShape()), null,
+                () -> GameText.t("SETUP_GALAXY_SHAPE_LABEL"));
         for (int n = 1; n <= 4; n++) {
             final int option = n;
             param(b, g, "mapOption" + n + "Box", () -> shapeOption(opts, option));
         }
-        param(b, g, "sizeBox", () -> GameText.t(opts.selectedGalaxySize()));
+        param(b, g, "sizeBox", () -> GameText.t(opts.selectedGalaxySize()), null,
+                () -> GameText.t("SETUP_GALAXY_SIZE_LABEL"));
         param(b, g, "sizeOptionBox",
                 () -> GameText.t("SETUP_GALAXY_SIZE_STAR_PER_EMPIRE", opts.dynStarsPerEmpire().guideValue()));
         param(b, g, "sizeMinBox", () -> sizeLimit(opts, true));
         param(b, g, "sizeMaxBox", () -> sizeLimit(opts, false));
-        param(b, g, "diffBox", () -> difficulty(opts));
+        param(b, g, "diffBox", () -> difficulty(opts), null, () -> GameText.t("SETUP_GAME_DIFFICULTY_LABEL"));
         param(b, g, "wysiwygBox", () -> randomSource(g));
         preview(b, g, opts);
+        // The warning the game writes under the preview while the AI plays for the player (drawAutoplayWarning).
+        if (opts.isAutoPlay()) {
+            b.addLabel(ControlId.structural("autoplay-warning"), () -> GameText.t("SETTINGS_AUTOPLAY_WARNING"));
+        }
         plain(b, g, "tuneGalaxyBox", () -> GameText.t("SETUP_BUTTON_TUNE_GALAXY"), null);
     }
 
@@ -369,7 +376,6 @@ public final class GalaxySetupScreen extends GameScreen {
         NodeVtable vt = new NodeVtable();
         vt.controlType = ControlTypes.BUTTON;
         vt.announcements = Arrays.asList(new NodeAnnouncement(button::getText, true, AnnouncementKinds.LABEL));
-        vt.details = () -> HtmlLines.lines(IParam.langHelp("HOTSEAT_SETUP_BUTTON"));
         vt.onActivate = () -> SwingUtilities.invokeLater(button::doClick);
         vt.hotspot = new Hotspot(button, () -> new Rectangle(0, 0, button.getWidth(), button.getHeight()));
         b.addItem(ControlId.structural("hot-seat"), vt);

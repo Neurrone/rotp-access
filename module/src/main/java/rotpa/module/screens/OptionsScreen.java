@@ -110,6 +110,13 @@ public final class OptionsScreen extends AccessScreen {
         return p == null ? null : (System.identityHashCode(p) + "/" + guiId(p)).intern();
     }
 
+    // A page opens on its settings; a classic page's header line is above them.
+    @Override
+    public Object initialFocusStop() {
+        BaseModPanel p = page();
+        return p == null || lastFocus.containsKey(guiId(p)) ? null : "settings";
+    }
+
     @Override
     public String screenName() {
         BaseModPanel p = page();
@@ -127,6 +134,12 @@ public final class OptionsScreen extends AccessScreen {
         ControlId remembered = lastFocus.get(gui);
         if (remembered != null) {
             b.setStart(remembered);
+        }
+        if (!compact(p)) {
+            // The classic pages write how their settings are operated above them (AbstractOptionsUI.paint).
+            b.beginStop("header");
+            b.addLabel(ControlId.structural(CompositeKey.of("options-header", gui)),
+                    () -> GameText.t("SETTINGS_DESCRIPTION"));
         }
         settings(b, p, gui);
         tunePreview(b, p);
@@ -230,6 +243,9 @@ public final class OptionsScreen extends AccessScreen {
                 NodeAnnouncement.kinded(() -> GalaxySetupScreen.previewText(opts), AnnouncementKinds.VALUE));
         vt.hotspot = new Hotspot(g, () -> Reflect.get(g, "galaxyBox"));
         b.addItem(ControlId.structural(CompositeKey.of("tune-preview")), vt);
+        // Where Start was, the game writes that this page must be closed first (SetupGalaxyUI.drawBottomMask).
+        b.addLabel(ControlId.structural(CompositeKey.of("tune-close-first")),
+                () -> GameText.t("SETTINGS_MOD_ADVANCED_SYSTEMS_OPTIONS_CLOSE"));
     }
 
     // ---- the search (compact pages): the game's own search field and results ----
