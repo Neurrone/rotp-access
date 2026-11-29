@@ -173,9 +173,11 @@ final class RacesScreen extends GameScreen {
         b.addItem(ControlId.structural("races-help"), help);
         final ExitButton exit = find(ui, ExitButton.class);
         if (exit != null) {
-            b.addItem(ControlId.structural("races-exit"), Ctl.button(() -> Reflect.call(exit, "label"), null,
+            NodeVtable ex = Ctl.button(() -> Reflect.call(exit, "label"), null,
                     () -> Mouse.click(exit, Mouse.center(new java.awt.Rectangle(0, 0, exit.getWidth(),
-                            exit.getHeight())), 1, 0)));
+                            exit.getHeight())), 1, 0));
+            Ctl.at(ex, exit, () -> new java.awt.Rectangle(0, 0, exit.getWidth(), exit.getHeight()));
+            b.addItem(ControlId.structural("races-exit"), ex);
         }
     }
 
@@ -187,7 +189,8 @@ final class RacesScreen extends GameScreen {
         vt.selected = () -> TABS[i].equals(tab());
         vt.onFocus = () -> selectTab(i);
         vt.onActivate = () -> selectTab(i);
-        return vt;
+        BasePanel title = Reflect.get(ui(), "titlePanel");
+        return Ctl.at(vt, title, () -> Reflect.get(ui(), TAB_BOXES[i]));
     }
 
     // The tab's box on the title bar, clicked as the mouse would.
@@ -220,7 +223,11 @@ final class RacesScreen extends GameScreen {
             scrollTo(e);
         };
         vt.onActivate = () -> select(e);
-        return vt;
+        Component pane = Reflect.get(ui(), "raceListingPanel");
+        return Ctl.at(vt, pane, () -> {
+            java.util.Map<Empire, Shape> boxes = Reflect.get(pane, "contactBoxes");
+            return boxes == null ? null : boxes.get(e);
+        });
     }
 
     // The list pane draws the player fixed at the top and scrolls the contacts.
@@ -310,7 +317,7 @@ final class RacesScreen extends GameScreen {
     // The empire's colour icon in the list: a click opens the colour picker.
     private NodeVtable colorNode() {
         Supplier<String> label = () -> Loc.get("ui", "races.color", "empire", selected().raceName(),
-                "color", ColorNames.name(GameSession.instance().options().color(selected().colorId())));
+                "color", rotpa.module.game.EmpireColors.name(GameSession.instance().options().color(selected().colorId())));
         return Ctl.button(label, null, () -> {
             Empire e = selected();
             Object pane = Reflect.get(ui(), "raceListingPanel");

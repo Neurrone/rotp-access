@@ -222,6 +222,7 @@ final class CouncilScreen extends NoticeScreen {
                 rotpa.core.graph.NodeVtable vt = Ctl.line(() -> Ctl.join(v.raceName(),
                         String.join(", ", voter(v))), () -> voter(v));
                 vt.onFocus = () -> Scroll.fields(this::ui, "scrollbarY", "scrollYMax").to(row, rows);
+                Ctl.atFields(vt, this::ui, "voterListBox");
                 b.addItem(ControlId.referenced(v, CompositeKey.of("council", "voter", v.id)), vt);
             }
         }
@@ -301,6 +302,10 @@ final class CouncilScreen extends NoticeScreen {
             });
         };
         vt.onActivate = () -> vt.onClick.click(1, 0);
+        // A candidate's portrait above its button is the same click (mouseMoved).
+        if (field.startsWith("candidate")) {
+            Ctl.atFields(vt, this::ui, field, "leader" + field.charAt(9) + "Box");
+        }
         b.addItem(id, vt);
         return id;
     }

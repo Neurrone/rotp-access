@@ -74,7 +74,7 @@ final class RacesStatusTab {
             Decl.item(b, "st-value", box(() -> opts().raceStatusViewText(), "valueButton"));
             for (final int cat : CATS) {
                 Decl.section(b, "st-rank-" + cat, () -> rankingTitle(cat));
-                Decl.lines(b, "st-rank-" + cat, () -> ranking(cat), Scroll.arrays(this::panel, "dataY", "dataYMax", cat));
+                Decl.lines(b, "st-rank-" + cat, () -> ranking(cat), Scroll.arrays(this::panel, "dataY", "dataYMax", cat), panel(), "dataBoxes[" + cat + "]");
                 Decl.end(b);
             }
             return;
@@ -93,7 +93,7 @@ final class RacesStatusTab {
             int turns = GameSession.instance().galaxy().numberTurns();
             int empTurns = emp.status().lastViewTurn(pl);
             if (empTurns < 0) {
-                sheet.line(Ctl.line(() -> Game.t("RACES_STATUS_NO_DATA")));
+                sheet.line(Ctl.atFields(Ctl.line(() -> Game.t("RACES_STATUS_NO_DATA")), this::panel, "fullBoxes[" + cat + "]"));
             }
             for (int i = 1; i <= turns; i++) {
                 final int turn = i;
@@ -108,7 +108,11 @@ final class RacesStatusTab {
                 }
                 @SuppressWarnings("unchecked")
                 Supplier<String>[] arr = cells.toArray(new Supplier[0]);
-                sheet.row(Ctl.line(() -> Loc.get("ui", "races.turn", "turn", turn)), cat + "t" + turn, arr);
+                // The chart is drawn where the player view draws this category's
+                // ranking box (drawVsRankingsLists lays panes out as drawAllRankingsLists).
+                NodeVtable first = Ctl.atFields(Ctl.line(() -> Loc.get("ui", "races.turn", "turn", turn)),
+                        this::panel, "fullBoxes[" + cat + "]");
+                sheet.row(first, cat + "t" + turn, arr);
             }
         }
         sheet.finish();

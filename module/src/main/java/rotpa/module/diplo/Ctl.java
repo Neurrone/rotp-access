@@ -109,6 +109,45 @@ final class Ctl {
             }
             click(panel, shape, button, mods);
         };
+        return at(vt, panel, shape);
+    }
+
+    /** Where the node's game element is: the shape's bounds on panel (read live). */
+    static NodeVtable at(NodeVtable vt, Component panel, Supplier<? extends Shape> shape) {
+        vt.hotspot = new rotpa.module.game.Hotspot(panel, () -> {
+            Shape s = panel == null ? null : shape.get();
+            return s == null ? null : s.getBounds();
+        });
+        return vt;
+    }
+
+    /** Where the node is: the union of several of the game's shapes (a bar and its arrows). */
+    static NodeVtable at(NodeVtable vt, Component panel, java.util.List<Supplier<? extends Shape>> shapes) {
+        vt.hotspot = new rotpa.module.game.Hotspot(panel, () -> {
+            Rectangle u = null;
+            for (Supplier<? extends Shape> s : shapes) {
+                Shape sh = panel == null ? null : s.get();
+                if (drawn(sh)) {
+                    u = u == null ? sh.getBounds() : u.union(sh.getBounds());
+                }
+            }
+            return u;
+        });
+        return vt;
+    }
+
+    /** Where the node is: the union of the named shape fields of panel ("field" or "field[i]"). */
+    static NodeVtable atFields(NodeVtable vt, Supplier<? extends Component> panel, String... fields) {
+        vt.hotspot = new rotpa.module.game.Hotspot(panel.get(), () -> {
+            Rectangle u = null;
+            for (String f : fields) {
+                Shape sh = Decl.area(panel.get(), f);
+                if (drawn(sh)) {
+                    u = u == null ? sh.getBounds() : u.union(sh.getBounds());
+                }
+            }
+            return u;
+        });
         return vt;
     }
 

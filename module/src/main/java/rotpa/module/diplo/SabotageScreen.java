@@ -138,10 +138,10 @@ final class SabotageScreen extends NoticeScreen {
         StarSystem sys = ui().systemToDisplay();
         Empire pl = Game.player();
         int id = sys.id;
-        out.add(pl.sv.descriptiveName(id));
         if (pl.sv.empire(id) == null) {
-            return out;
+            return out; // TitlePanel draws nothing for a system it does not know the owner of
         }
+        out.add(pl.sv.descriptiveName(id));
         boolean spied = pl.sv.isSpied(id);
         String unknown = Game.t("RACES_UNKNOWN_DATA");
         out.add(Ctl.join(Game.t("MAIN_COLONY_POPULATION"), spied ? String.valueOf(pl.sv.population(id)) : unknown));
@@ -235,8 +235,9 @@ final class SabotageScreen extends NoticeScreen {
 
     private ControlId mission(String label, int n, java.util.function.BooleanSupplier enabled, GraphBuilder b) {
         ControlId id = ControlId.structural(CompositeKey.of("sab", "mission", n));
-        b.addItem(id, Ctl.button(() -> Loc.get("ui", "diplo.reply", "n", n + 1, "reply", Game.t(label)), enabled,
-                () -> Game.press(KeyEvent.VK_1 + n)));
+        String[] boxes = {"factoriesBox", "basesBox", "rebellionBox", "noActionBox"};
+        b.addItem(id, Ctl.atFields(Ctl.button(() -> Loc.get("ui", "diplo.reply", "n", n + 1, "reply", Game.t(label)),
+                enabled, () -> Game.press(KeyEvent.VK_1 + n)), () -> Reflect.get(ui(), "spyButtonsPanel"), boxes[n]));
         return id;
     }
 
@@ -249,8 +250,18 @@ final class SabotageScreen extends NoticeScreen {
     public List<KeyOffer> keys() {
         List<KeyOffer> offers = new ArrayList<KeyOffer>();
         if (state() == REQUEST_MISSION) {
-            offers.add(new KeyOffer("sab.digits", Loc.get("ui", "diplo.keys.digits", "last", 4),
-                    Loc.get("ui", "diplo.keys.digits_label"), null));
+            String[] labels = {"SABOTAGE_BUTTON_FACTORIES", "SABOTAGE_BUTTON_BASES", "SABOTAGE_BUTTON_REBELLION",
+                    "SABOTAGE_BUTTON_NO_ACTION"};
+            Empire pl = Game.player();
+            boolean[] can = {pl.sv.canSabotageFactories(sysId()), pl.sv.canSabotageBases(sysId()),
+                    pl.sv.canInciteRebellion(sysId()), true};
+            for (int i = 0; i < 4; i++) {
+                final int n = i;
+                if (can[i]) {
+                    offers.add(new KeyOffer("sab.digit" + i, String.valueOf(i + 1), Game.t(labels[i]),
+                            () -> Game.press(KeyEvent.VK_1 + n)));
+                }
+            }
         }
         return offers;
     }

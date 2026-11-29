@@ -52,6 +52,13 @@ final class Coverage {
     /** Fields known to hold layout, not controls: "SimpleClassName.field". */
     private static final List<String> IGNORED = new ArrayList<String>();
 
+    static {
+        // Races screen (phase 7): texture clipping areas, painted backgrounds only.
+        IGNORED.add("MainTitlePanel.textureArea"); // RacesUI title bar's texture region (paintComponent)
+        IGNORED.add("ExitButton.textureClip"); // ExitButton's texture clip; its buttonBox is the control
+        IGNORED.add("SabotageButtonsPanel.textureClip"); // the sabotage buttons' texture clip (paintComponent)
+    }
+
     private static final class Element {
         final String name;
         final Rectangle area; // in root-pane coordinates

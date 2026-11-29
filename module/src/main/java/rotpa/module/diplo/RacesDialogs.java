@@ -287,7 +287,7 @@ final class RacesDialogs {
         // closest common colour name.
         private static String colorName(int i) {
             java.awt.Color c = GameSession.instance().options().color(i);
-            return Loc.get("ui", "races.color_choice", "n", i + 1, "name", ColorNames.name(c));
+            return Loc.get("ui", "races.color_choice", "n", i + 1, "name", rotpa.module.game.EmpireColors.name(c));
         }
     }
 

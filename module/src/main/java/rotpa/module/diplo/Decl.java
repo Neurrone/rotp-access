@@ -33,6 +33,41 @@ final class Decl {
 
     /** Lines of a list the game scrolls: focusing line n scrolls it into the game's view. */
     static void lines(GraphBuilder b, Object prefix, Supplier<List<String>> source, Scroll.To scroll) {
+        lines(b, prefix, source, scroll, null, null);
+    }
+
+    /**
+     * As above; each line's hotspot is the game's list box (owner's field
+     * areaField), where the game draws the list.
+     */
+    static void lines(GraphBuilder b, Object prefix, Supplier<List<String>> source, Scroll.To scroll,
+            java.awt.Component owner, String areaField) {
+        List<NodeVtable> made = new java.util.ArrayList<NodeVtable>();
+        linesInto(b, prefix, source, scroll, made);
+        if (owner != null) {
+            for (NodeVtable vt : made) {
+                Ctl.at(vt, owner, () -> area(owner, areaField));
+            }
+        }
+    }
+
+    // A shape field of owner, or one element of an array field ("techBoxes[3]").
+    static java.awt.Shape area(Object owner, String field) {
+        int bracket = field.indexOf('[');
+        if (bracket < 0) {
+            Object v = rotpa.module.game.Reflect.get(owner, field);
+            return v instanceof java.awt.Shape ? (java.awt.Shape) v : null;
+        }
+        Object arr = rotpa.module.game.Reflect.get(owner, field.substring(0, bracket));
+        int i = Integer.parseInt(field.substring(bracket + 1, field.length() - 1));
+        if (arr instanceof Object[] && i < ((Object[]) arr).length && ((Object[]) arr)[i] instanceof java.awt.Shape) {
+            return (java.awt.Shape) ((Object[]) arr)[i];
+        }
+        return null;
+    }
+
+    private static void linesInto(GraphBuilder b, Object prefix, Supplier<List<String>> source, Scroll.To scroll,
+            List<NodeVtable> made) {
         List<String> now = source.get();
         final int count = now.size();
         for (int i = 0; i < count; i++) {
@@ -44,6 +79,7 @@ final class Decl {
             if (scroll != null) {
                 vt.onFocus = () -> scroll.to(n, count);
             }
+            made.add(vt);
             b.addItem(ControlId.structural(CompositeKey.of(prefix, "line", i)), vt);
         }
     }

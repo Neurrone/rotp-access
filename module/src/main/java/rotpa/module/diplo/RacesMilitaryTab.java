@@ -65,6 +65,7 @@ final class RacesMilitaryTab {
                     (sign, large) -> Ctl.click(panel(),
                             () -> Reflect.get(panel(), sign > 0 ? "maxBasesIncr" : "maxBasesDecr"), 1,
                             large ? InputEvent.SHIFT_DOWN_MASK : 0));
+            Ctl.atFields(bases, this::panel, "maxBasesDecr", "maxBasesIncr", "maxBasesBox");
             Decl.item(b, "mil-bases", Ctl.hinted(bases, () -> Hints.of()
                     .add("races.hint.shift_arrows", Loc.get("ui", "races.hint.bases_shift")).lines()));
         }
@@ -85,6 +86,7 @@ final class RacesMilitaryTab {
             final int index = ships.indexOf(view);
             final int count = ships.size();
             vt.onFocus = () -> Scroll.fields(this::panel, "shipY", "shipYMax").to(index, count);
+            Ctl.atFields(vt, this::panel, "shipListBox");
             b.addItem(ControlId.referenced(view, CompositeKey.of("mil", "design", System.identityHashCode(d))), vt);
         }
         Decl.end(b);

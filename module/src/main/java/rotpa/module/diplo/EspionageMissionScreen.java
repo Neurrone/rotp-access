@@ -138,8 +138,12 @@ final class EspionageMissionScreen extends NoticeScreen {
     @Override
     public List<KeyOffer> keys() {
         List<KeyOffer> offers = new ArrayList<KeyOffer>();
-        offers.add(new KeyOffer("esp.digits", Loc.get("ui", "diplo.keys.digits", "last", 6),
-                Loc.get("ui", "diplo.keys.digits_label"), null));
+        for (int i = 0; i < rotp.model.tech.TechTree.NUM_CATEGORIES; i++) {
+            final int cat = i;
+            if (overlay() != null && overlay().canSelect(cat)) {
+                offers.add(new KeyOffer("esp.digit" + i, String.valueOf(i + 1), label(cat), () -> choose(cat)));
+            }
+        }
         return offers;
     }
 }

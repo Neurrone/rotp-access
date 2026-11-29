@@ -47,7 +47,9 @@ final class RacesIntelTab {
     private NodeVtable arrows(Supplier<String> label, Supplier<String> value, String decr, String incr) {
         NodeVtable vt = Ctl.stepper(label, value, (sign, large) -> Ctl.click(panel(),
                 () -> Reflect.get(panel(), sign > 0 ? incr : decr), 1, large ? InputEvent.SHIFT_DOWN_MASK : 0));
-        return vt;
+        String box = "buttonDecr".equals(decr) ? "buttonSlider" : "missionDecr".equals(decr) ? "spyMissionBox"
+                : "maxSpyBox";
+        return Ctl.atFields(vt, this::panel, decr, incr, box);
     }
 
     private NodeVtable bar(Supplier<String> label, Supplier<String> value) {
@@ -232,7 +234,7 @@ final class RacesIntelTab {
         for (int i = 0; i < rotp.model.tech.TechTree.NUM_CATEGORIES; i++) {
             final int cat = i;
             Decl.section(b, "int-cat-" + i, () -> Game.t(TechCategory.id(cat)));
-            Decl.lines(b, "int-cat-" + i, () -> techLines(screen.selected(), cat), Scroll.arrays(this::panel, "techY", "techYMax", cat));
+            Decl.lines(b, "int-cat-" + i, () -> techLines(screen.selected(), cat), Scroll.arrays(this::panel, "techY", "techYMax", cat), panel(), "techBoxes[" + cat + "]");
             Decl.end(b);
         }
     }

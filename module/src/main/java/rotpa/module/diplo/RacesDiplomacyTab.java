@@ -72,7 +72,7 @@ final class RacesDiplomacyTab {
         Decl.item(b, "dip-abilities", box(() -> Game.t("RACES_DIPLOMACY_ABILITY"), "showAbilitiesBox"));
 
         Decl.section(b, "dip-events", () -> Game.t("RACES_DIPLOMACY_EVENT_TITLE"));
-        Decl.lines(b, "dip-events", this::playerIncidents, Scroll.fields(this::panel, "incidentY", "incidentYMax"));
+        Decl.lines(b, "dip-events", this::playerIncidents, Scroll.fields(this::panel, "incidentY", "incidentYMax"), panel(), "incidentListBox");
         Decl.end(b);
 
         Decl.section(b, "dip-bureau", () -> Game.t("RACES_DIPLOMACY_BUREAU"));
@@ -143,6 +143,7 @@ final class RacesDiplomacyTab {
         NodeVtable vt = Ctl.stepper(label, value, (sign, large) -> Ctl.click(panel(),
                 () -> Reflect.get(panel(), sign > 0 ? "buttonIncr" : "buttonDecr"), 1,
                 large ? InputEvent.SHIFT_DOWN_MASK : 0));
+        Ctl.atFields(vt, this::panel, "buttonDecr", "buttonIncr", "buttonSlider");
         return Ctl.hinted(vt, () -> Hints.of().add("races.hint.shift_arrows", Loc.get("ui", "races.hint.step5"))
                 .lines());
     }
@@ -227,7 +228,7 @@ final class RacesDiplomacyTab {
         });
 
         Decl.section(b, "dip-events", () -> Game.t("RACES_DIPLOMACY_EVENT_TITLE"));
-        Decl.lines(b, "dip-events", () -> aiIncidents(screen.selected()), Scroll.fields(this::panel, "incidentY", "incidentYMax"));
+        Decl.lines(b, "dip-events", () -> aiIncidents(screen.selected()), Scroll.fields(this::panel, "incidentY", "incidentYMax"), panel(), "incidentListBox");
         Decl.end(b);
 
         Decl.section(b, "dip-bureau", () -> Game.t("RACES_DIPLOMACY_BUREAU"));
@@ -274,7 +275,7 @@ final class RacesDiplomacyTab {
         Decl.line(b, "dip-foreign-desc", () -> emp.replaceTokens(Game.t(view.inEconomicRange()
                 ? "RACES_DIPLOMACY_FOREIGN_DESC" : "RACES_DIPLOMACY_FOREIGN_RANGE"), "alien"));
         if (view.inEconomicRange()) {
-            Decl.lines(b, "dip-foreign", () -> foreign(screen.selected()), Scroll.fields(this::panel, "relationsY", "relationsYMax"));
+            Decl.lines(b, "dip-foreign", () -> foreign(screen.selected()), Scroll.fields(this::panel, "relationsY", "relationsYMax"), panel(), "relationsListBox");
         }
         Decl.end(b);
     }

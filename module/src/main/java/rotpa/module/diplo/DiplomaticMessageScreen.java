@@ -123,7 +123,8 @@ final class DiplomaticMessageScreen extends NoticeScreen {
         if (replies == 0) {
             // The game takes a click anywhere (or its first digit) as "continue".
             first = ControlId.structural("dm-continue");
-            b.addItem(first, Ctl.button(() -> Loc.get("ui", "diplo.continue"), null, () -> choose(0)));
+            b.addItem(first, Ctl.atFields(Ctl.button(() -> Loc.get("ui", "diplo.continue"), null,
+                    () -> choose(0)), this::ui, "selectBoxes[0]"));
         }
         for (int i = 0; i < replies; i++) {
             final int n = i;
@@ -131,7 +132,8 @@ final class DiplomaticMessageScreen extends NoticeScreen {
             if (first == null) {
                 first = id;
             }
-            b.addItem(id, Ctl.button(() -> replyLabel(n), () -> message().enabled(n), () -> choose(n)));
+            b.addItem(id, Ctl.atFields(Ctl.button(() -> replyLabel(n), () -> message().enabled(n),
+                    () -> choose(n)), this::ui, "selectBoxes[" + n + "]"));
         }
         if (first != null) {
             b.setStart(first);
@@ -182,8 +184,10 @@ final class DiplomaticMessageScreen extends NoticeScreen {
         List<KeyOffer> offers = new ArrayList<KeyOffer>();
         DiplomaticMessage m = message();
         if (m != null && m.numReplies() > 0) {
-            offers.add(new KeyOffer("dm.digits", Loc.get("ui", "diplo.keys.digits", "last", m.numReplies()),
-                    Loc.get("ui", "diplo.keys.digits_label"), null));
+            for (int i = 0; i < m.numReplies(); i++) {
+                final int n = i;
+                offers.add(new KeyOffer("dm.digit" + i, String.valueOf(i + 1), m.reply(i), () -> choose(n)));
+            }
         }
         offers.add(new KeyOffer("dm.tech", "T", Loc.get("ui", "diplo.keys.tech"), () -> Game.press(KeyEvent.VK_T)));
         return offers;
