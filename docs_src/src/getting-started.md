@@ -30,7 +30,7 @@ The main menu lists the game's own buttons: Continue, New Game, Load Game, Save 
 2. The galaxy setup follows: shape, size, difficulty and opponents, each changed with `Left` and `Right`. The preview is read as the galaxy's size and spacing.
 3. Start the game. The story of your species is read; Begin opens the galaxy map.
 
-Option pages (Settings, Rules, Tune Galaxy and the in-game options) are lists of settings. Each setting says its name and value; `Left` and `Right` change it, and its description is in the [control buffer](buffers.md).
+Option pages (Settings, Rules, Tune Galaxy and the in-game options) are lists of settings. Each setting says its name, value and description; `Left` and `Right` change it, and its full guide is its tooltip, read after it and kept in the [UI buffer](buffers.md).
 
 ## The key help
 

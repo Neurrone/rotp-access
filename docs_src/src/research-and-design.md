@@ -12,7 +12,7 @@ The research screen, the game's `T` key on the map, has three sections.
 
 ## Research prompts
 
-During a turn the game may ask you to choose your next research. The question is spoken, and the technologies on offer are a list, each with its cost and description. `Enter` chooses one and the turn goes on. The full information for each is in the [control buffer](buffers.md).
+During a turn the game may ask you to choose your next research. The question is spoken, and the technologies on offer are a list, each with its cost and description. `Enter` chooses one and the turn goes on. The full information for each is its tooltip, in the [UI buffer](buffers.md).
 
 When a technology is discovered, traded, stolen or recovered, its page is spoken and kept in the log. Its choices, such as which empire to frame for a theft, are buttons.
 
