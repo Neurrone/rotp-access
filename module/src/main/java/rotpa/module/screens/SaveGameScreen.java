@@ -74,7 +74,7 @@ public final class SaveGameScreen extends GameScreen {
         }
         SaveFileTable.sortButtons(b, ui, "save-game", "SAVE_GAME_FILENAME", "SAVE_GAME_SIZE", "SAVE_GAME_DATE");
         // Row 0 of the game's list is the empty new-file row the field sits on.
-        SaveFileTable.rows(b, ui, "save-game", GameText.t("SAVE_GAME_TITLE"), 1, i -> { }, i -> {
+        SaveFileTable.rows(b, ui, "save-game", GameText.t("SAVE_GAME_TITLE"), 1, i -> SaveFileTable.reveal(ui, i), i -> {
             List<String> names = Reflect.get(ui, "saveFiles");
             if (field == null || names == null || i >= names.size()) {
                 return;
@@ -84,13 +84,39 @@ public final class SaveGameScreen extends GameScreen {
         });
         b.beginStop("buttons");
         b.startRow();
+        // The turn and year the game writes either side of the buttons
+        // (FileListingPanel.paintComponent; its words are hard-coded English there).
+        b.addItem(ControlId.structural(CompositeKey.of("save-game", "turn")), info(ui,
+                () -> "Turn: " + rotp.model.game.GameSession.instance().galaxy().currentTurn(), true));
         NodeVtable save = LoadGameScreen.button(() -> GameText.t("SAVE_GAME_OK"), () -> save(ui, field));
         save.hotspot = SaveFileTable.area(ui, "saveBox");
         b.addItem(ControlId.structural(CompositeKey.of("save-game", "save")), save);
         NodeVtable cancel = LoadGameScreen.button(() -> GameText.t("SAVE_GAME_CANCEL"), ui::cancelSave);
         cancel.hotspot = SaveFileTable.area(ui, "cancelBox");
         b.addItem(ControlId.structural(CompositeKey.of("save-game", "cancel")), cancel);
+        b.addItem(ControlId.structural(CompositeKey.of("save-game", "year")), info(ui,
+                () -> "Year: " + rotp.model.game.GameSession.instance().galaxy().currentYear(), false));
         b.endRow();
+    }
+
+    // A line of text by the buttons: left of Save (the turn) or right of Cancel (the year).
+    private static NodeVtable info(final SaveGameUI ui, java.util.function.Supplier<String> text, final boolean left) {
+        NodeVtable vt = new NodeVtable();
+        vt.controlType = ControlTypes.TEXT;
+        vt.announcements = Arrays.asList(NodeAnnouncement.kinded(text, AnnouncementKinds.LABEL));
+        final java.awt.Component listing = Reflect.get(ui, "listingPanel");
+        vt.hotspot = new rotpa.module.game.Hotspot(ui, () -> {
+            java.awt.Rectangle list = listing == null ? null : Reflect.get(listing, "listBox");
+            java.awt.Rectangle save = Reflect.get(ui, "saveBox");
+            java.awt.Rectangle cancel = Reflect.get(ui, "cancelBox");
+            if (list == null || save == null || cancel == null) {
+                return null;
+            }
+            int x = left ? list.x : cancel.x + cancel.width;
+            int w = left ? save.x - list.x : list.x + list.width - x;
+            return new java.awt.Rectangle(x, save.y, w, save.height);
+        });
+        return vt;
     }
 
     // The game's own Save (SaveGameUI.saveGame()): an empty name does nothing there.

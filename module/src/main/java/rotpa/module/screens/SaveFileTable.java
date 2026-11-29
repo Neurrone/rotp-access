@@ -161,6 +161,34 @@ final class SaveFileTable {
     }
 
     /**
+     * Brings file index into the save screen's window (rows start+1 to
+     * start+19 under the fixed new-file row) with the game's own Up/Down
+     * steps, which scroll the window (and move its highlight, if any).
+     */
+    static void reveal(BasePanel ui, int index) {
+        for (int guard = 0; guard < 10000; guard++) {
+            Integer start = Reflect.get(ui, "start");
+            if (start == null) {
+                return;
+            }
+            boolean above = index < start + 1;
+            boolean below = index > start + WINDOW - 1;
+            if (!above && !below) {
+                return;
+            }
+            Reflect.call(ui, above ? "scrollUp" : "scrollDown");
+            Integer after = Reflect.get(ui, "start");
+            if (start.equals(after)) {
+                ModLog.error("save list: the game's window stuck at " + start + " short of " + index, null);
+                return;
+            }
+        }
+    }
+
+    // The game's list window (SaveGameUI.MAX_FILES).
+    private static final int WINDOW = 20;
+
+    /**
      * Moves the game's own selection to file index with its own Up/Down steps
      * (scrollUp/scrollDown move the selection one file, scrolling the 20-row
      * window as needed), so the sighted list shows what focus is on.
