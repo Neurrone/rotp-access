@@ -328,3 +328,61 @@ Not reached in this session (followups.md): an invasion report, the council unde
 ## Species colour and main-menu language as the game's choices, 2026-11-29
 
 Owner: the colour's Left/Right stepping and its arrow hint were never authorised. The game draws the empire colours as separate squares (SetupRaceUI.colorBox, no wheel) and the languages as a list shown while the flag is hovered (GameLanguagePane.lang, picked by a click), so each is now a group of choices: "Empire Color" with 16 colours, "Language" with 21 languages, the current one selected, Enter clicking the square or the language as the mouse does (the language through hovering the flag, then its line; the mod no longer calls selectLanguage itself). Operated: green chosen (screenshot: the green square outlined); Français chosen (the menu turned French, "Continuer la Partie"), English chosen back. Coverage: main menu with the list open 38 areas, 0 uncovered (the flag is claimed by every language); species setup 47 areas, 0 uncovered. The arrow usage hints (flag colour, ship design, ship set, empire spread) are gone: usage hints describe other clicks only; Left/Right stay where the game has a wheel step or drawn previous/next arrows.
+
+## Re-verification (group 5: races and diplomacy), 2026-11-29
+
+Strict element-by-element pass: each state screenshotted, every drawn text and control listed from the screenshot and the paint code, every stop walked with Tab/Shift+Tab and the arrows (speech and the UI buffer read back from `/speech` and `/buffers`), controls operated with the game state read back by `/eval`, `/coverage` taken per state. Game: the dev save played on to turn 82 by the game's own autoplay (Base AI) from turn 5, dev port 8776, then autoplay off; Mrrshan player, Silicoid in contact and in range (trade, later a pact), Sakkra in contact out of range, Humans unmet. Window 1427x892, English. AI messages were queued with `DiplomaticNotification.create` and shown by a real Next Turn; espionage, sabotage, the sabotage report and the council were staged with the game's own entry points as in the earlier audits (`espionageDecisionAdapter().present` on a thread, `selectSabotagePanel`, `selectSabotageResultReport`, `openConvention` + `selectCouncilPanel`).
+
+### Races (RacesUI)
+
+| State | /coverage | Walked and checked; what was wrong (fixed) |
+|---|---|---|
+| Empire list (every state) | covered | Each row: civilization name, report age (the game's "-" or number on the colour dot, read "no report" / "report N turns old"), treaty (cold war, alliance stars), trade or "Out of Ship Range", the relations bar as the meter's word, muted. **Missing: the text the game writes over a portrait** ("Diplomats recalled", "<race> diplomat recalled", and the struck-through portrait of an out-of-range empire whose diplomat we recalled): now read. |
+| Colour icon ("screen" stop) | covered | Enter and Backslash open the colour picker (operated: Sakkra fuchsia to brown, `/eval` colorId changed, back to fuchsia). **Fixed: other clicks were not forwarded**, so the game's Ctrl+Shift+right-click empire swap (RACES_HELP_0H, BETA) was unreachable: every click now goes to the icon, with the usage hint "Ctrl+Shift+Backslash: set this empire as the player empire (beta)". The swap itself was not operated (it changes the player). |
+| Help "?" | covered | Enter opens the help overlay (8 texts, Next, Close help; no markup), Escape closes; hint "Backslash: Hot keys". |
+| Diplomacy, player | 15 areas, 0 uncovered (35 controls) | Name, homeworld, Leader (rename button), trade income and treaties, abilities; the events table (turn, empire, incident: description, effect) in the game's order; the three bureaus with descriptions, counts, Manage Diplomats, Manage Spies, the security tax (operated 2% to 3% and back, `/eval` internalSecurity 3 then 2). Screenshot matched. |
+| Diplomacy, Silicoid (in range) | 11 areas, 0 uncovered | Header lines, character, status, abilities, relations meter; events; bureau text and Audience; trade summary ("Trade Treaty*"); foreign relations. **Fixed: each event row named the empire**, but the other-empire table has no empire column (drawAIDiplomaticEvents). |
+| Diplomacy, Sakkra (out of range) | 9 areas, 0 uncovered | The out-of-range texts of the three bureaus, no Audience, no foreign list; the empty events table reads "no events" (mod text for a drawn empty table, kept). Leader rename opened (the game's StringDialog: prompt, field, Cancel, Set), cancelled with Cancel (the game's dialog has no Escape). |
+| Intelligence, player | 16 areas, 0 uncovered | Counter-intelligence (bonus, spending, tax bar, tax text), bureau (description, spies, spending, Manage Spies), the unknown-tech report and its six fields with who knows each tech. **Fixed: the tax bar did not say its fill** (the Diplomacy tab's did). **Missing: the game's tech tips** (H toggles them; a hovered tech's description is drawn): focus on a tech line now hovers its row and, with tips on, the drawn description is the line's tooltip (screenshot: "Reduces factory construction costs to 9 BC each." drawn and read; H off: no tooltip). |
+| Intelligence, Silicoid | 21 areas, 0 uncovered | Report age, Spy Networks (operated 0/1 to 0/2 and back, `/eval` maxSpies 2), Spending (operated: "9 Years, 2 BC/year, bar at 5%" and back), description, Spy Orders (operated Hide to Espionage and back), Spy Bonus, orders text, the war warning, the six fields (unknown techs marked, known ones plain). Screenshot matched. |
+| Military, player | 10 areas, 0 uncovered | Fleet by hull size, defences, the default missile-base maximum (operated 0 to 1 and back; **its hint said "the game's Shift step", now "5 steps"**), five designs with status, tactical columns, weapons, specials. **Fixed: the designs were headed by an invented "Ship designs"**: now the game's column titles (Tactical Information, Weapons, Special Devices). |
+| Military, Silicoid | 7 areas, 0 uncovered | Fleet report age, defences from the spy report, two designs "Last Seen N Years"; a design opened the rename dialog (field, Rename, Cancel; Escape cancelled). |
+| Status, player | 21 areas, 0 uncovered | Title, "vs.", known empires, history, scale and value buttons, six rankings with report ages. Value button cycled (% to Total, % to Player, Absolute, back), values matched the screenshot (Max Technology 5.0 / 3.4). |
+| Status, Silicoid and Sakkra | 21 areas, 0 uncovered | The six charts as tables (owner ruling), "No Data" where drawn. **Fixed: the buttons were in the wrong order**: now left to right as drawn (player history, scale, other empire's history). |
+
+### Races dialogs
+
+| Dialog | /coverage | Notes |
+|---|---|---|
+| Manage Diplomats | 4 areas, 0 uncovered | Only Silicoid listed (as drawn); Audience, Recall Diplomat, Mute Warnings; OK. Screenshot matched. |
+| Manage Spies | 7 areas, 0 uncovered | **Fixed: the spending bar's fill was not said**. Screenshot matched. |
+| Colour picker | covered | Description, 16 colours (current one selected), "Click or Escape to Exit...". **Fixed: the focused colour read "unavailable" on landing** (its shapes exist only after the dialog's first paint). |
+| Ship rename | covered | Field (mod name "Design name"), Rename, Cancel; Escape cancels. |
+
+### Diplomatic messages (DiplomaticMessageUI)
+
+Walked: the audience (main menu, Propose Treaty, trade amounts, a 50 BC trade accepted and its reply, Offer Aid, the Declare War confirmation, Forget It, Good Bye); AI messages queued and shown by Next Turn: Offer Pact (accepted; the reply, and "Silicoid Imperium: Non-aggression pact" read back), Praise-Trade, Offer Joint War against the Sakkra (declined). Every screen matched its screenshot (name, personality, treaty above the diplomat; the remark; numbered replies). 1 area, 0 uncovered. The reply-less message's "Continue" is the mod's (the game takes a click anywhere). Seen, not changed: the game's own A key opens an audience with an out-of-range empire (RacesUI.keyPressed), where the tab has no Audience button.
+
+### Espionage, sabotage, spy report
+
+| State | /coverage | Notes |
+|---|---|---|
+| Steal: choose a field (MapOverlayEspionageMission) | the six fields covered; the map's buttons are flagged only because the staging runs outside a turn | Turn, title, subtitle, six fields, footer. **Wrong: every field's tech names were kept in the UI buffer**, but the game shows them only on a hovered field offering several, and focus did not hover the field: focus now hovers it (screenshot: Propulsion grown to list Deuterium Fuel Cells, Nuclear Engines, Irridium Fuel Cells) and that list is part of the focused field's readout. **Fixed: the title was spoken a second time** by the map's fallback prompt notice, cutting off the focus readout. Propulsion chosen: "Our spies have infiltrated the Silicoid research center at Cryslon.", the tech and its description (DiscoverTechUI), Continue to the map. The frame page did not come up (the staged spy could not frame) and was not re-walked. |
+| Sabotage: choose (SabotageUI) | 6 areas, 0 uncovered | Treaty warning, four missions (unavailable as drawn), system data. **Fixed: the target list named the colony "Silicoid Homeworld"** where the map labels the star "Cryslon". Destroy Factories: the skip button, then "Your spies destroyed 3 factories." and "Click or Escape to Continue...", screenshot matched. |
+| Sabotage report against the player | 0 areas | "Your spies destroyed 2 missile bases." (the game's wording for this report), matched. |
+| Spy report (MapOverlaySpies, Shift+S) | 12 areas, 0 uncovered after the fix (a stale `GalaxyMapPanel.hoverSprite` left by the espionage overlay aside) | Turn, title, empire, treaty, the sabotage line; Manage Spies, Close. **Fixed: the lone empire tab the game draws was not offered** (only with two or more) and had no hotspot; **the title was spoken twice** (as for espionage). |
+
+### Galactic Council
+
+| State | /coverage | Notes |
+|---|---|---|
+| Convene | covered | Matched the screenshot. |
+| Voter summary | 3 areas, 0 uncovered | **Fixed: raw markup spoken** ("population.<br>10 votes", COUNCIL_SUMMARY): every game text the diplomacy screens read now loses the game's markup. **Missing: the turn drawn at its top left**: now read first. Voters with votes and treaties; Skip to Mrrshan Vote, Continue Voting. |
+| Player's vote, adjournment | covered | Candidates (leader, empire), Abstain, View Voter Summary; Abstain: "The Mrrshan Clan abstains (3 votes)", totals; "The High Council Adjourns" with Continue. Each matched its screenshot. |
+
+### Not verified, open
+
+- Accept/Reject Ruling (ends the game), the frame page, Manage Diplomats' recall and mute (operated in the earlier audit, not again), alliances (stars, the "Ally" cells) and final-war texts: this game reached none of them.
+- GNN alliance notices and the diplomatic map alerts (alliance weakening, trade matured, trespassing) were not brought up.
+- The StringDialog's field is named "text" (DialogScreen's fallback; front-end screens).
+- The game's Ctrl+click 20-step on the security tax has no key (as ruled for the governor's counts); Home/End reach the ends.
