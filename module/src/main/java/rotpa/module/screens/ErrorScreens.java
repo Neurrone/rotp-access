@@ -2,7 +2,6 @@ package rotpa.module.screens;
 
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.List;
 import java.util.function.Supplier;
 
@@ -70,29 +69,52 @@ public final class ErrorScreens {
             return lines.isEmpty() ? Loc.get("ui", "error.title") : lines.get(0);
         }
 
+        // What ErrorUI.paint draws, in its order: the title (the screen's
+        // name), the OS, the request, the email and Reddit addresses, the
+        // exception and its stack, the version. Its texts are hard-coded
+        // English in the game, read from its own fields.
         private static List<String> lines(ErrorUI ui) {
-            String report = ui == null ? null : Reflect.call(ui, "textForReport");
-            if (report == null) {
-                return Collections.emptyList();
-            }
             List<String> out = new ArrayList<String>();
-            for (String l : report.split("\\r?\\n")) {
-                if (!l.trim().isEmpty()) {
-                    out.add(l.trim());
-                }
+            if (ui == null) {
+                return out;
             }
+            String[] mode = Reflect.get(ui, "mode");
+            String[] file = Reflect.get(ui, "file");
+            Integer m = Reflect.getStatic(ErrorUI.class, "errorMode");
+            String title = Reflect.getStatic(ErrorUI.class, "BASE_TITLE");
+            String desc1 = Reflect.getStatic(ErrorUI.class, "DESC_1");
+            String desc2 = Reflect.getStatic(ErrorUI.class, "DESC_2");
+            Throwable e = Reflect.get(ui, "exception");
+            if (mode == null || file == null || m == null || m < 0 || m >= mode.length || title == null
+                    || e == null) {
+                return out;
+            }
+            out.add(title + mode[m]);
+            out.add(String.valueOf((Object) Reflect.get(ui, "osTxt")));
+            out.add(desc1 + file[m] + desc2);
+            out.add("Email: Broken.Registry@protonmail.com");
+            out.add("Reddit: www.Reddit.com/r/rotp");
+            out.add(e.toString());
+            for (StackTraceElement line : e.getStackTrace()) {
+                out.add(line.toString());
+            }
+            out.add("Version:" + rotp.Rotp.releaseId);
             return out;
         }
 
         @Override
         public void build(GraphBuilder b) {
             final ErrorUI ui = (ErrorUI) panel();
+            if (ui == null) {
+                return;
+            }
             List<String> lines = lines(ui);
             for (int i = 1; i < lines.size(); i++) {
                 b.addItem(ControlId.structural(CompositeKey.of("error-report", "line", i)), line(lines.get(i)));
             }
+            // The game's "Click or Escape to Continue..." (drawSkipText): back to the main menu.
             b.addItem(ControlId.structural(CompositeKey.of("error-report", "back")),
-                    button(() -> Loc.get("ui", "error.back"), () -> Reflect.call(ui, "advanceMode")));
+                    button(() -> GameText.t("CLICK_CONTINUE"), () -> Reflect.call(ui, "advanceMode")));
         }
     }
 
@@ -128,8 +150,15 @@ public final class ErrorScreens {
         public void build(GraphBuilder b) {
             final ErrorDialogPanel d = dialog();
             String error = Reflect.get(d, "error");
-            b.addItem(ControlId.structural(CompositeKey.of("error-dialog", "message")),
-                    line(error == null ? "" : GameText.t(error)));
+            NodeVtable message = line(error == null ? "" : GameText.t(error));
+            // The box the game paints round it (ErrorDialogPanel.paintComponent).
+            message.hotspot = new rotpa.module.game.Hotspot(d, () -> {
+                String text = error == null ? "" : GameText.t(error);
+                int boxWidth = d.getFontMetrics(d.narrowFont(20)).stringWidth(text) + d.scaled(70);
+                return new java.awt.Rectangle((d.getWidth() - boxWidth) / 2, d.getHeight() / 3, boxWidth,
+                        d.scaled(40));
+            });
+            b.addItem(ControlId.structural(CompositeKey.of("error-dialog", "message")), message);
             b.addItem(ControlId.structural(CompositeKey.of("error-dialog", "ok")),
                     button(() -> Loc.get("ui", "error.ok"), () -> Reflect.call(d, "exit")));
         }
@@ -171,6 +200,18 @@ public final class ErrorScreens {
             return overlay();
         }
 
+        // A button the overlay draws as a map sprite (its okButton, restartButton...), where it was drawn.
+        private static NodeVtable sprite(NodeVtable vt, IMapOverlay o, String field) {
+            final rotp.ui.sprites.MapSprite s = Reflect.get(o, field);
+            RotPUI ui = RotPUI.instance();
+            if (s != null && ui.selectedPanel() instanceof MainUI) {
+                final java.awt.Component map = ((MainUI) ui.selectedPanel()).map();
+                vt.hotspot = new rotpa.module.game.Hotspot(map,
+                        () -> new java.awt.Rectangle(s.mapX(), s.mapY(), s.width(), s.height()));
+            }
+            return vt;
+        }
+
         private static String prefix(IMapOverlay o) {
             return o instanceof MapOverlayMemoryLow ? "MAIN_MEMORY_LOW"
                     : o instanceof MapOverlayJava32Bit ? "MAIN_JAVA_32BIT" : "MAIN_AUTOSAVE_FAILED";
@@ -196,15 +237,17 @@ public final class ErrorScreens {
                 final MapOverlayMemoryLow m = (MapOverlayMemoryLow) o;
                 // Restart relaunches the game from this point (Rotp.restartFromLowMemory).
                 b.addItem(ControlId.structural(CompositeKey.of("map-warning", "restart")),
-                        button(() -> GameText.t("MAIN_MEMORY_LOW_RESTART"), m::restart));
+                        sprite(button(() -> GameText.t("MAIN_MEMORY_LOW_RESTART"), m::restart), m, "restartButton"));
                 b.addItem(ControlId.structural(CompositeKey.of("map-warning", "skip")),
-                        button(() -> GameText.t("MAIN_MEMORY_LOW_SKIP"), m::skip));
+                        sprite(button(() -> GameText.t("MAIN_MEMORY_LOW_SKIP"), m::skip), m, "skipButton"));
             } else if (o instanceof MapOverlayJava32Bit) {
                 b.addItem(ControlId.structural(CompositeKey.of("map-warning", "ok")),
-                        button(() -> GameText.t("MAIN_JAVA_32BIT_OK"), ((MapOverlayJava32Bit) o)::ok));
+                        sprite(button(() -> GameText.t("MAIN_JAVA_32BIT_OK"), ((MapOverlayJava32Bit) o)::ok), o,
+                                "okButton"));
             } else {
                 b.addItem(ControlId.structural(CompositeKey.of("map-warning", "ok")),
-                        button(() -> GameText.t("MAIN_AUTOSAVE_FAILED_OK"), ((MapOverlayAutosaveFailed) o)::ok));
+                        sprite(button(() -> GameText.t("MAIN_AUTOSAVE_FAILED_OK"), ((MapOverlayAutosaveFailed) o)::ok),
+                                o, "okButton"));
             }
         }
     }

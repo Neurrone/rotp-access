@@ -357,6 +357,11 @@ public final class DialogScreen extends AccessScreen implements WindowScreen {
 
     // The name a control goes by: its text, its label, its tooltip, its accessible name.
     private static String nameOf(Component c) {
+        // The game's list dialog labels its Guide toggle "?" (ListDialogUI, action "Guide").
+        if (c instanceof AbstractButton && "Guide".equals(((AbstractButton) c).getActionCommand())
+                && "?".equals(((AbstractButton) c).getText())) {
+            return GameText.t("SETTINGS_GUIDE");
+        }
         if (c instanceof AbstractButton) {
             String t = HtmlLines.flat(((AbstractButton) c).getText());
             if (!t.isEmpty()) {
