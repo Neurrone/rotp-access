@@ -271,6 +271,11 @@ public final class DialogScreen extends AccessScreen implements WindowScreen {
                 prompt = HtmlLines.flat(((JLabel) c).getText());
             } else if (c instanceof JTextComponent) {
                 b.addItem(ControlId.forObject(c), text((JTextComponent) c, d, prompt));
+                if (!((JTextComponent) c).isEditable()) {
+                    // A read-only text above a field is its request (StringDialogUI.requestText:
+                    // the leader rename dialog's "Enter the new ... Name:"): it names the field.
+                    prompt = HtmlLines.flat(((JTextComponent) c).getText());
+                }
             } else if (c instanceof JComboBox) {
                 b.addItem(ControlId.forObject(c), combo((JComboBox<?>) c));
             } else if (c instanceof AbstractButton) {

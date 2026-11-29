@@ -526,3 +526,7 @@ Strict element-by-element pass after the owner found drawn text left unread and 
 
 ### Not verified
 - The Version click (network), Save, Load of a file, picking a GMO file, the error box (ErrorDialogPanel) and the map warnings (not re-walked), the mod's Events page (not opened), a real rebind on the Keys pages (not repeated), the autoplay warning live.
+
+## Leader rename dialog (StringDialogUI), 2026-11-29
+
+Its request sits above the field as read-only text (StringDialogUI.requestText), not a label, so the field fell back to "text". A read-only text before a field now names it: opened with the game's own title and label texts, the dialog read "Enter the new Khan Mrrshan Name:, text field, Miamar"; Cancel (Tab, Enter) closed it unchanged. Open: Escape while the field has the real keyboard focus was reported to do nothing (seen only through the dev /input, which sends unclaimed keys to the main window): to be checked with real keys.
