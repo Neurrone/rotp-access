@@ -36,8 +36,12 @@ public final class MainMenuScreen extends GameScreen {
             "developerText", "artistText", "graphicDsnrText", "writerText", "soundText", "translatorText",
             "slideshowText"};
 
-    public MainMenuScreen() {
+    private final rotpa.module.game.Dropdown languages;
+
+    public MainMenuScreen(rotpa.core.nav.GraphNavigator nav) {
         super(GameUI.class);
+        languages = new rotpa.module.game.Dropdown(nav,
+                ControlId.structural(CompositeKey.of("main-menu", "language")));
     }
 
     @Override
@@ -80,11 +84,11 @@ public final class MainMenuScreen extends GameScreen {
 
     // The language flag (GameUI.languageBox): hovering it shows the game's
     // list of languages (GameLanguagePane, one box a language), and a click
-    // on one picks it. Here: a "Language" group with one choice per
-    // language, the current one selected. Focus on a choice hovers the flag
-    // (the list opens) and then that language; Enter clicks it, as the mouse
-    // does. Leaving the group moves the hover off the list, which closes it.
-    private static void language(GraphBuilder b, final BasePanel ui) {
+    // on one picks it. Here a dropdown (owner ruling): opening it hovers the
+    // flag, so the game's list shows; each choice hovers its line; Enter
+    // clicks it, as the mouse does; closing it takes the mouse off the list,
+    // which hides it again.
+    private void language(GraphBuilder b, final BasePanel ui) {
         final java.awt.Rectangle box = rotpa.module.game.Reflect.get(ui, "languageBox");
         final rotp.util.LanguageManager lm = rotp.util.LanguageManager.current();
         final java.awt.Component pane = rotpa.module.game.Reflect.get(ui, "languagePanel");
@@ -92,42 +96,43 @@ public final class MainMenuScreen extends GameScreen {
         if (box == null || box.width <= 0 || lm == null || langs == null) {
             return;
         }
+        final Runnable showList = () -> rotpa.module.game.Mouse.hover(ui, rotpa.module.game.Mouse.center(box));
+        final Runnable hideList = () -> {
+            if (pane.isShowing()) {
+                pane.dispatchEvent(new java.awt.event.MouseEvent(pane, java.awt.event.MouseEvent.MOUSE_EXITED,
+                        System.currentTimeMillis(), 0, -1, -1, 0, false, java.awt.event.MouseEvent.NOBUTTON));
+            }
+        };
         int n = Math.min(langs.length, lm.languageNames().size());
-        b.pushContext(Loc.get("ui", "menu.language"));
+        List<rotpa.module.game.Dropdown.Option> options = new java.util.ArrayList<rotpa.module.game.Dropdown.Option>();
         for (int i = 0; i < n; i++) {
             final int lang = i;
             final java.awt.Rectangle r = langs[i];
-            rotpa.core.graph.NodeVtable vt = new rotpa.core.graph.NodeVtable();
-            vt.controlType = rotpa.core.graph.ControlTypes.BUTTON;
-            vt.announcements = java.util.Arrays.asList(
-                    rotpa.core.graph.NodeAnnouncement.kinded(() -> lm.languageNames().get(lang),
-                            rotpa.core.graph.AnnouncementKinds.LABEL),
-                    new rotpa.core.graph.NodeAnnouncement(() -> rotp.util.LanguageManager.selectedLanguage() == lang
-                            ? Loc.get("ui", "state.selected") : null, true,
-                            rotpa.core.graph.AnnouncementKinds.SELECTED));
-            vt.searchText = () -> lm.languageNames().get(lang);
-            vt.onFocus = () -> {
-                rotpa.module.game.Mouse.hover(ui, rotpa.module.game.Mouse.center(box));
-                if (pane.isShowing()) {
-                    rotpa.module.game.Mouse.hover(pane, rotpa.module.game.Mouse.center(r));
-                }
-            };
-            vt.onClick = (button, mods) -> {
-                rotpa.module.game.Mouse.hover(ui, rotpa.module.game.Mouse.center(box));
-                if (!pane.isShowing()) {
-                    rotpa.contracts.ModLog.error("language: the game's list did not open on the flag", null);
-                    rotpa.module.Speech.say(Loc.get("ui", "state.unavailable"));
-                    return;
-                }
-                rotpa.module.game.Modifiers.around(mods,
-                        () -> rotpa.module.game.Mouse.click(pane, rotpa.module.game.Mouse.center(r), button, mods));
-            };
-            // Its line in the list while the list is open, and the flag that opens it.
-            vt.hotspot = new rotpa.module.game.Hotspot(ui,
-                    () -> pane.isShowing() ? paneToPanel(pane, ui, r) : box).with(() -> box);
-            b.addItem(ControlId.structural(CompositeKey.of("main-menu", "language", lang)), vt);
+            options.add(new rotpa.module.game.Dropdown.Option(
+                    ControlId.structural(CompositeKey.of("main-menu", "language", lang)),
+                    () -> lm.languageNames().get(lang),
+                    () -> rotp.util.LanguageManager.selectedLanguage() == lang,
+                    (button, mods) -> {
+                        showList.run();
+                        if (!pane.isShowing()) {
+                            rotpa.contracts.ModLog.error("language: the game's list did not open on the flag", null);
+                            rotpa.module.Speech.say(Loc.get("ui", "state.unavailable"));
+                            return;
+                        }
+                        rotpa.module.game.Modifiers.around(mods, () -> rotpa.module.game.Mouse.click(pane,
+                                rotpa.module.game.Mouse.center(r), button, mods));
+                    },
+                    () -> {
+                        showList.run();
+                        if (pane.isShowing()) {
+                            rotpa.module.game.Mouse.hover(pane, rotpa.module.game.Mouse.center(r));
+                        }
+                    },
+                    new rotpa.module.game.Hotspot(ui, () -> pane.isShowing() ? paneToPanel(pane, ui, r) : box)
+                            .with(() -> box)));
         }
-        b.popContext();
+        languages.build(b, () -> Loc.get("ui", "menu.language"), lm::selectedLanguageName,
+                new rotpa.module.game.Hotspot(ui, () -> box), hideList, showList, hideList, options);
     }
 
     // A rectangle of the language pane, in the menu panel's coordinates (the hotspot's owner).
@@ -185,5 +190,11 @@ public final class MainMenuScreen extends GameScreen {
     @Override
     public java.util.List<rotpa.core.nav.KeyOffer> keys() {
         return rotpa.module.game.HelpHotkeys.offers("SETUP_GAME_HELP_HK", "main-menu.game", rotpa.module.game.HelpHotkeys::modHelpKey);
+    }
+
+    /** Escape closes an open dropdown; otherwise it is the game's. */
+    @Override
+    public boolean onCancel() {
+        return languages.cancel();
     }
 }

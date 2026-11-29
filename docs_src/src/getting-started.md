@@ -26,7 +26,7 @@ The main menu lists the game's own buttons: Continue, New Game, Load Game, Save 
 
 ## Starting a game
 
-1. Choose New Game. The species setup comes first: arrow through the species, your leader and home world names and ship set; the empire colours are a list of their own, where `Enter` picks one. Then Next.
+1. Choose New Game. The species setup comes first: arrow through the species, your leader and home world names and ship set; the empire colour is a dropdown: `Enter` opens it, `Up` and `Down` move through the colours, `Enter` picks one and `Escape` closes it unchanged. Then Next.
 2. The galaxy setup follows: shape, size, difficulty and opponents, each changed with `Left` and `Right`. The preview is read as the galaxy's size and spacing.
 3. Start the game. The story of your species is read; Begin opens the galaxy map.
 

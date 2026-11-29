@@ -52,8 +52,8 @@ public class RotpaModule implements ModModule {
         nav = new GraphNavigator(h.speech());
         screens = new ScreenManager(nav, h.speech());
         Speech.install(h.speech());
-        screens.register(new rotpa.module.screens.MainMenuScreen());
-        rotpa.module.screens.FrontEndScreens.register(screens);
+        screens.register(new rotpa.module.screens.MainMenuScreen(nav));
+        rotpa.module.screens.FrontEndScreens.register(screens, nav);
         screens.register(new rotpa.module.screens.GalaxySetupScreen(nav));
         screens.register(new rotpa.module.screens.OptionsScreen(nav));
         screens.register(new rotpa.module.screens.DialogScreen(nav));
