@@ -62,6 +62,9 @@ public final class RotpaAgent {
     private static final String[][] PAINT = {
             {"rotp.ui.RotPUI", "paint"},
             {"rotp.ui.main.GalaxyMapPanel", "paintComponent"},
+            // Tactical combat: the AI's stack turns run on the EDT, painting as
+            // they go; the combat narrator reads each stack turn's changes here.
+            {"rotp.ui.combat.ShipBattleUI", "paintComponent"},
     };
 
     private static void installHooks(Instrumentation inst) {

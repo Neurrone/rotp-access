@@ -21,5 +21,8 @@ public final class Events {
     /** A result of the player's own action, read back from the game. */
     public static final String RESULT = "result";
 
-    public static final List<String> ALL = Arrays.asList(NOTICE, ALERT, TURN, RESULT);
+    /** What happened in a space battle: each stack's turn, the results. */
+    public static final String COMBAT = "combat";
+
+    public static final List<String> ALL = Arrays.asList(NOTICE, ALERT, TURN, RESULT, COMBAT);
 }

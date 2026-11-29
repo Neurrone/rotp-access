@@ -59,6 +59,7 @@ public class RotpaModule implements ModModule {
         buffers = new Buffers(nav, events, h.speech());
         InputRegistry keys = RotpaKeys.build(help, buffers, nav, h.speech());
         help.setKeys(keys);
+        rotpa.module.combat.Combat.install(screens, keys, events, nav);
         input = new RotpaInput(screens, nav, help, keys, h.speech(), state);
         if (h.speech().isMuted()) {
             muteGameSound();
@@ -86,6 +87,7 @@ public class RotpaModule implements ModModule {
         }
         rotpa.module.game.TextEdit.tick();
         screens.tick();
+        rotpa.module.combat.Combat.tick();
         help.tick();
         buffers.tick();
     }
@@ -144,6 +146,9 @@ public class RotpaModule implements ModModule {
     @Override
     public void paint(String where, Object component, Graphics g) {
         // The map cursor outline arrives with the map screen.
+        if (state.enabled()) {
+            rotpa.module.combat.Combat.paint(component);
+        }
     }
 
     @Override
