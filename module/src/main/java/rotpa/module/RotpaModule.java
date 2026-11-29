@@ -102,6 +102,7 @@ public class RotpaModule implements ModModule {
         }
         state.tick();
         drainGameEvents();
+        state.flushSaves(); // after the drain: a load in it is applied first
         if (!state.enabled()) {
             return;
         }

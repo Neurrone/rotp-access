@@ -155,8 +155,37 @@ final class ModState {
         }
     }
 
-    /** The game wrote a save: write the sidecar next to it (play by email: each seat's own file). */
+    // Saves seen in this drain of the game's events, written at its end.
+    private final List<File> pendingSaves = new ArrayList<File>();
+
+    /**
+     * The game wrote a save; its sidecar is written once this drain of the
+     * game's events is done ({@link #flushSaves}). A load saves the game it
+     * loads before the load's own event arrives (a hot-seat load writes its
+     * last safe checkpoint and the recent save as it opens): written at once,
+     * those sidecars would hold the state of no game, over the sidecar the
+     * load is about to read.
+     */
     void saved(File save) {
+        if (!pendingSaves.contains(save)) {
+            pendingSaves.add(save);
+        }
+    }
+
+    /** After each drain of the game's events: the sidecars of the saves it held. */
+    void flushSaves() {
+        if (pendingSaves.isEmpty()) {
+            return;
+        }
+        List<File> saves = new ArrayList<File>(pendingSaves);
+        pendingSaves.clear();
+        for (File save : saves) {
+            write(save);
+        }
+    }
+
+    // The sidecar next to the save (play by email: each seat's own file).
+    private void write(File save) {
         stash();
         PlayByEmail pbem = playByEmail();
         if (pbem != null) {
