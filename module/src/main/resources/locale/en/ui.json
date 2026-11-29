@@ -234,6 +234,7 @@
   "design.auto_state.one": "{state}, {count} ship, {source}, {governor}",
   "design.auto_tag.one": "{label} {count} ship, {source}, {governor}",
   "design.auto_governor_count": "governor's count",
+  "design.governor_count_value": "Governor's {count}",
   "design.auto_own_count": "own count",
   "design.governor_on": "governor on",
   "design.governor_off": "governor off",

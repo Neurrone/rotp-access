@@ -164,7 +164,9 @@ Dev port 8775, quick-start Bulrathi game, 1427x892.
 |---|---|---|
 | Rename / deploy dialog (ConfirmCreateUI) | 3 areas, 0 uncovered (3 controls, all with hotspots) | The name field, then Rename (Deploy) and Cancel as controls of their own. The game refocuses the field on every paint, so the field is declared held by the game (`TextEdit.heldByGame`): Up/Down leave it for the buttons, and on a button the mod's keys apply. The buttons are no longer in `Coverage.IGNORED`. |
 
-Operated and confirmed: typed into the name (echoed), Down to Rename, Enter: "Renamed to ScoutX" and `/eval` read the new name; Cancel: "name unchanged"; a new design from the Available slot (D), Down to Deploy, Enter: "Paw deployed", `/eval` active. The screenshot showed the dialog with the focused button hovered.
+| Automation buttons of a deployed design (Auto Scout, Attack, Colonize) | the button's area is claimed by both of its controls | Each button is followed by "Governor's Scout Count: 1" (the game's GOVERNOR_AUTO_*_COUNT words), a slider standing for the game's Alt+wheel over the button; on the button itself Left/Right are the wheel (1 ship) and Shift+Left/Right the Shift wheel (5). The game's Ctrl+wheel (20) has no key of its own (Ctrl+arrows are the buffer keys); every count is reachable by 1 and 5 steps. |
+
+Operated and confirmed: Auto Scout on (Enter), Right, Shift+Right: "checked, 2 ships, own count", "7 ships"; the governor's count Right, Shift+Right, Left: 2, 7, 6; `/eval` read own 7, governor 6. Dialog: typed into the name (echoed), Down to Rename, Enter: "Renamed to ScoutX" and `/eval` read the new name; Cancel: "name unchanged"; a new design from the Available slot (D), Down to Deploy, Enter: "Paw deployed", `/eval` active. The screenshot showed the dialog with the focused button hovered.
 
 ## Sliders: Home/End (keymap), 2026-11-29
 

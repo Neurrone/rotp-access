@@ -3,7 +3,6 @@
 Loose ends found while building and merging, with where they came from. Remove a line when it is done.
 
 - Tech news prompt (DiscoverTechUI): the reallocate and frame-empire modes are implemented but never seen live. (phase 4)
-- Design screen: the governor's auto-design count (Alt+wheel) and the Shift/Ctrl wheel steps on auto counts are not reachable. (phase 4)
 - Options search results: focus does not point the sighted view at the focused result. (phase 1 merge)
 - Hot seat: hot-seat saves go through HotSeatPersistence.save, which needs a hook so they get sidecars. (phase 9)
 - SelectNewTechUI: the game's own Up/Down may overrun its list with more than 10 techs (game bug; the mod never sends it those keys). (phase 4)

@@ -834,10 +834,33 @@ final class DesignScreen extends GameScreen {
         vt.hotspot = GameControls.spot(config(), () -> (Shape) area(areaField));
         vt.onClick = (button, mods) -> GameControls.click(config(), (Shape) area(areaField), button, 0,
                 GameText.t(labelKey));
-        vt.onAdjust = (sign, large) -> GameControls.wheel(config(), (Shape) area(areaField), -sign, 0,
-                GameText.t(labelKey));
+        // The game's wheel over the button: one ship a notch, Shift five.
+        vt.onAdjust = (sign, large) -> GameControls.wheel(config(), (Shape) area(areaField), -sign,
+                large ? InputEvent.SHIFT_DOWN_MASK : 0, GameText.t(labelKey));
         vt.stateText = state;
         b.addItem(ControlId.structural("design.auto." + id), vt);
+
+        // The governor's own count for this automation: the game's Alt+wheel
+        // over the same button (GovernorOptions.autoScout/autoColony/autoAttack).
+        final String govKey = "scout".equals(id) ? "GOVERNOR_AUTO_SCOUT_COUNT"
+                : "attack".equals(id) ? "GOVERNOR_AUTO_ATTACK_COUNT" : "GOVERNOR_AUTO_COLONY_COUNT";
+        final Supplier<String> govCount = () -> {
+            GovernorOptions gov = GameSession.instance().getGovernorOptions();
+            int n = "scout".equals(id) ? gov.getAutoScoutShipCount()
+                    : "attack".equals(id) ? gov.getAutoAttackShipCount() : gov.getAutoColonyShipCount();
+            return Loc.get("ui", "design.governor_count_value", "count", GameText.t(govKey, String.valueOf(n)));
+        };
+        NodeVtable gvt = new NodeVtable();
+        gvt.controlType = ControlTypes.SLIDER;
+        gvt.announcements = new ArrayList<NodeAnnouncement>(Arrays.asList(
+                new NodeAnnouncement(govCount, true, AnnouncementKinds.LABEL)));
+        gvt.details = () -> GameControls.lines(GameText.t(helpKey));
+        gvt.onFocus = vt.onFocus;
+        gvt.hotspot = vt.hotspot;
+        gvt.onAdjust = (sign, large) -> GameControls.wheel(config(), (Shape) area(areaField), -sign,
+                InputEvent.ALT_DOWN_MASK | (large ? InputEvent.SHIFT_DOWN_MASK : 0), govCount.get());
+        gvt.stateText = govCount;
+        b.addItem(ControlId.structural("design.autogov." + id), gvt);
     }
 
     // The design as it now stands, after an auto design: its parts and totals.
