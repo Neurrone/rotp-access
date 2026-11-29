@@ -106,7 +106,19 @@ public final class GalaxyMap {
         // The map screen must be the one on top: an overlay of the mod's own
         // (the key help) leaves the map shown underneath, and its keys are
         // the overlay's.
-        return mapShown() && nav.screen() == screen && !screen.examining() && !picker.open();
+        if (picker.open()) {
+            return false;
+        }
+        MapHost host = MapHosts.shown();
+        if (host != null) {
+            return host.cursorActive();
+        }
+        return mapShown() && nav.screen() == screen && !screen.examining();
+    }
+
+    /** Another screen's map the cursor works on is showing ({@link MapHost}). */
+    boolean hostShown() {
+        return MapHosts.shown() != null;
     }
 
     MapMemory mem() {
@@ -215,7 +227,7 @@ public final class GalaxyMap {
     }
 
     public void paint(String where, Object component, Graphics g) {
-        if (!"rotp.ui.main.GalaxyMapPanel".equals(where) || !GameMap.inGame() || !mapShown()) {
+        if (!"rotp.ui.main.GalaxyMapPanel".equals(where) || !GameMap.inGame() || !(mapShown() || hostShown())) {
             return;
         }
         MapMemory m = mem();
@@ -223,6 +235,11 @@ public final class GalaxyMap {
     }
 
     // ---- the cursor ----
+
+    /** The cursor cell's glance (for a host screen announcing its map). */
+    public String cursorGlance() {
+        return glanceHere();
+    }
 
     String glanceHere() {
         MapMemory m = mem();
@@ -416,6 +433,10 @@ public final class GalaxyMap {
 
     /** The selected sprite as a map object, or null. */
     static IMappedObject selectionObject() {
+        MapHost host = MapHosts.shown();
+        if (host != null) {
+            return host.selection();
+        }
         MainUI main = GameMap.mainUI();
         Sprite s = main == null ? null : main.clickedSprite();
         return s instanceof StarSystem || s instanceof Ship ? (IMappedObject) s : null;
@@ -758,6 +779,11 @@ public final class GalaxyMap {
      * hover is cleared so the side panel shows the selection.
      */
     void selectThing(Thing t, boolean interrupt) {
+        MapHost host = MapHosts.shown();
+        if (host != null) {
+            host.select((Sprite) t.ref());
+            return;
+        }
         MainUI main = GameMap.mainUI();
         if (main == null) {
             return;
@@ -785,6 +811,11 @@ public final class GalaxyMap {
         String ended = endSweep();
         if (ended != null) {
             speech.speak(ended, true);
+        }
+        MapHost host = MapHosts.shown();
+        if (host != null) {
+            host.examine();
+            return;
         }
         if (selectionObject() == null && alerts.count() == 0) {
             speech.speak(Loc.get("ui", "map.selection.none"), ended == null);

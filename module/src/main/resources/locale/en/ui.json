@@ -71,6 +71,17 @@
   "state.unavailable": "unavailable",
   "position": "{index} of {count}",
 
+  "empire.join": "{a}. {b}",
+  "empire.map_title": "{title}. {glance}",
+  "empire.title_tab": "{title}, {tab}",
+  "empire.flag.none": "No flag",
+  "empire.flag.previous": "previous flag colour",
+  "empire.flag.reset": "no flag",
+  "empire.flag.cycle": "next or previous flag colour",
+  "empire.systems.panel": "System",
+  "empire.systems.notes": "System notes",
+  "empire.systems.not_selectable": "Only stars can be selected here",
+
   "nav.no_match": "no match for {text}",
   "nav.search_cleared": "search cleared",
   "nav.no_details": "no details",

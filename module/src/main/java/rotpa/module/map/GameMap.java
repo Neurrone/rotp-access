@@ -54,7 +54,12 @@ final class GameMap {
         return p instanceof MainUI ? (MainUI) p : null;
     }
 
+    /** The map the cursor works on: a host screen's when one shows ({@link MapHosts}), else the main map's. */
     static GalaxyMapPanel mapPanel() {
+        MapHost h = MapHosts.shown();
+        if (h != null) {
+            return h.mapPanel();
+        }
         MainUI m = mainUI();
         return m == null ? null : m.map();
     }

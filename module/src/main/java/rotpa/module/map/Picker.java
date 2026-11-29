@@ -49,7 +49,7 @@ public final class Picker extends AccessScreen {
 
     @Override
     public boolean isActive() {
-        if (open && !map.mapShown()) {
+        if (open && !map.mapShown() && !map.hostShown()) {
             open = false;
         }
         return open;
