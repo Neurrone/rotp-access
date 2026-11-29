@@ -62,6 +62,7 @@ public final class PaintedText {
         vt.announcements = parts;
         vt.details = hints != null ? hints : Collections::emptyList;
         vt.searchText = t::displayText;
+        vt.hotspot = new Hotspot(panel, t::bounds);
         vt.onFocus = () -> {
             if (shown(t)) {
                 Mouse.hover(panel, Mouse.center(t.bounds()));
@@ -82,6 +83,7 @@ public final class PaintedText {
         NodeVtable vt = new NodeVtable();
         vt.controlType = ControlTypes.TEXT;
         vt.announcements = Arrays.asList(new NodeAnnouncement(t::displayText, true, AnnouncementKinds.LABEL));
+        vt.hotspot = new Hotspot(t.panel(), t::bounds);
         return vt;
     }
 }

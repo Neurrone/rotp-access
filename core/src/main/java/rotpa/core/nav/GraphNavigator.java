@@ -540,6 +540,14 @@ public final class GraphNavigator {
 
     // ---- reading the focus back ----
 
+    /** Every node of the attached screen's current render, in declaration order (dev checks). */
+    public List<GraphNode> renderedNodes() {
+        if (graph == null || !graph.rerender()) {
+            return new ArrayList<GraphNode>();
+        }
+        return new ArrayList<GraphNode>(graph.current().order);
+    }
+
     /** The focused node, or null. */
     public GraphNode focusedNode() {
         return graph != null ? graph.currentNode() : null;

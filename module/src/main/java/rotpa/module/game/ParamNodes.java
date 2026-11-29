@@ -158,6 +158,7 @@ public final class ParamNodes {
         final Where where = s.where;
         final Consumer<String> feedback = s.feedback;
         NodeVtable vt = new NodeVtable();
+        vt.hotspot = where == null ? null : new Hotspot(panel, where);
         vt.controlType = s.type != null ? s.type : type(p);
         List<NodeAnnouncement> parts = new ArrayList<NodeAnnouncement>();
         parts.add(new NodeAnnouncement(label, false, AnnouncementKinds.LABEL));
