@@ -70,6 +70,20 @@ final class RotpaKeys {
         keys.register(InputAction.nav(NavAction.CANCEL, "help.nav.CANCEL")
                 .bind(KeyChord.of(KeyEvent.VK_ESCAPE, "key.escape")).unlisted());
 
+        // The in-game glances (in-game screens only; elsewhere the keys are the game's).
+        keys.register(InputAction.of("glance.turn", "help.glance.turn")
+                .bind(KeyChord.of(KeyEvent.VK_K, "key.k").ctrl())
+                .when(Glances::inGame)
+                .handle(d -> speech.speak(Glances.turn(), true)));
+        keys.register(InputAction.of("glance.treasury", "help.glance.treasury")
+                .bind(KeyChord.of(KeyEvent.VK_B, "key.b").ctrl())
+                .when(Glances::inGame)
+                .handle(d -> speech.speak(Glances.treasury(), true)));
+        keys.register(InputAction.of("glance.research", "help.glance.research")
+                .bind(KeyChord.of(KeyEvent.VK_PERIOD, "key.period").ctrl())
+                .when(Glances::inGame)
+                .handle(d -> speech.speak(Glances.research(), true)));
+
         // Review buffers, everywhere (they only read, so also over an overlay).
         keys.register(InputAction.of("buffer.next", "help.buffer.next")
                 .bind(KeyChord.of(KeyEvent.VK_RIGHT, "key.right").ctrl())

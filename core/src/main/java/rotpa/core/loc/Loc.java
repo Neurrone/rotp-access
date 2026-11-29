@@ -88,6 +88,47 @@ public final class Loc {
         return substitute(template != null ? template : def, vars);
     }
 
+    /**
+     * A counted string: the form the count calls for in the language that has
+     * the string ({@link PluralRules}), from {@code key.one}, {@code key.few}
+     * or the plain key (the MANY sentence, also the fallback for a missing
+     * form). The count is available to the template as {count}.
+     */
+    public static String plural(String table, String key, int count, Object... vars) {
+        Object[] all = new Object[vars.length + 2];
+        System.arraycopy(vars, 0, all, 0, vars.length);
+        all[vars.length] = "count";
+        all[vars.length + 1] = count;
+        String template = null;
+        if (!FALLBACK_LANGUAGE.equals(language) && inTable(current, table, key)) {
+            template = form(current, table, key, PluralRules.of(language, count));
+        }
+        if (template == null && inTable(fallback, table, key)) {
+            template = form(fallback, table, key, PluralRules.of(FALLBACK_LANGUAGE, count));
+        }
+        if (template == null) {
+            return get(table, key, all); // logs the missing key
+        }
+        return substitute(template, all);
+    }
+
+    private static boolean inTable(Map<String, Map<String, String>> tables, String table, String key) {
+        Map<String, String> t = tables.get(table);
+        return t != null && t.containsKey(key);
+    }
+
+    private static String form(Map<String, Map<String, String>> tables, String table, String key,
+            PluralRules.Form form) {
+        Map<String, String> t = tables.get(table);
+        String v = null;
+        if (form == PluralRules.Form.ONE) {
+            v = t.get(key + ".one");
+        } else if (form == PluralRules.Form.FEW) {
+            v = t.get(key + ".few");
+        }
+        return v != null ? v : t.get(key);
+    }
+
     private static String lookup(String table, String key) {
         if (!FALLBACK_LANGUAGE.equals(language)) {
             Map<String, String> t = current.get(table);
