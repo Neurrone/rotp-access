@@ -103,6 +103,8 @@ final class GameOverScreen extends GameScreen {
             Rectangle r = Reflect.get(ui, field);
             return r == null ? null : new Rectangle(r);
         });
+        // Focus hovers the button as the mouse does: the game draws it lit (once its text has faded in).
+        vt.onFocus = () -> GameControls.hover(ui, Reflect.<Rectangle>get(ui, field));
         vt.onActivate = () -> press(ui, field);
         b.addItem(ControlId.structural(CompositeKey.of("game-over", field)), vt);
     }
