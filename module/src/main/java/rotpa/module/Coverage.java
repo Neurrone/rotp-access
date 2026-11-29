@@ -68,6 +68,9 @@ final class Coverage {
         // the field's usage hint.
         IGNORED.add("ConfirmCreateUI.createButtonArea");
         IGNORED.add("ConfirmCreateUI.cancelButtonArea");
+        // The choose-research prompt's scroll bar: every tech on offer is in
+        // the list, and focusing one scrolls it into view (the game's wheel).
+        IGNORED.add("SelectNewTechUI.contactsScroller");
     }
 
     private static final class Element {
