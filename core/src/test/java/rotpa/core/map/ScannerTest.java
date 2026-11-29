@@ -256,6 +256,32 @@ class ScannerTest {
     }
 
     @Test
+    void searchResultsListEachMatchOnceBestMatchFirst() {
+        MapIndex m = MapWords.index(
+                MapWords.at("Solaris", "star", 0, 1),
+                MapWords.at("Asol", "star", 0, 30),
+                MapWords.at("Sol", "colony", 0, 40),
+                MapWords.at("Sol fleet", "fleet", 0, 2),
+                MapWords.at("Vega", "star", 0, 3));
+        List<ScannerCategory> tax = new ArrayList<ScannerCategory>(taxonomy());
+        ScannerCategory results = ScannerSearch.category(tax, "sol", e -> String.valueOf(e.key()), () -> "Results");
+        tax.add(results);
+        Scanner.Query query = new Scanner.Query(tax, m, 0, 0);
+        int last = tax.size() - 1;
+        // Under Systems (its "all" holds everything), each match once, by match then distance:
+        // whole-word starts (the fleet nearer than Sol), then a prefix, then mid-word.
+        List<Scanner.Item> systems = Scanner.scope(query, last, 0);
+        assertEquals(List.of("Sol fleet", "Sol", "Solaris", "Asol"),
+                systems.stream().map(i -> i.entity().key()).toList());
+        assertTrue(Scanner.scope(query, last, 2).isEmpty()); // the fleet was listed under Systems already
+        assertTrue(Scanner.scope(query, last, 1).isEmpty());
+        assertNull(ScannerSearch.category(tax, "  ", e -> "", () -> ""));
+        Scanner s = new Scanner();
+        assertTrue(s.open(ScannerSearch.ID, query));
+        assertEquals("Sol fleet", s.current(query).item().entity().key());
+    }
+
+    @Test
     void fiftyThousandEntities() {
         Random r = new Random(5);
         List<MapEntity> es = new ArrayList<MapEntity>();

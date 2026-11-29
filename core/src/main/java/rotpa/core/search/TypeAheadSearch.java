@@ -227,6 +227,18 @@ public final class TypeAheadSearch {
         return s.substring(0, end);
     }
 
+    /** Match tier of a query against a name, case ignored: 0 best, -1 no match (see matchTier). */
+    public static int tier(String name, String query) {
+        if (name == null || query == null) {
+            return -1;
+        }
+        String q = trimEnd(query).trim();
+        if (q.isEmpty()) {
+            return -1;
+        }
+        return matchTier(name.toLowerCase(), q.toLowerCase(), new int[1]);
+    }
+
     /**
      * Match tier for a prefix against a name (both lowercase), or -1. 0 =
      * start whole word, 1 = start prefix, 2 = mid whole word, 3 = mid word

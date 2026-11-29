@@ -17,9 +17,15 @@ Examples:
 - On a colony in the Planets table: `Shift+Enter` selects a range, `Ctrl+Enter` adds or removes one colony.
 - On the current map alert: `Enter` dismisses it, `Backslash` shows its system on the map.
 
+## Find
+
+`Ctrl+Shift+F` searches the screen you are on by name, every list and group of it at once. Type part of a name (each letter is echoed; `Backspace` removes one), then press `Enter`; `Escape` closes it without searching. Focus moves to the best match and you hear how many matched. `Up` and `Down` step through the matches, `Home` and `End` go to the first and last, and `Escape` ends the search; any other key ends it too and works as usual. On the galaxy map, `Ctrl+Shift+F` searches the map instead (see [Galaxy Map](galaxy-map.md)).
+
+In lists, you can also just type the first letters of an item to jump to it, where the game does not use those letters itself.
+
 ## Mouse wheel
 
-Where the game uses the mouse wheel to step a value, such as a slider or a ship count, `Left` and `Right` do the same.
+Where the game uses the mouse wheel to step a value, such as a slider or a ship count, `Left` and `Right` do the same. `Shift+Left` and `Shift+Right` take larger steps, and on a slider `Home` and `End` go to its minimum and maximum.
 
 ## Quick checks
 

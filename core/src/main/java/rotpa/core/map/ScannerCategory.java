@@ -23,6 +23,11 @@ public record ScannerCategory(Object id, Supplier<String> label, List<Sub> subca
 
     /** A subcategory: an id remembered across rebuilds, a label, an order and a filter. */
     public record Sub(Object id, Supplier<String> label, int order, Predicate<MapEntity> filter) {
+        /** The label text, or the id when no label is supplied. */
+        public String labelText() {
+            return label != null ? label.get() : String.valueOf(id);
+        }
+
         public Sub {
             if (id == null || filter == null) {
                 throw new IllegalArgumentException("scanner subcategory needs an id and a filter");

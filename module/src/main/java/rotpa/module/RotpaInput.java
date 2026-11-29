@@ -79,6 +79,10 @@ final class RotpaInput {
                 }
                 return lastPressClaimed;
             case KeyEvent.KEY_TYPED:
+                if (rotpa.module.find.FindPrompt.active()) {
+                    rotpa.module.find.FindPrompt.typed(e.getKeyChar());
+                    return true;
+                }
                 if (lastPressClaimed) {
                     return true;
                 }
@@ -118,6 +122,11 @@ final class RotpaInput {
         boolean shift = e.isShiftDown();
         boolean ctrl = e.isControlDown();
         boolean alt = e.isAltDown();
+        if (rotpa.module.find.FindPrompt.active()) {
+            // Find's text: every press is the prompt's until Enter or Escape.
+            rotpa.module.find.FindPrompt.press(code, shift, ctrl, alt);
+            return true;
+        }
         if (rotpa.module.keys.KeyCapture.active()) {
             // Rebinding a key from the settings page: this press is the new chord.
             rotpa.module.keys.KeyCapture.press(code, shift, ctrl, alt);

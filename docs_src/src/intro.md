@@ -26,13 +26,8 @@ This documentation is for version 0.1.0, built for the Fusion release of 28 Nove
 
 This is a first release. Things not finished yet:
 
-- The mod settings page inside the game's options is not there yet. See [Mod Settings](mod-settings.md).
-- Find (`Ctrl+Shift+F`) is not there yet.
-- `Home` and `End` on a slider do not jump to its minimum and maximum yet.
-- The map's main button bar (Game, Systems, Fleets, Designs and the others) is reached only by the game's own hotkeys from the map, for example `S` for Systems and `F` for Fleets. F1 lists them.
-- The small map controls on the left edge of the map (zoom, ranges, flight paths) are not reachable.
-- In combat, the information pane's empire summary is not read yet.
-- Some rare screens have not been tried in a real game yet, among them the council's ruling, the sabotage result, bombarding, ground battles, and some fleet orders that need special technologies. They are built to work; if one does not, please [report it](reporting-bugs.md).
+- In combat, while the game plays the battle out by itself (Auto-Play), its narration can come a little late.
+- A few hot seat situations have not been tried in a real match yet: an invasion report, the council, offers between two human players, espionage and sabotage between them, and a player eliminated mid-match. They are built to work; if one does not, please [report it](reporting-bugs.md).
 
 ## Links
 

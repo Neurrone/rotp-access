@@ -1,5 +1,9 @@
 package rotpa.module.map;
 
+import rotpa.core.map.ScannerCategory;
+
+import rotpa.core.map.ScannerSearch;
+
 import java.awt.Graphics;
 import java.util.ArrayList;
 import java.util.List;
@@ -50,7 +54,7 @@ public final class GalaxyMap {
     private final Supplier<MapMemory> memory;
     private final SpeechPipeline speech;
     private final EventLog events;
-    final GraphNavigator nav;
+    public final GraphNavigator nav;
     final MapScreen screen;
     final Picker picker;
     private final TurnWatch turns;
@@ -624,13 +628,58 @@ public final class GalaxyMap {
 
     // ---- scanner ----
 
+    // Find's query while its results are a scanner category (the mod's own
+    // state, not the game's: the matches are found afresh on every press).
+    private String findQuery;
+
     private Scanner.Query query() {
         MapMemory m = mem();
-        return new Scanner.Query(Taxonomy.build(targeting), GameMap.index(), m.east, m.north);
+        List<ScannerCategory> tax = Taxonomy.build(targeting);
+        if (findQuery != null) {
+            ScannerCategory results = ScannerSearch.category(tax, findQuery, e -> Glance.name((Thing) e),
+                    () -> Loc.get("ui", "find.category", "query", findQuery));
+            if (results != null) {
+                tax = new ArrayList<ScannerCategory>(tax);
+                tax.add(results); // last: the other categories keep their places
+            }
+        }
+        return new Scanner.Query(tax, GameMap.index(), m.east, m.north);
+    }
+
+    /**
+     * Find on the map: the things whose name matches, as the scanner's
+     * "Search results" category, last, with the scanner on its first match.
+     * Leaving the category with Ctrl+PgUp/PgDn ends the search.
+     */
+    public void find(String q) {
+        findQuery = q;
+        Scanner.Query query = query();
+        if (!scanner.open(ScannerSearch.ID, query)) {
+            findQuery = null;
+            speech.speak(Loc.get("ui", "find.none", "query", q), true);
+            return;
+        }
+        Scanner.Result r = scanner.current(query);
+        if (r.item() == null) {
+            findQuery = null;
+            speech.speak(Loc.get("ui", "find.none", "query", q), true);
+            return;
+        }
+        int total = 0;
+        for (int sub = 0; sub < r.category().subcategories().size(); sub++) {
+            total += Scanner.scope(query, query.taxonomy().size() - 1, sub).size();
+        }
+        speech.speak(Loc.plural("ui", "find.matches", total, "query", q) + ". "
+                + Loc.get("ui", "scan.scope", "category", r.category().labelText(),
+                        "sub", r.subcategory().labelText(), "item", scanItemText(r)), true);
     }
 
     public void scanCategory(int delta) {
-        speakScan(scanner.category(delta, query()));
+        Scanner.Result r = scanner.category(delta, query());
+        if (findQuery != null && (r.category() == null || !ScannerSearch.ID.equals(r.category().id()))) {
+            findQuery = null; // left the results: the search ends
+        }
+        speakScan(r);
     }
 
     public void scanSubcategory(int delta) {

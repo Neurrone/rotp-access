@@ -967,6 +967,55 @@ public final class GraphNavigator {
         return search.isSearchActive();
     }
 
+    // Find's lead ("3 matches for ..."), said before its first result.
+    private String findLead;
+
+    /**
+     * Find (Ctrl+Shift+F) off the map: the query searched over every control
+     * of the screen, not just the focused stop, best matches first. Focus
+     * goes to the first; while it stays on a result, Up/Down/Home/End step
+     * through the results and Escape ends the search, as for type-ahead.
+     * Returns how many matched (0: focus stays and nothing is said).
+     */
+    public int find(String query) {
+        clearSearch();
+        if (graph == null || graph.current() == null || query == null || query.trim().isEmpty()) {
+            return 0;
+        }
+        for (GraphNode n : graph.current().order) {
+            if (!n.vtable.excludeFromSearch && n.vtable.column <= 0) {
+                searchNodes.add(n);
+            }
+        }
+        searchColumn = -1;
+        for (char c : query.toCharArray()) {
+            search.addChar(c);
+        }
+        final int[] count = new int[1];
+        Consumer<String> noMatch = search.onNoMatch;
+        search.onNoMatch = q -> { };
+        try {
+            int matched = 0;
+            for (GraphNode n : searchNodes) {
+                if (TypeAheadSearch.tier(searchTextOf(n), query) >= 0) {
+                    matched++;
+                }
+            }
+            count[0] = matched;
+            if (matched > 0) {
+                findLead = rotpa.core.loc.Loc.plural("ui", "find.matches", matched, "query", query.trim());
+            }
+            search.search(searchNodes.size(), i -> searchTextOf(searchNodes.get(i)), this::searchFocusNodeResult);
+        } finally {
+            search.onNoMatch = noMatch;
+            findLead = null;
+        }
+        if (count[0] == 0) {
+            clearSearch();
+        }
+        return count[0];
+    }
+
     // The node's type-ahead text, stripped of the game's [tag] markup —
     // matching raw markup would demote tagged titles out of the starts-with
     // tier.
@@ -1007,7 +1056,8 @@ public final class GraphNavigator {
             return;
         }
         GraphNode node = graph.currentNode();
-        speak(GraphAnnouncer.compose(lastSpokenNode, node), true);
+        String readout = GraphAnnouncer.compose(lastSpokenNode, node);
+        speak(findLead != null ? findLead + ". " + readout : readout, true);
         lastSpokenKey = node.id;
         lastSpokenNode = node;
         followSelection();

@@ -8,5 +8,4 @@ Loose ends found while building and merging, with where they came from. Remove a
 - Dev environment (phase 9): the /eval JShell replaces the game's default uncaught-exception handler, so error pages (ErrorUI) never show in dev runs unless SwingExceptionHandler is put back; the different-build load error was verified that way.
 - Error page (phase 9): the different-build message is its fifth line; focus lands on "OS = WINDOWS".
 
-- The Find key (Ctrl+Shift+F, keymap.md) is not implemented; the player docs list it as missing.
 - Hot seat (phase 9): not yet seen live in a real match (each needs several shared turns of staging that this session did not reach): an invasion report, the council vote and ruling under hot seat, diplomatic offers between the two humans, espionage and sabotage missions with their native screens, a seat eliminated mid-match. Walked live in a real two-human match on 2026-11-29: the research decision from a finished field, the auto-resolved battle report, the bombard prompt (screen-audit.md).

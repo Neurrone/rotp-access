@@ -42,6 +42,12 @@ The scanner lists everything on the map you can see, by category, nearest to the
 - `Alt+End`: the item's distance and direction again
 - `Backspace`: return the cursor to where it was before the jump
 
+### Find
+
+`Ctrl+Shift+F` searches the map by name. Type part of a name (each letter is echoed; `Backspace` removes one), then press `Enter`; `Escape` closes it without searching. You hear how many things match and the first one, for example "3 matches for sol. Search results for sol, Systems. Sol, 2 east, 1 north, 1 of 2".
+
+The matches become the scanner's last category, "Search results", with one subcategory per scanner category (Systems, Fleets and so on). Names that start with what you typed come first, then the nearest. Walk them with the scanner keys above; `Alt+Home` moves the cursor to one. Leaving the category with `Ctrl+PageUp` or `Ctrl+PageDown` ends the search. Only what you can see on the map is searched.
+
 ## Surveyor
 
 The surveyor summarises what is within a radius of the cursor, 10 light years at first.
@@ -70,6 +76,8 @@ Bookmarks are saved with each game.
 - `Shift+Tab` or `Escape`: back to the map, with the cursor where it was.
 - `Slash`: what is selected and where it is from the cursor
 - `Ctrl+Slash`: move the cursor to the selection
+
+Besides the side panel, the examine view holds the map's own controls, each a section you reach with `Tab`: the small controls on the map's left edge (zoom, the display toggles such as ranges and flight paths, spy reports, the research fields, the treasury and the others), and the main button bar (Game, Systems, Fleets, Designs and the others, and Next Turn). The game's hotkeys for them, listed by F1, work too.
 
 The side panel is the game's own panel, read section by section. For your colony it holds the colony's figures, the five spending sliders with their locks, ship building and the governor. For a fleet it holds its ships, with a count for each design to send.
 

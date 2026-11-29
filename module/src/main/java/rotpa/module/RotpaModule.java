@@ -76,6 +76,7 @@ public class RotpaModule implements ModModule {
         rotpa.module.empire.EmpireScreens.register(screens, nav, map);
         InputRegistry keys = RotpaKeys.build(help, buffers, nav, h.speech());
         rotpa.module.map.MapKeys.register(keys, map);
+        rotpa.module.find.FindKeys.register(keys, map);
         rotpa.module.empire.EmpireScreens.registerKeys(keys, nav);
         help.setKeys(keys);
         rotpa.module.combat.Combat.install(screens, keys, events, nav, buffers);
