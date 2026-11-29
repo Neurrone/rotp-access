@@ -180,7 +180,6 @@ final class ColonyPanes {
         Supplier<String> text = () -> dataText(data, v);
         vt.announcements = new ArrayList<NodeAnnouncement>(
                 Arrays.asList(new NodeAnnouncement(text, true, AnnouncementKinds.LABEL)));
-        vt.stateText = text;
         Runnable after = () -> Speech.say(text.get());
         Supplier<Shape> title = () -> W.field(data, "titleBox");
         vt.onFocus = () -> W.hover(data, title.get());
@@ -275,7 +274,6 @@ final class ColonyPanes {
     static NodeVtable painted(Supplier<String> label, Component owner, Supplier<? extends Shape> shape, String helpKey,
             List<String> hints) {
         NodeVtable vt = GameControls.button(label, null, null);
-        vt.stateText = label;
         W.painted(vt, owner, shape, () -> {
             owner.repaint();
             Speech.say(label.get());
@@ -326,7 +324,15 @@ final class ColonyPanes {
                 new NodeAnnouncement(label, false, AnnouncementKinds.LABEL),
                 new NodeAnnouncement(value, true, AnnouncementKinds.VALUE),
                 new NodeAnnouncement(state, true, AnnouncementKinds.STATE)));
-        vt.stateText = () -> W.join(value.get(), state.get());
+        final boolean[] lockClicked = new boolean[1];
+        vt.stateText = () -> {
+            String st = state.get();
+            if (lockClicked[0]) {
+                lockClicked[0] = false; // after Enter: the lock it set, said either way
+                return W.join(value.get(), st == null ? Loc.get("ui", "empire.unlocked") : st);
+            }
+            return W.join(value.get(), st);
+        };
         Supplier<Shape> labelBox = () -> W.field(row, "labelBox");
         Supplier<Shape> sliderBox = () -> W.field(row, "sliderBox");
         vt.onFocus = () -> W.hover(row, sliderBox.get());
@@ -335,8 +341,8 @@ final class ColonyPanes {
                 return;
             }
             if (W.click(row, labelBox.get(), button, mods)) {
+                lockClicked[0] = true;
                 W.hover(row, sliderBox.get());
-                Speech.say(W.join(label.get(), state.get() == null ? Loc.get("ui", "empire.unlocked") : state.get()));
             }
         };
         vt.onActivate = () -> vt.onClick.click(1, 0);
@@ -374,7 +380,6 @@ final class ColonyPanes {
                     r == null || r.isEmpty() ? GameText.blank() : r);
         };
         NodeVtable vt = GameControls.button(text, null, null);
-        vt.stateText = text;
         Supplier<Shape> box = () -> W.field(row, "resultBox");
         W.painted(vt, row, box, () -> Speech.say(text.get()));
         W.details(vt, () -> Arrays.asList(W.clean(W.t("ALLOCATION_RESULT_" + cat + "_HELP"))));
@@ -540,7 +545,7 @@ final class ColonyPanes {
         dvt.announcements = new ArrayList<NodeAnnouncement>(
                 Arrays.asList(new NodeAnnouncement(design, true, AnnouncementKinds.LABEL)));
         dvt.stateText = design;
-        W.painted(dvt, pane, () -> W.field(pane, "shipNameBox"), () -> Speech.say(design.get()));
+        W.painted(dvt, pane, () -> W.field(pane, "shipNameBox"), null);
         dvt.onAdjust = (sign, large) -> {
             if (!W.busy()) {
                 W.click(pane, W.field(pane, sign > 0 ? "nextDesign" : "prevDesign"), 1, 0);
@@ -569,7 +574,7 @@ final class ColonyPanes {
         lvt.announcements = new ArrayList<NodeAnnouncement>(
                 Arrays.asList(new NodeAnnouncement(limit, true, AnnouncementKinds.LABEL)));
         lvt.stateText = limit;
-        W.painted(lvt, pane, () -> W.field(pane, "limitBox"), () -> Speech.say(limit.get()));
+        W.painted(lvt, pane, () -> W.field(pane, "limitBox"), null);
         lvt.onAdjust = (sign, large) -> {
             if (!W.busy()) {
                 W.click(pane, W.field(pane, sign > 0 ? "upArrow" : "downArrow"), 1,

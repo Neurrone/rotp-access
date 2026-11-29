@@ -27,6 +27,7 @@ public final class EmpireScreens {
         SystemsScreen systems = new SystemsScreen(nav, map);
         MAP_SCREENS.add(systems);
         screens.register(systems);
+        screens.register(new PlanetsScreen());
     }
 
     /** Shift+Tab in a map screen's panels: back to its map cursor (as on the main map). */

@@ -144,6 +144,13 @@ final class ColonyTable {
      */
     static void build(GraphBuilder b, Object prefix, String title, SystemListingUI ui, RowClick click,
             RowState state, Supplier<List<String>> rowHints, Function<StarSystem, List<GraphSheet.CellAt>> extraCells) {
+        build(b, prefix, title, ui, click, state, rowHints, extraCells, null);
+    }
+
+    /** As above; start is the row focus lands on when the table's stop is entered fresh (the anchor row). */
+    static void build(GraphBuilder b, Object prefix, String title, SystemListingUI ui, RowClick click,
+            RowState state, Supplier<List<String>> rowHints, Function<StarSystem, List<GraphSheet.CellAt>> extraCells,
+            StarSystem start) {
         List<SystemListingUI.Column> cols = columns(ui);
         List<SystemListingUI.Column> shown = new ArrayList<SystemListingUI.Column>();
         SystemListingUI.Column nameCol = null;
@@ -216,7 +223,7 @@ final class ColonyTable {
                 cell.controlType = ControlTypes.TEXT;
                 cell.announcements = Arrays.asList(new NodeAnnouncement(() -> {
                     String v = value(ui, col, sys);
-                    return v == null || v.trim().isEmpty() ? GraphSheet.blankWord : v;
+                    return v == null || v.trim().isEmpty() ? GraphSheet.blankWord : v.trim();
                 }, true, AnnouncementKinds.LABEL));
                 cell.onFocus = () -> scrollTo(ui, sys);
                 cell.onClick = primary.onClick;
@@ -230,6 +237,10 @@ final class ColonyTable {
                 }
             }
             sheet.rowAt(primary, sys, cells);
+            if (sys == start) {
+                b.setStart(rotpa.core.graph.ControlId.referenced(sys,
+                        CompositeKey.of(CompositeKey.of(prefix, "table"), "row", sys, 0)));
+            }
         }
         sheet.finish();
     }
