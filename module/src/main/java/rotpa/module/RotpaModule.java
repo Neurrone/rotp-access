@@ -74,6 +74,7 @@ public class RotpaModule implements ModModule {
         rotpa.module.map.MapKeys.register(keys, map);
         help.setKeys(keys);
         rotpa.module.combat.Combat.install(screens, keys, events, nav);
+        rotpa.module.extras.Extras.install(screens, keys, nav, h.speech());
         input = new RotpaInput(screens, nav, help, keys, h.speech(), state);
         if (h.speech().isMuted()) {
             muteGameSound();
@@ -102,6 +103,7 @@ public class RotpaModule implements ModModule {
         rotpa.module.game.TextEdit.tick();
         screens.tick();
         rotpa.module.combat.Combat.tick();
+        rotpa.module.extras.Extras.tick();
         help.tick();
         buffers.tick();
         tickMap();
@@ -184,6 +186,7 @@ public class RotpaModule implements ModModule {
                 }
             }
             rotpa.module.combat.Combat.paint(component);
+            rotpa.module.extras.Extras.paint(where, component, g);
         }
     }
 

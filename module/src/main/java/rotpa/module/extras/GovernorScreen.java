@@ -1,0 +1,108 @@
+package rotpa.module.extras;
+
+import java.awt.Container;
+import java.awt.Frame;
+import java.awt.KeyboardFocusManager;
+import java.awt.Window;
+import java.awt.event.WindowEvent;
+
+import javax.swing.JFrame;
+import javax.swing.JPanel;
+
+import rotpa.core.graph.GraphBuilder;
+import rotpa.core.loc.Loc;
+import rotpa.core.nav.AccessScreen;
+import rotpa.core.nav.GraphNavigator;
+import rotpa.module.screens.WindowScreen;
+
+/**
+ * The governor's options (GovernorFrame, a window of its own holding a
+ * GovernorOptionsPanel), from the colony spending panel's governor options
+ * button. Real Swing controls, read through {@link SwingNodes}: each titled
+ * panel is a section (transports, stargates, fleets, colonies, intelligence,
+ * appearance), its check boxes, radio buttons and spinners (each named by
+ * the label beside it, its tooltip in the review buffer), then the window's
+ * own buttons (All governors on/off, Completionist, Fine tuning, Auto apply,
+ * Apply, OK, Cancel). While the window has the keyboard its keys are the
+ * mod's, as for the game's other windows; Escape closes it as its close box
+ * does (the game hides it).
+ */
+final class GovernorScreen extends AccessScreen implements WindowScreen {
+    private final SwingNodes swing;
+
+    GovernorScreen(GraphNavigator nav) {
+        this.swing = new SwingNodes(nav);
+    }
+
+    @Override
+    public String key() {
+        return "governor";
+    }
+
+    @Override
+    public int layer() {
+        return 90; // over the main window's screens, under the game's modal dialogs
+    }
+
+    /** The governor's window, when it shows and has the keyboard (or no window has it). */
+    static JFrame frame() {
+        Window focused = KeyboardFocusManager.getCurrentKeyboardFocusManager().getFocusedWindow();
+        for (Frame f : Frame.getFrames()) {
+            if (f instanceof JFrame && f.isShowing() && f.getClass().getName().equals("rotp.ui.main.GovernorFrame")
+                    && (focused == null || focused == f)) {
+                return (JFrame) f;
+            }
+        }
+        return null;
+    }
+
+    @Override
+    public boolean claims(Window w) {
+        return w != null && w == frame();
+    }
+
+    @Override
+    public boolean isActive() {
+        boolean on = frame() != null;
+        if (!on) {
+            swing.forget();
+        }
+        return on;
+    }
+
+    @Override
+    public Object occasion() {
+        return frame();
+    }
+
+    @Override
+    public String screenName() {
+        return Loc.get("ui", "governor.title");
+    }
+
+    @Override
+    public boolean holdsNavKeys() {
+        return true;
+    }
+
+    @Override
+    public boolean onCancel() {
+        JFrame f = frame();
+        if (f == null) {
+            return false;
+        }
+        f.dispatchEvent(new WindowEvent(f, WindowEvent.WINDOW_CLOSING));
+        return true;
+    }
+
+    @Override
+    public void build(GraphBuilder b) {
+        JFrame f = frame();
+        if (f == null) {
+            return;
+        }
+        Container content = f.getContentPane();
+        b.beginStop("governor");
+        swing.walk(content, b, null, c -> c instanceof JPanel && SwingNodes.title(c) != null);
+    }
+}

@@ -117,6 +117,15 @@ final class Coverage {
         JRootPane root = rotp.Rotp.getFrame().getRootPane();
         RotPUI ui = RotPUI.instance();
         Component top = ui.glassPane() != null ? ui.glassPane() : ui.selectedPanel();
+        if (top instanceof rotp.ui.game.GuideUI) {
+            top = ui.selectedPanel(); // the guide popup follows the hover; the panel under it has the controls
+        }
+        // The governor's own window, while it has the keyboard (phase 8).
+        javax.swing.JFrame frame = rotpa.module.extras.Extras.coverageFrame();
+        if (frame != null) {
+            root = frame.getRootPane();
+            top = frame.getContentPane();
+        }
         // A modal dialog of the game's (list, text, option and file boxes) is on top of everything.
         java.awt.Dialog dialog = rotpa.module.screens.DialogScreen.dialog();
         if (dialog instanceof javax.swing.JDialog) {
