@@ -33,6 +33,8 @@ public class RotpaModule implements ModModule {
     private Buffers buffers;
     private EventLog events;
     private ModState state;
+    private rotpa.module.map.GalaxyMap map;
+    private boolean paintFailed;
     private boolean greeted;
 
     @Override
@@ -60,7 +62,11 @@ public class RotpaModule implements ModModule {
         events = new EventLog(h.speech(), settings.announcements);
         state = new ModState(events);
         buffers = new Buffers(nav, events, h.speech());
+        map = new rotpa.module.map.GalaxyMap(state::map, h.speech(), events, nav);
+        screens.register(map.screen());
+        screens.register(map.picker());
         InputRegistry keys = RotpaKeys.build(help, buffers, nav, h.speech());
+        rotpa.module.map.MapKeys.register(keys, map);
         help.setKeys(keys);
         input = new RotpaInput(screens, nav, help, keys, h.speech(), state);
         if (h.speech().isMuted()) {
@@ -91,6 +97,15 @@ public class RotpaModule implements ModModule {
         screens.tick();
         help.tick();
         buffers.tick();
+        tickMap();
+    }
+
+    private void tickMap() {
+        try {
+            map.tick();
+        } catch (Throwable t) {
+            ModLog.error("galaxy map tick failed", t);
+        }
     }
 
     // A muted launch (dev and test runs) is silent all through: the game's
@@ -131,6 +146,12 @@ public class RotpaModule implements ModModule {
                     state.loaded(dir.isEmpty() ? new java.io.File(name) : new java.io.File(dir, name));
                 }
                 return;
+            case "rotp.model.game.GameSession.addAlert":
+            case "rotp.model.game.GameSession.addAlertForEmpire":
+                if (state.enabled()) {
+                    map.gameEvent(e);
+                }
+                return;
             default:
                 ModLog.info("game event: " + e);
         }
@@ -146,7 +167,16 @@ public class RotpaModule implements ModModule {
 
     @Override
     public void paint(String where, Object component, Graphics g) {
-        // The map cursor outline arrives with the map screen.
+        if (state != null && state.enabled()) {
+            try {
+                map.paint(where, component, g);
+            } catch (Throwable t) {
+                if (!paintFailed) {
+                    paintFailed = true; // once: paint runs every frame
+                    ModLog.error("map paint failed", t);
+                }
+            }
+        }
     }
 
     @Override

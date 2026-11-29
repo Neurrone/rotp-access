@@ -33,11 +33,21 @@ public final class EventLog {
 
     /** Speak the line of event as {@link SpeechPipeline#speak} would, and keep it, as its settings say. */
     public void say(String event, String text, boolean interrupt) {
+        announce(event, text, interrupt);
+        keep(event, text);
+    }
+
+    /** Speak only, as the event's settings say: a summary whose parts are kept as lines of their own. */
+    public void announce(String event, String text, boolean interrupt) {
+        if (text != null && announcements.announces(event)) {
+            speech.speak(text, interrupt);
+        }
+    }
+
+    /** Keep only, as the event's settings say: one item of a summary spoken whole. */
+    public void keep(String event, String text) {
         if (text == null) {
             return; // every part of the line was silenced
-        }
-        if (announcements.announces(event)) {
-            speech.speak(text, interrupt);
         }
         if (!announcements.logs(event) || TextFilter.clean(text).isEmpty()
                 || (!lines.isEmpty() && lines.getLast().equals(text))) {
