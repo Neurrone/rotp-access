@@ -107,16 +107,19 @@ final class CouncilScreen extends NoticeScreen {
                 out.addAll(totals());
                 break;
             case "ASK_PLAYER_VOTE":
+                out.add(Game.yearOrTurn()); // drawn beside the title
                 out.add(Game.t("COUNCIL_CAST_PROMPT_TITLE"));
                 out.add(Game.t("COUNCIL_CAST_PROMPT", c.nextVotes()));
                 out.addAll(totals());
                 break;
             case "NO_WINNER":
+                out.add(Game.yearOrTurn()); // drawn beside the title
                 out.add(Game.t("COUNCIL_ADJOURN_TITLE"));
                 out.add(moded("COUNCIL_ADJOURN"));
                 out.addAll(totals());
                 break;
             case "ACCEPT_RULING":
+                out.add(Game.yearOrTurn()); // drawn beside the title
                 out.add(Game.t("COUNCIL_ELECTED_TITLE"));
                 out.add(candidate(c.leader()));
                 out.addAll(totals());

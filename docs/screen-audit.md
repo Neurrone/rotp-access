@@ -284,3 +284,17 @@ Staged through the game's own `RotPUI.selectSabotagePanel(new SabotageMission(sp
 | Report of sabotage against the player | 0 areas | The same pages; the game itself draws "Your spies destroyed 3 factories." for this report (its wording), and the mod reads what it draws. |
 
 In these stagings the game's wait for the turn returns at once (no turn running), so the map was brought back by `/eval` `selectMainPanel`; in a turn the turn thread does that.
+
+## Galactic council: vote, ruling, game over Exit (follow-up), 2026-11-29
+
+Staged through the game's own turn: the council's private schedule set to convene on the next turn (`nextAction` CONVENE, `actionCountdown` 1, status ACTIVE, by reflection), then the game's N; the council opened from the turn (CouncilVoteNotification). For the ruling, twelve Psilon colonies were founded with `Empire.colonize` and populated (`setPopulation`) so their leader could reach two thirds.
+
+| Screen / state | /coverage | Notes |
+|---|---|---|
+| Convene (ANNOUNCE) | 2 areas, 0 uncovered | Turn, "The High Council Convenes", the text with both candidates by name; View Voter Summary, Begin Voting. Matched the screenshot. |
+| Each vote (SHOW_VOTE_RESULT) | 1 area, 0 uncovered | "The Psilon Republic cast 2 votes for Dynalon!", each candidate's total, "4 votes required to win election.", Continue. |
+| Player's vote (ASK_PLAYER_VOTE) | 4 areas, 0 uncovered | Added the turn the box draws ("Turn 16"); "Select a candidate.", "We must cast our 1 votes.", totals; Dynalon, Ixitixl, Abstain, View Voter Summary. Voting Dynalon read back as "The Bulrathi Empire cast 1 votes for Dynalon!"; with no two thirds the council adjourned ("The High Council Adjourns"). |
+| Ruler elected (ACCEPT_RULING) | 2 areas, 0 uncovered | Second convention, the player voted Ixitixl, Dynalon won 11 of 11 required: turn (added), "Ruler of the Galaxy Elected!", the ruler, totals; Accept Ruling, Reject Ruling. Accept: `/eval` leader Psilon, the player allied with the council; the game ended in "Diplomatic Loss". |
+| Game over (GameOverUI), Exit | 3 areas, 0 uncovered | Title, the story's paragraphs, A few more turns, Replay, Exit; Exit took the game to the main menu ("Continue Game" first, Save Game unavailable with no game loaded). |
+
+Reject Ruling (the final war) was not taken, to keep the game; it is the same button path as Accept.
