@@ -142,7 +142,9 @@ public final class PromptScreens {
             if (o == null) {
                 return occasion;
             }
-            String key = type.getSimpleName() + "|" + pageKey(o);
+            // With the turn: the same page next turn (the same fleet over the same
+            // colony, asked again) is a new occasion, announced and answerable.
+            String key = type.getSimpleName() + "|" + GameMap.galaxy().currentTurn() + "|" + pageKey(o);
             if (!key.equals(announced)) {
                 announced = key;
                 occasion = new Object();
