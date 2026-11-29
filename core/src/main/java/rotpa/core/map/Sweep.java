@@ -1,0 +1,314 @@
+package rotpa.core.map;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Predicate;
+
+import rotpa.core.loc.Loc;
+
+/**
+ * The directional sweep behind Shift+arrows (owner's word: "sweep"), as a
+ * state machine whose presses return what happened for the module to speak.
+ *
+ * <p>The FAN is the 90-degree quadrant centred on the heading, apexed at the
+ * anchor cell's centre; its two diagonal edges are inside it, so a thing
+ * exactly on a diagonal is reachable from both neighbouring headings. Things
+ * held by the anchor cell itself (at the current cell size) are left out:
+ * the player hears them already. The fan's things are grouped into STOPS,
+ * one per unit cell, since the cursor lands on a cell and its glance names
+ * everything there. Stops rank by the distance of their nearest thing from
+ * the apex, then by its angle off the heading (smaller first, clockwise side
+ * first), then by index order.</p>
+ *
+ * <ul>
+ * <li>First press: the fan from the cursor; jump to its first stop
+ * ({@link Outcome#STARTED}).</li>
+ * <li>Same heading again: the next stop of the same fan, re-ranked from the
+ * same anchor against the current index ({@link Outcome#STEPPED}). At the last
+ * stop (a sweep of one included) a new sweep starts from the cursor
+ * ({@link Outcome#RESTARTED}).</li>
+ * <li>Opposite heading: back one stop; at the first stop the cursor stays
+ * ({@link Outcome#AT_FIRST}).</li>
+ * <li>Perpendicular heading, or a press while the cursor is not on the
+ * sweep's stop: the old sweep ends ({@link Result#endedPrevious}) and a new
+ * one starts from the cursor.</li>
+ * <li>An empty fan: no move, no new sweep, an active sweep is kept
+ * ({@link Outcome#NOTHING}).</li>
+ * </ul>
+ *
+ * <p>Plain arrows, Enter and scanner jumps end the sweep through
+ * {@link #end()}.</p>
+ */
+public final class Sweep {
+
+    public enum Outcome {
+        /** A new sweep started and the cursor moved to its first stop. */
+        STARTED,
+        /** The cursor moved one stop along the active sweep. */
+        STEPPED,
+        /** At the last stop: a new sweep started from there and the cursor moved to its first stop. */
+        RESTARTED,
+        /** Back pressed at the first stop: the cursor did not move. */
+        AT_FIRST,
+        /** The fan is empty: the cursor did not move. */
+        NOTHING,
+    }
+
+    /**
+     * One place the sweep lands: a unit cell, its nearest fan thing
+     * ({@code lead}) and that thing's distance from the apex.
+     */
+    public record Stop(int cellEast, int cellNorth, MapEntity lead, double distance) {
+    }
+
+    /**
+     * What a press did. {@code stop} is where the cursor now is (null for
+     * NOTHING; the current stop for AT_FIRST); {@code index} is 0-based within
+     * {@code count} stops. {@code endedPrevious} is true when an active sweep
+     * ended because this press started another.
+     */
+    public record Result(Outcome outcome, Heading heading, boolean endedPrevious, Stop stop, int index, int count,
+            int anchorEast, int anchorNorth) {
+
+        public boolean moved() {
+            return outcome == Outcome.STARTED || outcome == Outcome.STEPPED || outcome == Outcome.RESTARTED;
+        }
+    }
+
+    private boolean active;
+    private Heading heading;
+    private int anchorEast;
+    private int anchorNorth;
+    private int index;
+    private Stop current;
+
+    public boolean active() {
+        return active;
+    }
+
+    /** The active sweep's heading, or null. */
+    public Heading heading() {
+        return active ? heading : null;
+    }
+
+    public int anchorEast() {
+        return anchorEast;
+    }
+
+    public int anchorNorth() {
+        return anchorNorth;
+    }
+
+    /** The active sweep's stop the cursor was last put on, or null. */
+    public Stop current() {
+        return active ? current : null;
+    }
+
+    /** Ends the active sweep; true when there was one (the module says "Sweep ended"). */
+    public boolean end() {
+        boolean was = active;
+        active = false;
+        heading = null;
+        current = null;
+        index = 0;
+        return was;
+    }
+
+    /** A press counting every indexed entity. */
+    public Result press(Heading h, int cursorEast, int cursorNorth, int size, MapIndex map) {
+        return press(h, cursorEast, cursorNorth, size, map, null);
+    }
+
+    /**
+     * A Shift+arrow press with the cursor at this cell; {@code include}
+     * (null for all) picks the entities that count as objects.
+     */
+    public Result press(Heading h, int cursorEast, int cursorNorth, int size, MapIndex map,
+            Predicate<MapEntity> include) {
+        boolean onStop = active && current != null
+                && current.cellEast() == cursorEast && current.cellNorth() == cursorNorth;
+        if (onStop && h == heading) {
+            List<Stop> stops = fan(h, anchorEast, anchorNorth, size, map, include);
+            int next = reseat(stops) + 1;
+            if (next < stops.size()) {
+                return land(Outcome.STEPPED, false, stops, next);
+            }
+            return start(Outcome.RESTARTED, false, h, cursorEast, cursorNorth, size, map, include);
+        }
+        if (onStop && h == heading.opposite()) {
+            List<Stop> stops = fan(heading, anchorEast, anchorNorth, size, map, include);
+            int at = reseat(stops);
+            boolean found = at >= 0 && at < stops.size() && sameCell(stops.get(at), current);
+            int back = found ? at - 1 : at;
+            if (back < 0 || stops.isEmpty()) {
+                return new Result(Outcome.AT_FIRST, heading, false, current, 0, stops.size(),
+                        anchorEast, anchorNorth);
+            }
+            return land(Outcome.STEPPED, false, stops, Math.min(back, stops.size() - 1));
+        }
+        return start(Outcome.STARTED, active, h, cursorEast, cursorNorth, size, map, include);
+    }
+
+    private Result start(Outcome outcome, boolean ending, Heading h, int fromEast, int fromNorth, int size,
+            MapIndex map, Predicate<MapEntity> include) {
+        List<Stop> stops = fan(h, fromEast, fromNorth, size, map, include);
+        if (stops.isEmpty()) {
+            return new Result(Outcome.NOTHING, h, false, null, 0, 0, fromEast, fromNorth);
+        }
+        active = true;
+        heading = h;
+        anchorEast = fromEast;
+        anchorNorth = fromNorth;
+        return land(outcome, ending, stops, 0);
+    }
+
+    private Result land(Outcome outcome, boolean ending, List<Stop> stops, int at) {
+        index = at;
+        current = stops.get(at);
+        return new Result(outcome, heading, ending, current, at, stops.size(), anchorEast, anchorNorth);
+    }
+
+    /**
+     * Where the current stop is in a re-ranked list: its index when its cell
+     * is still a stop; otherwise one before the first stop ranked farther than
+     * it was, so a forward step lands on that stop.
+     */
+    private int reseat(List<Stop> stops) {
+        for (int i = 0; i < stops.size(); i++) {
+            if (sameCell(stops.get(i), current)) {
+                return i;
+            }
+        }
+        int nearer = 0;
+        while (nearer < stops.size() && stops.get(nearer).distance() <= current.distance()) {
+            nearer++;
+        }
+        return nearer - 1;
+    }
+
+    private static boolean sameCell(Stop a, Stop b) {
+        return a.cellEast() == b.cellEast() && a.cellNorth() == b.cellNorth();
+    }
+
+    /**
+     * The fan's stops from a cell, ranked: distance of each stop's nearest
+     * thing from the cell centre, then angle off the heading (smaller first,
+     * clockwise side first), then index order.
+     */
+    public static List<Stop> fan(Heading h, int fromEast, int fromNorth, int size, MapIndex map,
+            Predicate<MapEntity> include) {
+        if (map == null || map.size() == 0) {
+            return Collections.emptyList();
+        }
+        Map<Long, Candidate> best = new HashMap<Long, Candidate>();
+        for (int i = 0; i < map.size(); i++) {
+            double e = map.east(i);
+            double n = map.north(i);
+            if (Grid.holds(fromEast, fromNorth, size, e, n)) {
+                continue;
+            }
+            double dE = e - fromEast;
+            double dN = n - fromNorth;
+            double along = h.along(dE, dN);
+            double across = h.across(dE, dN);
+            if (along <= 0 || Math.abs(across) > along) {
+                continue;
+            }
+            if (include != null && !include.test(map.get(i))) {
+                continue;
+            }
+            Candidate c = new Candidate(i, Math.hypot(dE, dN), Math.atan2(across, along),
+                    Grid.unitCentre(e), Grid.unitCentre(n));
+            long cell = ((long) c.cellE << 32) | (c.cellN & 0xffffffffL);
+            Candidate held = best.get(cell);
+            if (held == null || c.compareTo(held) < 0) {
+                best.put(cell, c);
+            }
+        }
+        List<Candidate> ranked = new ArrayList<Candidate>(best.values());
+        Collections.sort(ranked);
+        List<Stop> stops = new ArrayList<Stop>(ranked.size());
+        for (Candidate c : ranked) {
+            stops.add(new Stop(c.cellE, c.cellN, map.get(c.index), c.distance));
+        }
+        return stops;
+    }
+
+    private static final class Candidate implements Comparable<Candidate> {
+        final int index;
+        final double distance;
+        final double angle;
+        final int cellE;
+        final int cellN;
+
+        Candidate(int index, double distance, double angle, int cellE, int cellN) {
+            this.index = index;
+            this.distance = distance;
+            this.angle = angle;
+            this.cellE = cellE;
+            this.cellN = cellN;
+        }
+
+        @Override
+        public int compareTo(Candidate o) {
+            int c = Double.compare(distance, o.distance);
+            if (c != 0) {
+                return c;
+            }
+            c = Double.compare(Math.abs(angle), Math.abs(o.angle));
+            if (c != 0) {
+                return c;
+            }
+            // Clockwise side (positive across) first.
+            c = Double.compare(o.angle, angle);
+            if (c != 0) {
+                return c;
+            }
+            return Integer.compare(index, o.index);
+        }
+    }
+
+    // ---- Wording ----
+
+    /** "1 object" / "7 objects". */
+    public static String objectsText(int count) {
+        return count == 1 ? Loc.get(Compass.TABLE, "map.objects.one")
+                : Loc.get(Compass.TABLE, "map.objects.many", "count", count);
+    }
+
+    /**
+     * The start announcement: "Sweep north from Sol, 7 objects", or without
+     * the "from" part when {@code from} is null or empty. A RESTARTED sweep
+     * reads "New sweep north from ...".
+     */
+    public static String startText(Result r, String from) {
+        boolean restart = r.outcome() == Outcome.RESTARTED;
+        boolean named = from != null && !from.isEmpty();
+        String key = (restart ? "map.sweep.restart" : "map.sweep.start") + (named ? "_from" : "");
+        return Loc.get(Compass.TABLE, key, "direction", r.heading().word(), "from", named ? from : "",
+                "objects", objectsText(r.count()));
+    }
+
+    /** Position within the sweep: "2 of 7" (the shared "position" key). */
+    public static String stepText(Result r) {
+        return Loc.get(Compass.TABLE, "position", "index", r.index() + 1, "count", r.count());
+    }
+
+    /** "Sweep ended". */
+    public static String endedText() {
+        return Loc.get(Compass.TABLE, "map.sweep.ended");
+    }
+
+    /** "Nothing north". */
+    public static String nothingText(Heading h) {
+        return Loc.get(Compass.TABLE, "map.sweep.nothing", "direction", h.word());
+    }
+
+    /** "Start of sweep": back pressed at the first stop. */
+    public static String atFirstText() {
+        return Loc.get(Compass.TABLE, "map.sweep.first");
+    }
+}
