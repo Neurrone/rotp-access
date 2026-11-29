@@ -18,6 +18,7 @@ import rotpa.core.graph.NodeAnnouncement;
 import rotpa.core.graph.NodeVtable;
 import rotpa.core.loc.Loc;
 import rotpa.module.Narrate;
+import rotpa.module.game.GameControls;
 import rotpa.module.game.GameText;
 import rotpa.module.game.Mouse;
 import rotpa.module.game.Reflect;
@@ -28,7 +29,7 @@ import rotpa.module.settings.Events;
  * The "choose the next research" prompt (SelectNewTechUI), which holds the
  * turn until answered. Its question is spoken and logged when it comes up;
  * the techs on offer are a list, each with its cost and description as the
- * prompt draws them, its full info box in the control buffer. Enter commits
+ * prompt draws them, between the box's title and its footer note. Enter commits
  * the choice through the game's own path (the prompt's console entry, which
  * is its click handler's selectTech) and the turn resumes; the field's new
  * project is read back.
@@ -79,6 +80,21 @@ final class SelectTechScreen extends GameScreen {
         return (finished == null || !finished) && (onCover() || super.isActive());
     }
 
+    // The game's F1 here toggles its On-demand Advisor (SelectNewTechUI.keyPressed,
+    // whatever the "show advisor" option); the mod's F1 shadows it, so the key
+    // help offers it as a row (owner ruling on the advisor). Not on the
+    // hot-seat cover, where the prompt does not take the game's keys.
+    @Override
+    public List<rotpa.core.nav.KeyOffer> keys() {
+        List<rotpa.core.nav.KeyOffer> keys = new ArrayList<rotpa.core.nav.KeyOffer>();
+        if (!onCover() && ui() != null) {
+            keys.add(new rotpa.core.nav.KeyOffer("game.advisor", Loc.get("ui", "key.f1"),
+                    Loc.get("ui", "help.advisor"),
+                    () -> rotpa.module.game.GameKeys.press(java.awt.event.KeyEvent.VK_F1, 0)));
+        }
+        return keys;
+    }
+
     private List<String> offered() {
         List<String> ids = Reflect.get(ui(), "availableTechs");
         return ids == null ? new ArrayList<String>() : ids;
@@ -113,11 +129,28 @@ final class SelectTechScreen extends GameScreen {
         TechCategory cat = ui.category();
         List<String> ids = offered();
         b.beginStop("techs");
+        // The box's title (the question) above the list and, when there is a
+        // choice, its "can change" note below: spoken together on arrival,
+        // and reachable here with the arrows.
+        final String title = GameText.t(cat.researchKey());
+        b.addItem(ControlId.structural(CompositeKey.of("select-tech", "title")), GameControls.text(() -> title));
+        ControlId first = null;
         for (int i = 0; i < ids.size(); i++) {
             Tech tech = TechText.tech(ids.get(i));
             if (tech != null) {
-                b.addItem(ControlId.referenced(tech, CompositeKey.of("select-tech", tech.id())), node(cat, tech, i));
+                ControlId id = ControlId.referenced(tech, CompositeKey.of("select-tech", tech.id()));
+                b.addItem(id, node(cat, tech, i));
+                if (first == null) {
+                    first = id;
+                }
             }
+        }
+        if (ids.size() > 1) {
+            b.addItem(ControlId.structural(CompositeKey.of("select-tech", "footer")),
+                    GameControls.text(() -> GameText.t("TECH_CAN_CHANGE")));
+        }
+        if (first != null) {
+            b.setStart(first);
         }
         if (onCover()) {
             b.beginStop("checkpoint");
@@ -132,10 +165,13 @@ final class SelectTechScreen extends GameScreen {
         parts.add(new NodeAnnouncement(tech::name, false, AnnouncementKinds.LABEL));
         parts.add(new NodeAnnouncement(() -> GameText.t("TECH_CHOOSE_RESEARCH_COST",
                 rotp.ui.RotPUI.instance().shortFmt(cat.costForTech(tech))), false, AnnouncementKinds.VALUE));
-        parts.add(new NodeAnnouncement(() -> detail(cat, tech), false, AnnouncementKinds.TOOLTIP).ownLine());
+        // The description is drawn in the tech's box: part of the readout, not a tooltip.
+        parts.add(NodeAnnouncement.kinded(() -> detail(cat, tech), "description").ownLine());
         vt.announcements = parts;
         vt.searchText = tech::name;
-        vt.details = () -> TechText.info(tech);
+        // The tech's info box (Tech.getTechInfo) is drawn only by the
+        // On-demand Advisor while it is on and the tech hovered; AdvisorWatch
+        // speaks it then. Not in the buffer otherwise.
         vt.onFocus = () -> reveal(tech.id());
         SelectNewTechUI owner = ui();
         vt.hotspot = new rotpa.module.game.Hotspot(owner, () -> {
