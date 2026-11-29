@@ -55,15 +55,18 @@ Push-Location $root
 try {
     $null = & git rev-parse --verify --quiet "refs/tags/$VersionTag"
     if ($LASTEXITCODE -ne 0) { Fail "Tag '$VersionTag' does not exist in the local repository." }
-    $null = & git ls-remote --exit-code --tags origin "refs/tags/$VersionTag"
-    if ($LASTEXITCODE -ne 0) { Fail "Tag '$VersionTag' does not exist on remote 'origin' (or there is no origin)." }
+    $null = & git ls-remote --exit-code --tags upstream "refs/tags/$VersionTag"
+    if ($LASTEXITCODE -ne 0) { Fail "Tag '$VersionTag' does not exist on remote 'upstream' (or there is no upstream)." }
 
     $notes = Get-ChangelogSection $changelogPath $releaseTitle
     $notesFile = Join-Path ([System.IO.Path]::GetTempPath()) "RotpAccess-$VersionTag-release-notes.md"
     # UTF-8 without a byte-order mark: gh would keep a BOM in the release body.
     [System.IO.File]::WriteAllText($notesFile, $notes, (New-Object System.Text.UTF8Encoding $false))
     try {
-        & gh release create $VersionTag $zipPath --title $releaseTitle --notes-file $notesFile
+        # The repo the upstream remote points at (gh would otherwise ask which remote to use).
+        $repoUrl = (& git remote get-url upstream).Trim()
+        $repo = $repoUrl -replace '^https://github\.com/', '' -replace '^git@github\.com:', '' -replace '\.git$', ''
+        & gh release create $VersionTag $zipPath --repo $repo --title $releaseTitle --notes-file $notesFile
         if ($LASTEXITCODE -ne 0) { Fail "GitHub release creation failed with exit code $LASTEXITCODE." }
     } finally {
         Remove-Item -LiteralPath $notesFile -Force -ErrorAction SilentlyContinue
