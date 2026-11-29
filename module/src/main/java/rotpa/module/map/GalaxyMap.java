@@ -259,9 +259,9 @@ public final class GalaxyMap {
             backEast = m.east;
             backNorth = m.north;
         }
-        // The cell keeps the tiling through the origin at its size.
-        m.east = Grid.tileCentre(0, m.size, east);
-        m.north = Grid.tileCentre(0, m.size, north);
+        // The cell is centred where the jump lands; moves tile from there.
+        m.east = east;
+        m.north = north;
     }
 
     private String endSweep() {
@@ -320,8 +320,8 @@ public final class GalaxyMap {
             backEast = fromE;
             backNorth = fromN;
         }
-        m.east = Grid.tileCentre(0, m.size, r.stop().cellEast());
-        m.north = Grid.tileCentre(0, m.size, r.stop().cellNorth());
+        m.east = r.stop().cellEast();
+        m.north = r.stop().cellNorth();
         String glance = landed();
         String step = Loc.get("ui", "map.sweep.step", "position", Sweep.stepText(r), "glance", glance);
         String line = starting ? Loc.get("ui", "map.then", "first", Sweep.startText(r, fromName), "then", step) : step;
@@ -356,8 +356,6 @@ public final class GalaxyMap {
             return;
         }
         m.size = next;
-        m.east = Grid.tileCentre(0, next, m.east);
-        m.north = Grid.tileCentre(0, next, m.north);
         MapView.zoomFor(next, GameMap.frame(), m.east, m.north);
         String size = Loc.plural("ui", "map.size", next);
         speech.speak(join(ended, Loc.get("ui", "map.then", "first", size, "then", landed())), true);
@@ -370,8 +368,8 @@ public final class GalaxyMap {
             int e = sweep.anchorEast();
             int n = sweep.anchorNorth();
             sweep.end();
-            m.east = Grid.tileCentre(0, m.size, e);
-            m.north = Grid.tileCentre(0, m.size, n);
+            m.east = e;
+            m.north = n;
             backSet = false;
             speech.speak(join(Sweep.endedText(), landed()), true);
             return;
@@ -384,8 +382,8 @@ public final class GalaxyMap {
         int n = backNorth;
         backEast = m.east;
         backNorth = m.north;
-        m.east = Grid.tileCentre(0, m.size, e);
-        m.north = Grid.tileCentre(0, m.size, n);
+        m.east = e;
+        m.north = n;
         speech.speak(landed(), true);
     }
 

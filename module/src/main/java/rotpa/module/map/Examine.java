@@ -174,7 +174,11 @@ final class Examine {
         return Loc.get("ui", "panel.value", "label", GameText.t(labelKey), "value", value);
     }
 
+    // The info pane shows "/max" only while the value is short of it.
     private static String valueOf(String labelKey, Object value, Object max) {
+        if (String.valueOf(value).equals(String.valueOf(max))) {
+            return value(labelKey, String.valueOf(value));
+        }
         return Loc.get("ui", "panel.value_of", "label", GameText.t(labelKey), "value", value, "max", max);
     }
 
@@ -224,8 +228,9 @@ final class Examine {
         b.addItem(id("col", "bases"), bases);
         text(b, id("col", "prod"), () -> {
             Colony c = sys.colony();
-            return c == null ? "" : value("MAIN_COLONY_PRODUCTION", RotPUI.instance().compactFmt(c.totalIncome(), 1,
-                    "PLANETS_AMT_BC"));
+            // EmpireColonyInfoPane: net income (gross production).
+            return c == null ? "" : Loc.get("ui", "panel.production", "label", GameText.t("MAIN_COLONY_PRODUCTION"),
+                    "net", (int) (c.totalIncome() + 0.01f), "gross", (int) (c.production() + 0.01f));
         });
     }
 
@@ -278,6 +283,11 @@ final class Examine {
                 return "";
             }
             String result = c.category(cat).upcomingResult()[0];
+            String sub = subLine(c, cat);
+            if (sub != null) {
+                result = result == null || result.isEmpty() ? sub : Loc.get("ui", "panel.slider_value", "pct", result,
+                        "result", sub);
+            }
             String pct = Loc.get("ui", "panel.percent", "pct", Math.round(c.pct(cat) * 100));
             return result == null || result.isEmpty() ? pct : Loc.get("ui", "panel.slider_value", "pct", pct,
                     "result", result);
@@ -347,6 +357,31 @@ final class Examine {
             repaint();
         };
         b.addItem(id("spend", cat), vt);
+    }
+
+    // The line the pane paints inside the industry and ecology bars
+    // (EmpireColonySpendingPane.paintComponent): factories needed or over,
+    // refit; population growth.
+    static String subLine(Colony c, int cat) {
+        if (cat == Colony.INDUSTRY) {
+            float[] fb = c.industry().factoryBalance();
+            float balance = fb[0];
+            if (balance == 0) {
+                return null;
+            }
+            java.text.DecimalFormat df1 = new java.text.DecimalFormat("0.0");
+            String s = balance > 0 ? GameText.t("MAIN_COLONY_SPENDING_UNUSED_FACT", df1.format(balance))
+                    : GameText.t("MAIN_COLONY_SPENDING_NEEDED_FACT", df1.format(-balance));
+            if (fb[1] == 1f) {
+                s = GameText.t("MAIN_COLONY_SPENDING_REFIT") + ", " + s;
+            }
+            return s;
+        }
+        if (cat == Colony.ECOLOGY) {
+            return GameText.t("MAIN_COLONY_SPENDING_ECO_GROWTH",
+                    String.format("%+3.1f", c.ecology().upcomingPopGrowthFloat()).trim());
+        }
+        return null;
     }
 
     // The pane's own follow-up to a spending change (EmpireColonySpendingPane.decrement).
@@ -519,7 +554,12 @@ final class Examine {
         b.beginStop("info");
         b.pushContext(CompositeKey.of("fleet", fl), () -> Glance.fleetTitle(fl));
         text(b, id("fleet", "line"), () -> Glance.fleet(fl));
-        text(b, id("fleet", "where"), () -> fleetWhere(fl));
+        // The fleet panel's pane title: deployment when it can be sent, display otherwise.
+        text(b, id("fleet", "pane"), () -> GameText.t(fl.canBeSentBy(pl) ? "MAIN_FLEET_DEPLOYMENT"
+                : "MAIN_FLEET_DISPLAY"));
+        if (fl.isOrbiting() || (fl.isDeployed() && fl.empId() == pl.id)) {
+            text(b, id("fleet", "where"), () -> fleetWhere(fl));
+        }
         Map<ShipDesign, Integer> designs = fl.empId() == pl.id ? null : fl.visibleShipDesigns(pl.id);
         if (fl.empId() == pl.id) {
             for (int i = 0; i < rotp.model.ships.ShipDesignLab.MAX_DESIGNS; i++) {
@@ -557,7 +597,7 @@ final class Examine {
         if (fl.isDeployed() && fl.empId() == pl.id && fl.system() != null) {
             return GameText.t("MAIN_FLEET_ORIGIN", pl.sv.knownName(fl.system().id));
         }
-        return Glance.coords(GameMap.cellEast(GameMap.frame(), fl.x()), GameMap.cellNorth(GameMap.frame(), fl.y()));
+        return "";
     }
 
     // The fleet panel's ETA line (FleetPanel.drawInfo).

@@ -229,6 +229,10 @@ final class Glance {
                 }
                 parts.add(type);
             }
+            String size = planetSize(sys);
+            if (size != null) {
+                parts.add(size);
+            }
             parts.addAll(traits(sys));
         } else if (pl.sv.isGuarded(id)) {
             parts.add(GameText.t("SYSTEMS_UNSCOUTED_GUARDED"));
@@ -238,6 +242,27 @@ final class Glance {
             parts.add(Loc.get("ui", "map.stargate"));
         }
         return String.join(", ", parts);
+    }
+
+    /** The planet size line of the system panel (SystemPanel.drawSystemSize). */
+    static String planetSize(StarSystem sys) {
+        Empire pl = GameMap.player();
+        int id = sys.id;
+        rotp.model.planet.Planet planet = sys.planet();
+        if (planet.type().isAsteroids() || planet.maxSize() <= 0) {
+            return null;
+        }
+        boolean ignoreWaste = planet.isColonized() && planet.empire().ignoresPlanetEnvironment();
+        int size = planet.empire() != pl ? pl.sv.currentSize(id)
+                : ignoreWaste ? (int) planet.currentSize() : (int) planet.sizeAfterWaste();
+        if (pl.sv.isColonized(id) && pl.sv.colony(id) != null && pl.sv.colony(id).inRebellion()) {
+            return GameText.t("MAIN_PLANET_REBELLION");
+        }
+        if (planet.currentSize() == planet.ultimateMaxSize()
+                || (pl.sv.isColonized(id) && pl.sv.empire(id) != null && pl.sv.empire(id).isAI())) {
+            return GameText.t("MAIN_PLANET_SIZE", String.valueOf(size));
+        }
+        return GameText.t("MAIN_PLANET_SIZE+", String.valueOf(size));
     }
 
     /** The colony's population as the game shows it to the player: own colonies always, others when spied. */

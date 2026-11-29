@@ -243,6 +243,7 @@
   "panel.report_age": "spy report {count} turns old",
   "panel.report_age.one": "spy report 1 turn old",
   "panel.percent": "{pct}%",
+  "panel.production": "{label} {net} ({gross})",
   "panel.slider_value": "{pct}, {result}",
   "panel.slider_locked": "Locked",
   "panel.lock_on": "{slider} locked",

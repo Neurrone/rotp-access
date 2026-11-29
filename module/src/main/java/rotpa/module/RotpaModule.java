@@ -34,6 +34,7 @@ public class RotpaModule implements ModModule {
     private EventLog events;
     private ModState state;
     private rotpa.module.map.GalaxyMap map;
+    private boolean paintFailed;
     private boolean greeted;
 
     @Override
@@ -165,7 +166,10 @@ public class RotpaModule implements ModModule {
             try {
                 map.paint(where, component, g);
             } catch (Throwable t) {
-                ModLog.error("map paint failed", t);
+                if (!paintFailed) {
+                    paintFailed = true; // once: paint runs every frame
+                    ModLog.error("map paint failed", t);
+                }
             }
         }
     }
