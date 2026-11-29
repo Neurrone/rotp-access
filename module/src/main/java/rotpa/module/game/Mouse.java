@@ -28,7 +28,7 @@ public final class Mouse {
     public static void leave() {
         Component last = lastHovered == null ? null : lastHovered.get();
         lastHovered = null;
-        if (last != null && last.isShowing()) {
+        if (last != null) {
             last.dispatchEvent(new MouseEvent(last, MouseEvent.MOUSE_EXITED, System.currentTimeMillis(), 0, -1, -1,
                     0, false, MouseEvent.NOBUTTON));
         }
@@ -45,9 +45,11 @@ public final class Mouse {
     public static void hover(Component c, Point p) {
         // A mouse that moves on to another component leaves the last one:
         // its mouseExited clears the hover highlight it drew (the main button
-        // bar, the Planets panes), which would otherwise stay lit.
+        // bar, the Planets panes), which would otherwise stay lit. Also when
+        // it is no longer showing: a screen's Exit button clicked by the mod
+        // keeps its highlight for the next time the screen opens otherwise.
         Component last = lastHovered == null ? null : lastHovered.get();
-        if (last != null && last != c && last.isShowing()) {
+        if (last != null && last != c) {
             last.dispatchEvent(new MouseEvent(last, MouseEvent.MOUSE_EXITED, System.currentTimeMillis(), 0, -1, -1,
                     0, false, MouseEvent.NOBUTTON));
         }

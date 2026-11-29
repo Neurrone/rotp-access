@@ -21,6 +21,7 @@ import rotpa.core.graph.CompositeKey;
 import rotpa.core.graph.ControlId;
 import rotpa.core.graph.ControlTypes;
 import rotpa.core.graph.GraphBuilder;
+import rotpa.core.graph.GraphDir;
 import rotpa.core.graph.NodeAnnouncement;
 import rotpa.core.graph.NodeVtable;
 import rotpa.core.loc.Loc;
@@ -60,8 +61,7 @@ final class AllocateScreen extends GameScreen {
         return GameText.t("TECH_RESEARCH");
     }
 
-    // Focus starts on the first field's slider (build's setStart), past the
-    // allocate box's description.
+    // Focus starts on the open field's bar (build's setStart).
     @Override
     public Object initialFocusStop() {
         return null;
@@ -104,17 +104,27 @@ final class AllocateScreen extends GameScreen {
         if (ui == null) {
             return;
         }
-        // The right-hand "Research Points" panel, as drawn: its top box
-        // (Empire Tech Spending) and its bottom box (Allocate Research Points).
-        b.beginStop("spending");
-        b.pushContext(CompositeKey.of("tech", "rp", "spending"), () -> GameText.t("TECH_RESEARCH_POINTS"));
+        // The six field bars (owner's model, 2026-11-29): one section; Enter
+        // opens a field, one open at a time as the game does. Focus starts on
+        // the open one.
+        b.beginStop("headers");
+        for (int i = 0; i < TechTree.NUM_CATEGORIES; i++) {
+            b.addItem(headerId(i), header(ui, i));
+        }
+        b.setStart(headerId(ui.selectedTechCategory()));
+
+        // The open field's tree: a grid of tier columns.
+        b.beginStop("tree");
+        buildTree(b, ui);
+
+        // The right-hand "Research Points" panel, one section: its top box
+        // (Empire Tech Spending) and its bottom box (Allocate Research Points),
+        // each heading read on entering its group.
+        b.beginStop("points");
+        b.pushContext(CompositeKey.of("tech", "rp"), () -> GameText.t("TECH_RESEARCH_POINTS"));
         b.pushContext(CompositeKey.of("tech", "spending"), () -> GameText.t("TECH_EMPIRE_SPENDING"));
         buildSpending(b, ui);
         b.popContext();
-        b.popContext();
-
-        b.beginStop("fields");
-        b.pushContext(CompositeKey.of("tech", "rp", "allocate"), () -> GameText.t("TECH_RESEARCH_POINTS"));
         b.pushContext(CompositeKey.of("tech", "allocate"), () -> GameText.t("TECH_ALLOCATE_POINTS"));
         b.addItem(ControlId.structural("tech.balanced"), GameControls.text(() -> GameText.t("TECH_EMPIRE_BALANCED_DESC")));
         for (int i = 0; i < TechTree.NUM_CATEGORIES; i++) {
@@ -123,16 +133,13 @@ final class AllocateScreen extends GameScreen {
         buildEqualize(b, ui);
         b.popContext();
         b.popContext();
-        b.setStart(ControlId.structural(CompositeKey.of("tech", "field", 0)));
 
-        b.beginStop("tree");
-        buildTree(b, ui);
-        b.beginStop("headers");
-        for (int i = 0; i < TechTree.NUM_CATEGORIES; i++) {
-            b.addItem(ControlId.structural(CompositeKey.of("tech", "header", i)), header(ui, i));
-        }
         b.beginStop("summary");
         buildButtons(b, ui);
+    }
+
+    private static ControlId headerId(int i) {
+        return ControlId.structural(CompositeKey.of("tech", "header", i));
     }
 
     // A field's header bar on the left (AllocateTechUI.drawCategorySummary):
@@ -184,7 +191,7 @@ final class AllocateScreen extends GameScreen {
             if (ui == null) {
                 return;
             }
-            ui.selectTechCategory(i);
+            // Only the hover: a field opens from its bar (Enter), not from its slider.
             Rectangle[] boxes = Reflect.get(ui, "sliderBox");
             if (boxes != null) {
                 GameControls.hover(ui, boxes[i]);
@@ -264,22 +271,65 @@ final class AllocateScreen extends GameScreen {
     // ---- the open field's tree ----
 
     private void buildTree(GraphBuilder b, AllocateTechUI ui) {
+        // A grid, as the game draws the tree (owner's model, 2026-11-29): each
+        // tier a column under its heading ("Free", "Tier 1", ...), read on
+        // entering it; Up/Down through the column's cards, Left/Right to the
+        // neighbouring column (the same row, or its last card). A tier not
+        // available yet holds the game's "Not Available Yet." text.
         final int sel = ui.selectedTechCategory();
         final TechCategory cat = tree().category(sel);
-        for (TechTreeView.Tier tier : TechTreeView.tiers(cat)) {
-            if (tier.unknown) {
-                final String line = Loc.get("ui", "tech.tier_locked", "tier", tierName(tier.number),
-                        "title", GameText.t("TECH_NEXT_TIER_TITLE"), "desc", tier.unknownDesc);
-                b.addItem(ControlId.structural(CompositeKey.of("tech", "tier", sel, tier.number)),
-                        GameControls.text(() -> line));
-                continue;
-            }
+        List<List<ControlId>> columns = new ArrayList<List<ControlId>>();
+        List<TechTreeView.Tier> tiers = TechTreeView.tiers(cat);
+        for (int t = 0; t < tiers.size(); t++) {
+            final TechTreeView.Tier tier = tiers.get(t);
+            final int columnIndex = t;
+            List<ControlId> column = new ArrayList<ControlId>();
             b.pushContext(CompositeKey.of("tech", "tier", sel, tier.number), () -> tierName(tier.number));
-            for (Tech tech : tier.techs) {
-                b.addItem(ControlId.referenced(tech, CompositeKey.of("tech", "tech", tech.id())),
-                        techNode(cat, tech, tier.asInfo));
+            if (tier.unknown) {
+                final String line = Loc.get("ui", "tech.tier_locked",
+                        "title", GameText.t("TECH_NEXT_TIER_TITLE"), "desc", tier.unknownDesc);
+                ControlId id = ControlId.structural(CompositeKey.of("tech", "tier-text", sel, tier.number));
+                NodeVtable text = GameControls.text(() -> line);
+                text.onFocus = () -> revealColumn(columnIndex);
+                text.hotspot = new rotpa.module.game.Hotspot(ui, () -> columnBox(columnIndex));
+                b.addNode(id, text);
+                column.add(id);
+            } else {
+                for (int r = 0; r < tier.techs.size(); r++) {
+                    Tech tech = tier.techs.get(r);
+                    ControlId id = ControlId.referenced(tech, CompositeKey.of("tech", "tech", tech.id()));
+                    NodeVtable vt = techNode(cat, tech, tier.asInfo);
+                    final String pos = Loc.get("ui", "position", "index", r + 1, "count", tier.techs.size());
+                    if (tier.techs.size() > 1) {
+                        vt.announcements.add(NodeAnnouncement.kinded(() -> pos, AnnouncementKinds.POSITION));
+                    }
+                    b.addNode(id, vt);
+                    column.add(id);
+                }
             }
             b.popContext();
+            if (!column.isEmpty()) {
+                columns.add(column);
+            }
+        }
+        for (int c = 0; c < columns.size(); c++) {
+            List<ControlId> column = columns.get(c);
+            for (int r = 0; r < column.size(); r++) {
+                if (r > 0) {
+                    b.connect(column.get(r), GraphDir.UP, column.get(r - 1));
+                }
+                if (r < column.size() - 1) {
+                    b.connect(column.get(r), GraphDir.DOWN, column.get(r + 1));
+                }
+                if (c > 0) {
+                    List<ControlId> left = columns.get(c - 1);
+                    b.connect(column.get(r), GraphDir.LEFT, left.get(Math.min(r, left.size() - 1)));
+                }
+                if (c < columns.size() - 1) {
+                    List<ControlId> right = columns.get(c + 1);
+                    b.connect(column.get(r), GraphDir.RIGHT, right.get(Math.min(r, right.size() - 1)));
+                }
+            }
         }
     }
 
@@ -396,7 +446,20 @@ final class AllocateScreen extends GameScreen {
         if (box == null) {
             return;
         }
-        int want = (int) Math.max(0, box.x - (treeBox.width - box.width) / 2);
+        scrollTreeTo(ui, treeBox, treeX, box.x, box.width);
+        Integer x = Reflect.get(ui, "treeX");
+        if (x == null) {
+            return;
+        }
+        Point p = new Point((int) (box.getCenterX() - x + treeBox.x), (int) (box.getCenterY() - treeY + treeBox.y));
+        if (treeBox.contains(p)) {
+            Mouse.hover(ui, p);
+        }
+    }
+
+    // Scroll the game's tree (its own drag) so the image span x..x+w is centred.
+    private static void scrollTreeTo(AllocateTechUI ui, Rectangle treeBox, int treeX, float x, float w) {
+        int want = (int) Math.max(0, x - (treeBox.width - w) / 2);
         int delta = treeX - want; // dragTree(x): newX = treeX - x
         Point mid = new Point(treeBox.x + treeBox.width / 2, treeBox.y + treeBox.height / 2);
         int step = Math.max(1, treeBox.width / 2 - 10);
@@ -406,14 +469,38 @@ final class AllocateScreen extends GameScreen {
             Mouse.drag(ui, new Point(mid.x + d, mid.y));
             delta -= d;
         }
-        Integer x = Reflect.get(ui, "treeX");
-        if (x == null) {
+    }
+
+    // A tier column's span in the tree image (AllocateTechUI.initVisualTree:
+    // each column a 100-wide gap then a 300-wide tier, scaled), scrolled into view.
+    private void revealColumn(int column) {
+        AllocateTechUI ui = ui();
+        if (ui == null || !ui.isShowing()) {
             return;
         }
-        Point p = new Point((int) (box.getCenterX() - x + treeBox.x), (int) (box.getCenterY() - treeY + treeBox.y));
-        if (treeBox.contains(p)) {
-            Mouse.hover(ui, p);
+        Rectangle treeBox = Reflect.get(ui, "treeBox");
+        Integer treeX = Reflect.get(ui, "treeX");
+        if (treeBox == null || treeX == null || treeBox.width <= 0) {
+            return;
         }
+        int gap = ui.scaled(100);
+        int tierW = ui.scaled(300);
+        scrollTreeTo(ui, treeBox, treeX, column * (gap + tierW) + gap, tierW);
+    }
+
+    // The tier column's area on the panel, clipped to the tree's view (null when scrolled out).
+    private Rectangle columnBox(int column) {
+        AllocateTechUI ui = ui();
+        Rectangle treeBox = ui == null ? null : Reflect.get(ui, "treeBox");
+        Integer treeX = ui == null ? null : Reflect.get(ui, "treeX");
+        if (treeBox == null || treeX == null) {
+            return null;
+        }
+        int gap = ui.scaled(100);
+        int tierW = ui.scaled(300);
+        Rectangle r = new Rectangle(treeBox.x - treeX + column * (gap + tierW) + gap, treeBox.y, tierW, treeBox.height);
+        Rectangle in = r.intersection(treeBox);
+        return in.isEmpty() ? null : in;
     }
 
     // The info panel (AllocateTechUI.loadInfo), as the game's right click or

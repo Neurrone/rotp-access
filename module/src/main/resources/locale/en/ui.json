@@ -208,7 +208,7 @@
   "tech.bubble.now": "research {now}% now",
   "tech.bubble.chance": "{pct}% discovery chance",
   "tech.info_hint": "show its info panel",
-  "tech.tier_locked": "{tier}: {title} {desc}",
+  "tech.tier_locked": "{title} {desc}",
   "tech.status.known": "learned",
   "tech.status.current": "in research, {cost}",
   "tech.status.out_of_reach": "not researchable yet",
