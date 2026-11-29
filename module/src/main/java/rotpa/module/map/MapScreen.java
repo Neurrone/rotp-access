@@ -66,9 +66,21 @@ public final class MapScreen extends AccessScreen {
     @Override
     public void build(GraphBuilder b) {
         if (examining) {
+            // A different card (an action changed it: Cancel, Send, an order card):
+            // focus lands on its first item, not on the same position in it.
+            String card = Examine.cardKey();
+            if (lastCard != null && !lastCard.equals(card)) {
+                map.nav.focusStop("info");
+            }
+            lastCard = card;
             Examine.build(b, map);
+        } else {
+            lastCard = null;
         }
     }
+
+    // The card the panel showed on the last build while examining.
+    private String lastCard;
 
     @Override
     public boolean onCancel() {

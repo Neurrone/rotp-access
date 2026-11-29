@@ -77,6 +77,34 @@ final class Examine {
         }
     }
 
+    /**
+     * Which card the side panel shows: the card kind, its selection and the
+     * state that changes the card's layout (war view; a fleet in orbit,
+     * deployed or under way). A change while examining lands on the new
+     * card's first item (owner ruling 2026-11-29).
+     */
+    static String cardKey() {
+        MainUI main = GameMap.mainUI();
+        rotp.model.Sprite clicked = main == null ? null : main.clickedSprite();
+        IMappedObject o = GalaxyMap.selectionObject();
+        String sel = o == null ? "none" : o.getClass().getSimpleName() + "@" + System.identityHashCode(o);
+        if (clicked instanceof rotp.ui.sprites.SystemTransportSprite
+                || clicked instanceof rotp.ui.sprites.ShipRelocationSprite) {
+            return "order:" + clicked.getClass().getSimpleName() + ":" + sel;
+        }
+        if (o instanceof StarSystem) {
+            Empire pl = GameMap.player();
+            StarSystem sys = (StarSystem) o;
+            boolean war = GalaxyMapPanel.isWarView() && pl.sv.isScouted(sys.id) && pl.sv.isColonized(sys.id);
+            return sel + (war ? ":war" : "");
+        }
+        if (o instanceof ShipFleet) {
+            ShipFleet fl = (ShipFleet) o;
+            return sel + (fl.launched() ? ":flight" : fl.isDeployed() ? ":deployed" : ":orbit");
+        }
+        return sel;
+    }
+
     /** The selection is an order card (a colony's transports or rally point being set). */
     static boolean orderSprite() {
         MainUI main = GameMap.mainUI();

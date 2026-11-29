@@ -21,6 +21,8 @@ Directions between two points are said as offsets, for example "4 east, 1 north"
 
 When the cursor leaves your ships' range the mod says "out of range" once, and "in range" when it comes back. Nothing is said while it stays on one side.
 
+Nebulae are areas of the map, not points: when the cursor moves into one the mod says "Entering nebula", and "Leaving nebula" when it moves out, before the coordinates. When one step changes both, the range word comes first, for example "Out of Range. Entering nebula. (4, 0)". The scanner's Nebulae category finds each nebula. Jumps (the scanner, bookmarks, Ctrl+C) say neither.
+
 ## Sweep
 
 `Shift+Arrow` sweeps in that direction. It lists what lies in the quarter of the map in that direction, nearest first, and goes to the first one. The quarter for `Shift+Up` runs from exactly northwest up to, but not including, exactly northeast, which belongs to `Shift+Right`; the other three turn the same way, so a thing is never in two quarters. It says the span, where it starts and the count, for example "Entities northwest up to northeast of Sol, 7 entities".

@@ -156,6 +156,11 @@ public final class HistoryMap {
 
     /** The cell glance over the replay. */
     String glance(HistoryUI h) {
+        return glance(h, null);
+    }
+
+    // extra: parts said before the coordinates (a nebula edge crossed).
+    private String glance(HistoryUI h, String extra) {
         MapIndex index = index();
         List<String> parts = new ArrayList<String>();
         List<String> names = new ArrayList<String>();
@@ -175,9 +180,8 @@ public final class HistoryMap {
             }
             parts.add(Loc.plural("ui", "map.summary.systems", names.size(), "names", list));
         }
-        float[] box = GameMap.box(index.frame(), east, north, size);
-        if (GameMap.nebulaIn(box[0], box[1], box[2], box[3])) {
-            parts.add(Loc.get("ui", "map.glance.nebula"));
+        if (extra != null) {
+            parts.add(extra);
         }
         parts.add(Glance.coords(east, north)); // always last (owner ruling 2026-11-29)
         return String.join(". ", parts);
@@ -187,7 +191,19 @@ public final class HistoryMap {
 
     private String landed(HistoryUI h) {
         keepVisible(h);
-        return glance(h);
+        // A nebula is an area: crossing its edge is said, as on the galaxy map (owner ruling 2026-11-29).
+        boolean nebula = nebulaHere();
+        String edge = lastInNebula != null && lastInNebula.booleanValue() != nebula
+                ? Loc.get("ui", nebula ? "map.nebula.enter" : "map.nebula.leave") : null;
+        lastInNebula = nebula;
+        return glance(h, edge);
+    }
+
+    private Boolean lastInNebula;
+
+    private boolean nebulaHere() {
+        float[] box = GameMap.box(index().frame(), east, north, size);
+        return GameMap.nebulaIn(box[0], box[1], box[2], box[3]);
     }
 
     private void jumpTo(int e, int n) {
@@ -198,6 +214,7 @@ public final class HistoryMap {
         }
         east = e;
         north = n;
+        lastInNebula = nebulaHere(); // a jump: no edge said; the next move compares with here
     }
 
     private String endSweep() {

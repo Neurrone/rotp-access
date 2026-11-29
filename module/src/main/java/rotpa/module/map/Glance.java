@@ -40,8 +40,6 @@ final class Glance {
     static String cell(MapIndex index, int east, int north, int size, List<String> extra) {
         List<Thing> things = sorted(index.in(east, north, size));
         MapFrame f = index.frame();
-        float[] box = GameMap.box(f, east, north, size);
-        boolean nebula = GameMap.nebulaIn(box[0], box[1], box[2], box[3]);
         List<String> parts = new ArrayList<String>();
         if (size <= 1) {
             for (Thing t : things) {
@@ -49,9 +47,6 @@ final class Glance {
             }
         } else {
             summary(things, parts);
-        }
-        if (nebula) {
-            parts.add(Loc.get("ui", "map.glance.nebula"));
         }
         if (extra != null) {
             parts.addAll(extra);

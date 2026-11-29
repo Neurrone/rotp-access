@@ -7,6 +7,8 @@
 - Shift+Tab is the previous section in the map's panels; Escape goes back to the map. The map is silent while a turn is being processed.
 - The species colour, the main menu's language and the design screen's tint are dropdowns. The picker for a cell with several things opens without a prompt.
 - The research screen's tech tree is a grid of tier columns; G, H, I or Backslash on a tech opens the game's info panel for it.
+- Nebulae are announced when the cursor enters or leaves one, like range; cells no longer repeat "Nebula".
+- After an action changes the side panel's card, focus goes to the new card's first item.
 - Tech news buttons say their key digit, as the game draws it ("2, +25%").
 - Front-end screens read only what the game draws: option guides only while the game's Guide is on, descriptions only where the page shows them; and they now read text they used to miss (the version link's info box, the chosen species' descriptions, the DNA workshop's description line, the classic settings pages' instruction line, Tune Galaxy's "close this panel first" line, the autoplay warning).
 - The DNA workshop's GMO file box opens its list with `Enter`; its files are choices and `Escape` closes it.

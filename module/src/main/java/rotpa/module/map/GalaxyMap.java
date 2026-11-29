@@ -70,6 +70,8 @@ public final class GalaxyMap {
     private int backEast;
     private int backNorth;
     private Boolean lastInRange;
+    // Whether the cursor's cell touches a nebula, as of the last move (null: unknown).
+    private Boolean lastInNebula;
     private Sprite lastSelection;
     private boolean selectionSynced;
     private boolean wasActive;
@@ -192,6 +194,7 @@ public final class GalaxyMap {
         surveyor.reset();
         backSet = false;
         lastInRange = null;
+        lastInNebula = null;
         selectionSynced = false;
         lastOverlay = null;
         screen.reset();
@@ -207,6 +210,7 @@ public final class GalaxyMap {
         }
         m.size = Grid.clamp(m.size);
         lastInRange = rangeHere();
+        lastInNebula = nebulaHere();
         ModLog.info("map: cursor at " + m.east + "," + m.north + " size " + m.size);
     }
 
@@ -293,6 +297,12 @@ public final class GalaxyMap {
         return glance;
     }
 
+    private boolean nebulaHere() {
+        MapMemory m = mem();
+        float[] box = GameMap.box(GameMap.frame(), m.east, m.north, m.size);
+        return GameMap.nebulaIn(box[0], box[1], box[2], box[3]);
+    }
+
     private Boolean rangeHere() {
         MapMemory m = mem();
         MapFrame f = GameMap.frame();
@@ -343,6 +353,13 @@ public final class GalaxyMap {
             extra.add(GameText.t(range ? "MAIN_IN_RANGE_DESC" : "MAIN_OUT_OF_RANGE_DESC"));
         }
         lastInRange = range;
+        // A nebula is an area: crossing its edge is said, as the range words are
+        // (owner ruling 2026-11-29); after the range word when both change.
+        boolean nebula = nebulaHere();
+        if (lastInNebula != null && lastInNebula.booleanValue() != nebula) {
+            extra.add(Loc.get("ui", nebula ? "map.nebula.enter" : "map.nebula.leave"));
+        }
+        lastInNebula = nebula;
         return Glance.cell(index, m.east, m.north, m.size, extra);
     }
 
@@ -986,6 +1003,7 @@ public final class GalaxyMap {
         screen.examine(false);
         nav.blur();
         lastInRange = rangeHere();
+        lastInNebula = nebulaHere();
         scanner.open(Taxonomy.VALID, query());
         MapView.hover(leadHere());
         speech.speak(glanceHere(), true);
@@ -1008,6 +1026,7 @@ public final class GalaxyMap {
             MapView.clearHover();
         }
         lastInRange = rangeHere();
+        lastInNebula = nebulaHere();
     }
 
     /** Escape while targeting (on the map or in its side panel): cancelled, back to the action list. */
@@ -1087,6 +1106,7 @@ public final class GalaxyMap {
         targeting = null;
         selectionMade();
         lastInRange = rangeHere();
+        lastInNebula = nebulaHere();
         events.say(Events.RESULT, join(ended, r.text()), true);
         if (r.panel()) {
             // The order goes on in its panel: the transports' population, then Send.

@@ -118,3 +118,6 @@ These are settled: don't ask about them again. `plan.md` holds the design detail
 - A control the game draws greyed is listed and read as unavailable (e.g. Set Rally Point with one colony), not left out (owner, 2026-11-29).
 - A scanner subcategory named as its category ("Valid destinations") is said once (owner, 2026-11-29).
 - Shift+Tab is always the previous section: no screen sends it back to a map (owner, 2026-11-29).
+- Nebulae are areas: crossing a nebula's edge is said once ("Entering nebula" / "Leaving nebula"), as the range words are, after the range word when both change in one move; cells no longer repeat "Nebula"; jumps say neither; galaxy and History maps (owner, 2026-11-29).
+- When an action changes the side panel's card (Cancel, Send, an order card, war view), focus lands on the new card's first item (owner, 2026-11-29).
+- No key for Ctrl+wheel steps (security tax, spy spending, governor counts) (owner, 2026-11-29).
