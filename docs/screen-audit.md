@@ -208,3 +208,8 @@ From the game's code: an overlay that takes the map's clicks (`IMapOverlay.consu
 - Spy report (MapOverlaySpies): adds the turn and "Current Spy Report" lines it draws, hotspots on Close, Intelligence and Threaten, then the main button bar (the game hides the side panel while the report is up). Coverage: 9 areas, 0 uncovered (11 controls). Coverage skips MainUI's own sprites under a click-taking overlay (all but its nextTurnControls) and the Intelligence/Threaten buttons while no empire's report is shown (they are drawn only then).
 - Map warnings (autosave failed shown by `/eval` `showAutosaveFailedPrompt`): after the warning's text and OK, the side panel and the button bar (`MapChrome.under`). Coverage 63 areas, 0 uncovered. Operated under the warning: the Ind slider Right (70% to 72%), then OK.
 - Map advice (MapOverlayAdvice, shown by `/eval` `showAdvice`): after title, text and Dismiss, the side panel, the button bar, the alerts and the map's control sprites (`MapChrome.beside`). Coverage 66 areas, 0 uncovered (the year display is skipped while an alert shows: neither drawn nor hit-tested then). The map's own objects stay the map cursor's, after Dismiss.
+
+## Closed without a change (follow-ups), 2026-11-29
+
+- History: the replay draws no fleets (`HistoryUI`'s map handler has `drawShips` false), so there is no fleet summary to read; the mod reads what the replay draws (stars, owners, nebulae).
+- Choose research (SelectNewTechUI): the game's own Up/Down can overrun its list when more than 10 techs are offered (a game bug); the mod moves through the list itself and never sends the game those keys, so its players do not meet it.
