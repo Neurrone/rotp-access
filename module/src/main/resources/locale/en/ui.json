@@ -497,6 +497,7 @@
   "hint.act.hotkeys": "the game's hot keys",
   "hint.act.reset_abilities": "reset every opponent's abilities",
   "param.invalid": "invalid value",
+  "param.ghost": "faded",
   "param.unseen": "{count} new",
   "options.search": "Search",
   "options.search_prompt": "Search the options for",
@@ -507,6 +508,5 @@
   "button.help": "Help",
   "galaxy.opponent": "Opponent {n}",
   "galaxy.random": "random",
-  "galaxy.preview": "Galaxy preview",
-  "galaxy.preview.size": "{width} by {height} light years"
+  "galaxy.preview": "Galaxy preview"
 }

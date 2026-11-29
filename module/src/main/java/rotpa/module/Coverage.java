@@ -57,6 +57,10 @@ final class Coverage {
             new LinkedHashMap<String, java.util.function.BooleanSupplier>();
 
     static {
+        // The boxes registered for the help overlay (HelpUI): every drawn one is
+        // also a field or in boxBaseList; a pooled options panel keeps stale
+        // entries from the page it showed before, at bounds no longer drawn.
+        IGNORED.add("BaseModPanel.boxHelpList");
         // Original species only: the centre portrait is painted over the six newer species' column.
         for (int i = 10; i < 16; i++) {
             HIDDEN_WHEN.put("SetupRaceUI.raceBox[" + i + "]",
@@ -159,6 +163,14 @@ final class Coverage {
         if (!(panel instanceof rotp.ui.game.BaseModPanel)) {
             return;
         }
+        // A compact page's description pane: the hovered setting's description
+        // (Box.getDescription), the first line of every setting's details.
+        if (panel instanceof rotp.ui.game.BaseCompactOptionsUI) {
+            Object desc = rotpa.module.game.Reflect.get(panel, "descBox");
+            if (desc != null) {
+                seen.put(desc, Boolean.TRUE);
+            }
+        }
         Object guide = ((rotp.ui.game.BaseModPanel) panel).guidePopUp;
         for (String f : NOT_CONTROLS) {
             Object pane = rotpa.module.game.Reflect.get(guide, f);
@@ -169,6 +181,22 @@ final class Coverage {
     }
 
     private static final String[] NOT_CONTROLS = {"border", "margin", "pane"};
+
+    // An options page's section title or spacer row (a Box, or the ModText
+    // painting it, whose parameter is a title or a spacer): a title is read as
+    // its section's name when focus enters the section, a spacer draws nothing,
+    // and neither does anything when clicked (ParamTitle, ParamSpacer).
+    private static boolean headingOrSpacer(Object v) {
+        Object box = v;
+        if (v instanceof rotp.ui.game.BaseModPanel.ModText) {
+            box = rotpa.module.game.Reflect.get(v, "box");
+        }
+        if (!(box instanceof Rectangle) || !box.getClass().getName().equals("rotp.ui.game.BaseModPanel$Box")) {
+            return false;
+        }
+        rotp.ui.util.IParam<?> p = rotpa.module.game.Reflect.call(box, "getParam");
+        return p != null && (p.isTitle() || p instanceof rotp.ui.util.ParamSpacer);
+    }
 
     private static boolean isSwingControl(Component c) {
         return c instanceof AbstractButton || c instanceof JTextComponent || c instanceof JList
@@ -220,7 +248,7 @@ final class Coverage {
     }
 
     private static void add(String name, Object v, Map<String, Rectangle> found, Map<Object, Boolean> seen) {
-        if (v == null || v instanceof Component) {
+        if (v == null || v instanceof Component || headingOrSpacer(v)) {
             return;
         }
         if (v instanceof Rectangle) {

@@ -203,15 +203,7 @@ public final class GalaxySetupScreen extends GameScreen {
     // The preview, in words: the shape, its size in light years, the systems
     // and opponents the game prints under it, the empires' spread.
     private void preview(GraphBuilder b, SetupGalaxyUI g, IGameOptions opts) {
-        Supplier<String> value = () -> {
-            GalaxyShape shape = opts.galaxyShape();
-            List<String> parts = new ArrayList<String>();
-            parts.add(GameText.t("SETUP_GALAXY_NUMBER_SYSTEMS", shape.numberOfStarSystem()));
-            parts.add(GameText.t("SETUP_GALAXY_MAX_OPPONENTS", String.valueOf(opts.maximumOpponentsOptions())));
-            parts.add(Loc.get("ui", "galaxy.preview.size", "width", shape.width(), "height", shape.height()));
-            parts.add(HtmlLines.flat(IPreGameOptions.empiresSpreadingFactor.getGuiDisplay()));
-            return String.join(", ", parts);
-        };
+        Supplier<String> value = () -> previewText(opts);
         NodeVtable vt = spec(g, "galaxyBox")
                 .label(() -> Loc.get("ui", "galaxy.preview"))
                 .value(value)
@@ -229,6 +221,24 @@ public final class GalaxySetupScreen extends GameScreen {
                 .wheel()
                 .build();
         add(b, g, "galaxyBox", vt);
+    }
+
+    /**
+     * The preview's words, as the game paints them: the systems and opponents
+     * under it, and the galaxy's size and the empires' spacing it writes on
+     * it while the grid shows or the mouse is over it (drawGalaxy), which is
+     * while focus is on it or the "tune galaxy" page is open.
+     */
+    public static String previewText(IGameOptions opts) {
+        GalaxyShape shape = opts.galaxyShape();
+        List<String> parts = new ArrayList<String>();
+        parts.add(GameText.t("SETUP_GALAXY_NUMBER_SYSTEMS", shape.numberOfStarSystem()));
+        parts.add(GameText.t("SETUP_GALAXY_MAX_OPPONENTS", String.valueOf(opts.maximumOpponentsOptions())));
+        parts.add(GameText.t("SETTINGS_MOD_GALAXY_SIZE", String.valueOf(shape.width()),
+                String.valueOf(shape.height())));
+        parts.add(GameText.t(opts.empireSpreadingFactorMapKey(), String.valueOf(opts.selectedEmpireSpreadingPct()),
+                String.format("%.01f", shape.empireBuffer())));
+        return String.join(", ", parts);
     }
 
     // ---- the opponents ----

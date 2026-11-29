@@ -315,6 +315,10 @@ public final class ParamNodes {
         if (!p.isValidValue()) {
             s.add(Loc.get("ui", "param.invalid"));
         }
+        // Drawn faded on the compact pages (BaseCompactOptionsUI paint): not in effect with the other settings.
+        if (p.isGhost()) {
+            s.add(Loc.get("ui", "param.ghost"));
+        }
         if (p.isSubMenu() && p.getUnseen() > 0) {
             s.add(Loc.get("ui", "param.unseen", "count", p.getUnseen()));
         }
@@ -325,7 +329,12 @@ public final class ParamNodes {
     public static List<String> details(IParam<?> p) {
         List<String> lines = new ArrayList<String>();
         try {
-            lines.addAll(HtmlLines.lines(p.getGuiDescription()));
+            // The description the page shows for it (Box.getDescription: its description, else its tooltip).
+            String desc = p.getGuiDescription();
+            if (desc == null || desc.isEmpty()) {
+                desc = p.getToolTip();
+            }
+            lines.addAll(HtmlLines.lines(desc));
             lines.addAll(HtmlLines.lines(p.getFullHelp()));
         } catch (RuntimeException e) {
             ModLog.error("help of " + p.getLangLabel() + " failed", e);
