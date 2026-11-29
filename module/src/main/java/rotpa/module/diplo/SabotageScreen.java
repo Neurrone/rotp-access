@@ -207,6 +207,18 @@ final class SabotageScreen extends NoticeScreen {
         b.setStart(first);
 
         b.beginStop("system");
+        // The picture at the top (SystemGraphicPane): the star's name and what it
+        // writes beside the planet; hovering the planet or star changes the detail text.
+        rotpa.core.graph.NodeVtable head = Ctl.line(() -> rotpa.module.map.MapText.system(ui().systemToDisplay()));
+        final java.awt.Component pic = rotpa.module.game.GameControls.find(ui(), rotp.ui.main.SystemGraphicPane.class);
+        if (pic != null) {
+            head.hotspot = new rotpa.module.game.Hotspot(pic, () -> {
+                java.awt.Shape a = Reflect.get(pic, "starCircle");
+                java.awt.Shape c = Reflect.get(pic, "planetCircle");
+                return a == null || c == null ? null : a.getBounds().union(c.getBounds());
+            });
+        }
+        b.addItem(ControlId.structural("sab-head"), head);
         List<String> data = systemData();
         for (int i = 0; i < data.size(); i++) {
             final int n = i;

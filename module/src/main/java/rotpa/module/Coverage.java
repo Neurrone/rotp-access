@@ -75,6 +75,7 @@ final class Coverage {
         IGNORED.add("MainTitlePanel.textureArea"); // RacesUI title bar's texture region (paintComponent)
         IGNORED.add("ExitButton.textureClip"); // ExitButton's texture clip; its buttonBox is the control
         IGNORED.add("SabotageButtonsPanel.textureClip"); // the sabotage buttons' texture clip (paintComponent)
+        IGNORED.add("SpyDetailPane.textureClip"); // the sabotage detail pane's texture clip (paintComponent)
         // Galaxy maps (phase 6): the painted ship and scout range shading (GalaxyMapPanel's
         // range areas, filled in drawRanges); the cursor speaks range crossings instead.
         IGNORED.add("GalaxyMapPanel.shipRangeArea");

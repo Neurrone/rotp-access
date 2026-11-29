@@ -272,3 +272,15 @@ Staged through the game's own code: contact between all four empires (`embassy()
 | Choose a category (MapOverlayEspionageMission) | the overlay's areas covered; the side panel was flagged only because this staging runs outside a turn (in a real turn the map's controls are inert) | Fixed: its title went to the log as "a [alien_race] base" (the token was not replaced; now "a Meklar base", as drawn); the turn it draws at the top left is now read ("Turn 15"). Categories with nothing to steal read "No Available Technology, unavailable", matching the screenshot. |
 | Stolen tech (DiscoverTechUI, spy view) | n/a (one Continue) | "Our spies have infiltrated the Meklar research center at Meklon.", the tech and its description. |
 | Frame an empire (MODE_FRAME_EMPIRE) | 2 areas, 0 uncovered | "Our spies have managed to frame another empire for the theft.", "Choose the victim empire:", Psilon Republic, Klackon Hive: matched the screenshot. Klackon chosen: "Klackon Hive framed"; the reallocate page followed (the stolen tech is a terraforming one), No; back on the map, the player knows Improved Terraforming +20 (`/eval`), the homeworld now "Size 100+". |
+
+## Sabotage: mission and results (follow-up), 2026-11-29
+
+Staged through the game's own `RotPUI.selectSabotagePanel(new SabotageMission(spyNetwork, spy), sysId)` on a thread standing in for the turn thread (the Meklar colony 32 Serpens given 40 factories, and fully scanned by the player's `sv.refreshFullScan` so the missions are available), and `selectSabotageResultReport(player, homeworld, FACTORIES, 3)` for a report of sabotage against the player.
+
+| Screen / state | /coverage | Notes |
+|---|---|---|
+| Choose the mission (SabotageUI, REQUEST_MISSION) | 6 areas, 0 uncovered (13 controls) | Added: the system picture's line ("32 Serpens, Meklar World, Arid, Size 70, Ultra Poor, Fertile"), which claims the picture's star and planet circles (hovering them changes the detail text); `SpyDetailPane.textureClip` (a texture) in IGNORED. Mission buttons unavailable where the game's `sv.canSabotage*` say no (an unscanned colony: all three). Take No Action ends the panel (the game's exit). |
+| Animation, then the result | 0 areas | "Escape or Click to Skip Animation", then "Your spies destroyed 1 factories." and "Click or Escape to Continue..." (screenshot matched); `/eval`: factories 40 to 39. If the animation ends just as the skip key is pressed, that press continues past the result (the game's own state machine; one step per press). |
+| Report of sabotage against the player | 0 areas | The same pages; the game itself draws "Your spies destroyed 3 factories." for this report (its wording), and the mod reads what it draws. |
+
+In these stagings the game's wait for the turn returns at once (no turn running), so the map was brought back by `/eval` `selectMainPanel`; in a turn the turn thread does that.
