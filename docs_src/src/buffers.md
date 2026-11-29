@@ -12,7 +12,7 @@ When focus moves to another control, the UI buffer becomes the current buffer ag
 
 ## The buffers
 
-- **UI**: every detail of what you are on, in the order it is read: its name and value, its description, its tooltip (for an option, the game's full guide), then its usage hints, one per line. With "Read tooltips automatically" and "Read usage hints automatically" on (the default), the tooltip and then the hints are also read after the item when you move onto it.
+- **UI**: every detail of what you are on, in the order it is read: its name and value, its description, its tooltip (for an option, the game's guide, while the game's Guide is on), then its usage hints, one per line. With "Read tooltips automatically" and "Read usage hints automatically" on (the default), the tooltip and then the hints are also read after the item when you move onto it.
 - **Combat**: the play-by-play of the current battle, each round starting with its "Turn" line. It exists only during a battle; outside one it is skipped.
 - **Log**: what happened this game, turn by turn: the game's notices and prompts, map alerts, turn summaries, research news and the results of your own orders.
 

@@ -76,10 +76,21 @@ public final class MainMenuScreen extends GameScreen {
         b.beginStop("credits");
         for (String field : CREDITS) {
             BaseText t = rotpa.module.game.Reflect.get(ui, field);
+            // The illustrator of the slideshow's picture is drawn only while the menu fades for the slideshow.
+            if ("slideshowText".equals(field) && !slideshowShown(ui)) {
+                continue;
+            }
             if (PaintedText.shown(t)) {
                 b.addItem(ControlId.referenced(t, CompositeKey.of("main-menu", field)), PaintedText.text(t));
             }
         }
+    }
+
+    // GameUI.paintComponent draws slideshowText while the menu text fades (slideshowFade < 1) or is hidden.
+    private static boolean slideshowShown(BasePanel ui) {
+        Object fade = rotpa.module.game.Reflect.get(ui, "slideshowFade");
+        Object hide = rotpa.module.game.Reflect.get(ui, "hideText");
+        return Boolean.TRUE.equals(hide) || fade instanceof Number && ((Number) fade).floatValue() < 1;
     }
 
     // The language flag (GameUI.languageBox): hovering it shows the game's
@@ -142,8 +153,8 @@ public final class MainMenuScreen extends GameScreen {
     }
 
 
-    private static void add(GraphBuilder b, BasePanel ui, String field) {
-        BaseText t = rotpa.module.game.Reflect.get(ui, field);
+    private static void add(GraphBuilder b, final BasePanel ui, String field) {
+        final BaseText t = rotpa.module.game.Reflect.get(ui, field);
         if (!PaintedText.shown(t)) {
             return;
         }
@@ -160,7 +171,46 @@ public final class MainMenuScreen extends GameScreen {
                 vt.hotspot = ((rotpa.module.game.Hotspot) vt.hotspot).with(() -> size.bounds());
             }
         }
+        if (INFO.containsKey(field)) {
+            // The info box the game draws over it while it is hovered (GameUI.paintComponent, drawInfo).
+            vt.tooltip = () -> ui.isShowing() && rotpa.module.game.Reflect.get(ui, "hoverBox") == t
+                    ? info(ui, field) : new java.util.ArrayList<String>();
+        }
         b.addItem(ControlId.referenced(t, CompositeKey.of("main-menu", field)), vt);
+    }
+
+    // The links with a hover info box, and the label of that box (null: the version's own).
+    private static final java.util.Map<String, String> INFO = new java.util.HashMap<String, String>();
+    static {
+        INFO.put("versionText", null);
+        INFO.put("lastVersionText", "GAME_MENU_LAST_VERSION");
+        INFO.put("lastVerJarText", "GAME_MENU_JAR_DESC");
+        INFO.put("lastVerMiniText", "GAME_MENU_MINI_JAR_DESC");
+        INFO.put("lastVerExeText", "GAME_MENU_ZIP_DESC");
+        INFO.put("newVersionText", "GAME_MENU_NEWER_VERSION");
+    }
+
+    // The text of the info box the game draws over a hovered link, as GameUI composes it.
+    private static List<String> info(BasePanel ui, String field) {
+        String key = INFO.get(field);
+        String text;
+        if (key == null) {
+            text = GameText.t("GAME_MENU_GITHUB_REPOSITORY", rotp.Rotp.repName) + "<br>"
+                    + GameText.t("GAME_MENU_CHECK_FOR_UPDATE");
+            if (Boolean.TRUE.equals(rotpa.module.game.Reflect.get(ui, "checkedForUpdate"))) {
+                text += "<br>" + GameText.t(Boolean.TRUE.equals(rotpa.module.game.Reflect.get(ui,
+                        "showLastUpdatedLink")) ? "GAME_MENU_GOT_NEW_VERSION" : "GAME_MENU_NO_NEW_VERSION");
+            }
+        } else {
+            Object git = rotpa.module.game.Reflect.get(ui,
+                    "newVersionText".equals(field) ? "gitInfoNew" : "gitInfoLast");
+            String repo = git == null ? null : rotpa.module.game.Reflect.call(git, "githubRepo");
+            if (repo == null) {
+                return new java.util.ArrayList<String>();
+            }
+            text = GameText.t(key, repo);
+        }
+        return rotpa.core.text.HtmlLines.lines(text);
     }
 
     // Ctrl+click is each entry's alternative (GameUI.mouseReleased), named by

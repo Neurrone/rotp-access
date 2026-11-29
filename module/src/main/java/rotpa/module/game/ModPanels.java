@@ -72,7 +72,7 @@ public final class ModPanels {
         return new ParamNodes.Spec(panel, box(panel, boxField), feedback)
                 .label(() -> buttonLabel(panel, labelMethod, ModifierKeysState.NONE))
                 .hints(() -> buttonHints(panel, labelMethod, rightHint))
-                .details(() -> boxHelp(Reflect.get(panel, boxField)))
+                .tooltip(Guide.gated(() -> boxGuide(Reflect.get(panel, boxField))))
                 .type(ControlTypes.BUTTON)
                 .build();
     }
@@ -139,12 +139,17 @@ public final class ModPanels {
         return center;
     }
 
-    /** A Box's help (its parameter's full help, else its label's), as lines. */
-    public static List<String> boxHelp(Object box) {
+    /**
+     * A Box's guide, what the game's Guide popup shows while it is hovered
+     * (Box.getGuide: its parameter's guide, else its label's help), as lines.
+     * The game draws it only while the Guide is on: use it through
+     * {@link Guide#gated}.
+     */
+    public static List<String> boxGuide(Object box) {
         if (box == null) {
             return new ArrayList<String>();
         }
-        String help = Reflect.call(box, "getFullHelp");
+        String help = Reflect.call(box, "getGuide");
         return HtmlLines.lines(help);
     }
 }

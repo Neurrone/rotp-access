@@ -69,6 +69,52 @@ public final class SwingNodes {
     private final GraphNavigator nav;
     private Component hovered;
 
+    /**
+     * Optional: applied to every control this declares (after its own
+     * parts) with the component it stands for, for a screen whose hover shows more than the control's own
+     * text (the DNA workshop's description line and guide popup).
+     */
+    public java.util.function.BiConsumer<NodeVtable, Component> decorate;
+
+    /**
+     * For a screen with a description line and guide popups (the DNA
+     * workshop, its name editor): each control also reads what the game
+     * draws for it once hovered, its description in that line (part of the
+     * readout, as an option's description is) and, while the Guide is on, the
+     * guide popup (its tooltip, less the description it repeats). Both are
+     * read from what the game drew after focus moved the mouse onto it.
+     */
+    public void readDrawnHelp() {
+        decorate = this::drawnHelp;
+    }
+
+    private void drawnHelp(final NodeVtable vt, final Component c) {
+        vt.announcements = new ArrayList<NodeAnnouncement>(vt.announcements);
+        vt.announcements.add(NodeAnnouncement.kinded(() -> {
+            List<String> d = isHovered(c) ? rotpa.module.game.Guide.descriptionPaneLines() : new ArrayList<String>();
+            String text = String.join(" ", d);
+            // A control named by its tip (an icon button) does not say it twice.
+            String name = vt.searchText == null ? null : vt.searchText.get();
+            return text.isEmpty() || text.equals(name) ? null : text;
+        }, AnnouncementKinds.TOOLTIP));
+        vt.tooltip = () -> {
+            if (!isHovered(c)) {
+                return new ArrayList<String>();
+            }
+            List<String> lines = rotpa.module.game.Guide.popupLines();
+            lines.removeAll(rotpa.module.game.Guide.descriptionPaneLines());
+            return lines;
+        };
+        if (vt.details == null) {
+            vt.details = Collections::emptyList;
+        }
+    }
+
+    /** Whether c is the control the mouse is over (the last hovered). */
+    public boolean isHovered(Component c) {
+        return hovered == c;
+    }
+
     public SwingNodes(GraphNavigator nav) {
         this.nav = nav;
     }
@@ -311,6 +357,9 @@ public final class SwingNodes {
     }
 
     public void common(NodeVtable vt, Component c) {
+        if (decorate != null) {
+            decorate.accept(vt, c);
+        }
         vt.hotspot = GameControls.spot(c);
         if (vt.tooltip == null) {
             // The Swing tooltip the game shows on hover is the control's tooltip
@@ -329,6 +378,15 @@ public final class SwingNodes {
             hover(c);
             if (more != null) {
                 more.run();
+            }
+        };
+    }
+
+    private static Runnable chain(Runnable first, Runnable then) {
+        return () -> {
+            first.run();
+            if (then != null) {
+                then.run();
             }
         };
     }
@@ -429,37 +487,134 @@ public final class SwingNodes {
             }
             return l.isEmpty() ? Loc.get("ui", "role.dropdown") : l;
         };
-        NodeVtable vt = base(ControlTypes.DROPDOWN, name);
-        Supplier<String> value = () -> {
-            int i = box.getSelectedIndex();
-            if (i < 0) {
-                return Loc.get("ui", "text.blank");
+        // RComboBox itself paints a fixed text over its value (RComboBox.paintComponent:
+        // "Load GMO File", not translated by the game); its subclasses paint their value.
+        final boolean fixedText = box.getClass() == rotp.ui.components.RComboBox.class;
+        final Supplier<String> heading = fixedText ? () -> RCOMBO_TEXT : name;
+        NodeVtable vt = base(ControlTypes.DROPDOWN, heading);
+        Supplier<String> value = () -> itemText(box, box.getSelectedIndex());
+        if (!fixedText) {
+            vt.announcements.add(new NodeAnnouncement(value, true, AnnouncementKinds.VALUE));
+        }
+        // A click opens (or closes) the list, as the mouse's does (BasicComboBoxUI); the
+        // choices are then declared after the box until it closes.
+        vt.onActivate = () -> {
+            if (!box.isEnabled()) {
+                Speech.say(Loc.get("ui", "state.unavailable"));
+                return;
             }
-            Object item = box.getItemAt(i);
-            ListCellRenderer r = box.getRenderer();
-            if (r != null) {
-                Component rc = r.getListCellRendererComponent(new JList(), item, i, false, false);
-                if (rc instanceof JLabel && ((JLabel) rc).getText() != null) {
-                    return HtmlLines.flat(((JLabel) rc).getText());
-                }
+            boolean open = !box.isPopupVisible();
+            box.setPopupVisible(open);
+            if (open && box.getSelectedIndex() >= 0) {
+                nav.focusNode(choiceId(box, box.getSelectedIndex()), true);
             }
-            return item == null ? "" : HtmlLines.flat(item.toString());
-        };
-        vt.announcements.add(new NodeAnnouncement(value, true, AnnouncementKinds.VALUE));
-        vt.onAdjust = (sign, large) -> {
-            int n = box.getItemCount();
-            int i = Math.max(0, Math.min(n - 1, box.getSelectedIndex() + sign));
-            if (n > 0 && i != box.getSelectedIndex()) {
-                box.setSelectedIndex(i); // fires the box's action listeners, as a choice in its list does
-            }
-            nav.speakState(value.get());
         };
         common(vt, box);
         b.addItem(id(box), vt);
+        if (box.isPopupVisible()) {
+            choices(b, box, heading);
+        }
+    }
+
+    // What RComboBox paints on a closed box.
+    private static final String RCOMBO_TEXT = "Load GMO File";
+
+    // A list item as its renderer draws it.
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static String itemText(JComboBox box, int i) {
+        if (i < 0 || i >= box.getItemCount()) {
+            return Loc.get("ui", "text.blank");
+        }
+        Object item = box.getItemAt(i);
+        ListCellRenderer r = box.getRenderer();
+        if (r != null) {
+            Component rc = r.getListCellRendererComponent(new JList(), item, i, false, false);
+            if (rc instanceof JLabel && ((JLabel) rc).getText() != null) {
+                return HtmlLines.flat(((JLabel) rc).getText());
+            }
+        }
+        return item == null ? "" : HtmlLines.flat(item.toString());
+    }
+
+    private static ControlId choiceId(JComboBox<?> box, int i) {
+        return ControlId.structural(rotpa.core.graph.CompositeKey.of("combo-choice", System.identityHashCode(box), i));
+    }
+
+    // The open list's items: focus is the mouse over one (the list highlights it and the
+    // game's renderer shows its tip), Enter picks it and closes the list as a click there does.
+    @SuppressWarnings("rawtypes")
+    private void choices(GraphBuilder b, final JComboBox box, Supplier<String> heading) {
+        @SuppressWarnings("unchecked")
+        final JList<Object> list = popupList(box);
+        b.pushContext(box, heading);
+        for (int i = 0; i < box.getItemCount(); i++) {
+            final int index = i;
+            NodeVtable vt = base(ControlTypes.RADIO, () -> itemText(box, index));
+            vt.announcements.add(new NodeAnnouncement(() -> box.getSelectedIndex() == index
+                    ? Loc.get("ui", "state.selected") : null, true, AnnouncementKinds.VALUE));
+            vt.onFocus = () -> {
+                if (list != null && list.isShowing()) {
+                    list.setSelectedIndex(index);
+                    list.ensureIndexIsVisible(index);
+                    // The renderer's pass over the highlighted row, which the
+                    // list's repaint makes: the game shows the row's tip then.
+                    list.getCellRenderer().getListCellRendererComponent(list, box.getItemAt(index), index, true,
+                            false);
+                }
+            };
+            if (decorate != null) {
+                // The tip the game's description line shows for the highlighted row.
+                vt.announcements.add(NodeAnnouncement.kinded(() -> {
+                    if (list == null || list.getSelectedIndex() != index) {
+                        return null;
+                    }
+                    List<String> d = rotpa.module.game.Guide.descriptionPaneLines();
+                    return d.isEmpty() ? null : String.join(" ", d);
+                }, AnnouncementKinds.TOOLTIP));
+            }
+            vt.onActivate = () -> {
+                box.setSelectedIndex(index); // fires the box's action listeners, as a click in its list does
+                box.setPopupVisible(false);
+                nav.focusNode(id(box), false);
+                nav.speakState(itemText(box, index));
+            };
+            if (list != null) {
+                vt.hotspot = new Hotspot(list, () -> list.getCellBounds(index, index));
+            }
+            b.addItem(choiceId(box, i), vt);
+        }
+        b.popContext();
+    }
+
+    // The list inside a combo box's popup (BasicComboPopup), or null.
+    @SuppressWarnings("rawtypes")
+    private static JList popupList(JComboBox box) {
+        Object popup = box.getUI().getAccessibleChild(box, 0);
+        return popup instanceof javax.swing.plaf.basic.ComboPopup
+                ? ((javax.swing.plaf.basic.ComboPopup) popup).getList() : null;
+    }
+
+    /** Closes the first open combo-box list under root; true when one was open (Escape closes it). */
+    public static boolean closePopup(Container root) {
+        for (Component c : root.getComponents()) {
+            if (c instanceof JComboBox && ((JComboBox<?>) c).isPopupVisible()) {
+                ((JComboBox<?>) c).setPopupVisible(false);
+                return true;
+            }
+            if (c instanceof Container && closePopup((Container) c)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private void field(GraphBuilder b, JTextComponent t, Supplier<String> label) {
-        NodeVtable vt = TextEdit.node(t, new TextEdit.Spec(label, null, null, true), tooltip(t));
+        NodeVtable vt = TextEdit.node(t, new TextEdit.Spec(label, null, null, true),
+                decorate == null ? tooltip(t) : null);
+        if (decorate != null) {
+            decorate.accept(vt, t);
+            vt.onFocus = chain(() -> hover(t), vt.onFocus);
+        }
         vt.hotspot = GameControls.spot(t);
         b.addItem(id(t), vt);
     }

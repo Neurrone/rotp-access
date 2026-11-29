@@ -458,3 +458,71 @@ Walked: the audience (main menu, Propose Treaty, trade amounts, a 50 BC trade ac
 - GNN alliance notices and the diplomatic map alerts (alliance weakening, trade matured, trespassing) were not brought up.
 - The StringDialog's field is named "text" (DialogScreen's fallback; front-end screens).
 - The game's Ctrl+click 20-step on the security tax has no key (as ruled for the governor's counts); Home/End reach the ends.
+## Re-verification (group 1, front end), 2026-11-29
+
+Strict element-by-element pass after the owner found drawn text left unread and undrawn text read. Dev game on port 8772 (own worktree devgame, English, 1427x892 window; its save directory reset to that devgame). Per state: screenshot, every stop walked with Tab/Shift+Tab and the arrows, speech and `/buffers` read on landing, a screenshot with the element focused, `/coverage`. Guide on and Guide off were both walked on species setup, galaxy setup, the option pages and the DNA workshop (popup drawn and read with the Guide on; neither with it off).
+
+### Across screens (shared code)
+- **Guide popups were read whatever the Guide switch.** Option tooltips (ParamNodes), box help (ModBoxes, the ModPanels buttons, galaxy setup boxes, species boxes), list-dialog rows and the DNA workshop put the game's guide in the tooltip or the UI buffer unconditionally, and as the F1 full help (`getFullHelp`) rather than what the hover shows (`getGuide`). Fixed: new `game/Guide` (the game's `showGuide` / `dialGuide`); each such tooltip is `Guide.gated(...)` and reads `Box.getGuide` / `IParam.getGuide`; the buffer no longer carries it.
+- **Descriptions read where none is drawn.** An option's description was in the readout on the setup screens, which draw none (only their help overlay does). Now only on the compact pages (description pane) and the classic pages (the line under each setting, `getGuiDescription` only, as `AbstractOptionsUI.paintSetting`).
+- **Readouts composed before the hover.** GraphNavigator spoke a landing before running its `onFocus` (the hover mirror), so hover-drawn text (the DNA workshop's description line) was one control behind. Fixed in core: the landing's `onFocus` runs first (arrows, Tab/Shift+Tab stop landings, Find results, the differ); its tooltips and hint still follow the readout. Core tests pass. This applies to every screen.
+- Sub-page buttons said "N new" (the game draws another folder icon, no count): now "new".
+
+### Main menu (GameUI)
+- Walked: full menu (7 entries), the other stop (Shrink, Expand, Version, Discuss Online), credits. The restart-only state was reached by accident (Expand to 98%): Restart and Settings, readout matched; Shrink restored 93% (`/eval`).
+- Missing: the Version link's hover info box ("Github Repository: ...", "Click to check ...", after a check the new/no-new-version line) and the update links' boxes. Fixed: read as their tooltips while the game draws them (`hoverBox`); screenshot with Version focused matches. The Version click (a network check) was not pressed.
+- Undrawn: the slideshow illustrator credit was read from stale bounds; the game draws it only while the menu fades for the slideshow. Fixed.
+- Not changed: the title logo (an image of the game's name; the screen is announced "Main menu"). The language group is out of scope (being rebuilt); note for it: Tab into the "other" stop lands on the selected language, not on Shrink.
+- Coverage: 0 uncovered.
+
+### Species setup (SetupRaceUI)
+- Walked: species list (10), the player stop (chosen species, custom toggle, DNA Workshop, ship set, homeworld, leader, Random/Rename), buttons; Guide on and off.
+- Undrawn: every species row's buffer held that species' four descriptions; the game shows them only for the chosen species. Removed.
+- Missing/undrawn: the chosen species read as mod words "Your species: Human", its descriptions in the buffer only. Now the name, then the descriptions in the drawn order (1, 2, 4, then the story, 3).
+- Homeworld and leader: focus did not hover their box (no outline, no popup) while the buffer held its help unconditionally. Now focus hovers the box (screenshot: yellow outline and the popup), the help is the gated tooltip. Editing checked: "Earth" to "EarthX" and back (`/eval`).
+- The colour group is out of scope (being rebuilt); note for it: Tab into the player stop lands on the selected colour, not on the stop's first item.
+- Game behaviour, not changed: after visiting galaxy setup, Escape on species setup goes to the hidden galaxy panel (RotPUI's selected panel) and does nothing visible; Cancel works.
+- Help overlay: 11 bubbles, matches the screenshot. Coverage 0 uncovered.
+
+### DNA workshop (DNAWorkshopUI)
+- Walked: fleet, the GMO file box, the name and description settings, randomizer, folder buttons, total value and malus, the settings columns (radio groups say their drawn titles on entry), bottom buttons; Guide on.
+- Missing: the bottom description line was never read, the guide popup only as an unconditional buffer copy. Now each control reads the description line the game shows for it (part of the readout) and, while the Guide is on, the popup (its tooltip, less the description it repeats), both read from the drawn panes (`Guide.descriptionPaneLines` / `popupLines`, `SwingNodes.readDrawnHelp`). A control named by its tip does not repeat it.
+- Wrong: the GMO file box read "File List, Species 40\Alkari 20"; the game paints "Load GMO File" over it (RComboBox.paintComponent). It stepped with Left/Right, which the box does not have (no wheel listener). Now "Load GMO File"; Enter opens the game's list, whose files are choices (focus highlights the row and reads the tip the game then shows), Enter picks, Escape closes the list (checked: opened, two rows walked, Escape, focus back on the box). Picking a file was not done (it replaces the edited species).
+- Game behaviour: with the Guide on, the first Escape only closes the guide popup (GuideUI); a second one leaves. The first is silent.
+- Coverage: 97 controls, 11 areas, 0 uncovered.
+
+### Name editor (NameEditorUI, from a DNA description setting)
+- Walked: the tab bars, the page's fields, the bottom stop; left with Cancel. Same drawn-help reading as the workshop; Escape closes an open language list. Coverage 0 uncovered. The "<+", "-", "+>" buttons are named by their tooltips (the game draws symbols only).
+
+### Galaxy setup (SetupGalaxyUI)
+- Walked: galaxy, opponents, buttons; Guide on and off; help overlay (14 bubbles, matches).
+- Wrong names: Size and Difficulty were named by their parameters ("Galaxy Size", "Game Difficulty Selection"); now by the headings the game paints (Shape, Size, Difficulty).
+- Undrawn: the preview's buffer held the spreading setting's description and help, an opponent slot's every species description, the AI slot's the parameter help, the hot-seat button a help key. Each now reads its box's guide popup while the Guide is on, nothing otherwise.
+- Missing: the autoplay warning written under the preview (SETTINGS_AUTOPLAY_WARNING) is read while drawn (code path only; autoplay was not turned on).
+- Kept: a random opponent slot says "random" where the game draws "???" (the game's own guide says "Selected Value: Random").
+- Coverage: 27 controls, 51 areas, 0 uncovered.
+
+### List dialogs (ListDialogUI)
+- Wrong: landing in a list the game opened with no selection (its value matching no row: galaxy size "Small" vs "Small (50)") selected, and so previewed, the first row: the size became Random merely by opening, and Escape left it. Now landing selects nothing; moving does, as the list's own arrows. Checked by `/eval` (selection -1 after landing, size unchanged; Down previews Dynamic). Size and opponent count restored.
+- Game behaviour: Cancel does not undo a previewed value.
+- Row guides are read only while the dialog's Guide is on.
+
+### Option pages
+- Galaxy Configuration (Setup), Game Rules and Settings (from galaxy setup, and in game with O), Tune Galaxy, Game Settings (classic, main menu), the ROTP Access pages (top, Announcement parts, Readouts, Buttons, Keys, Everywhere): walked; readouts match the screenshots (titles, faded rows, the "------" row, section titles).
+- Missing: the classic pages' instruction line ("Click, Right-Click, or Scroll to toggle each game setting.") is now a header stop above the settings (the page still opens on its settings). Tune Galaxy's "First, close "Advanced Galaxy Configuration" panel" (drawn where Start was) is read after the preview.
+- Search: after the query box the game's result list was not shown again (the mouse no longer over the field), yet the results were read, and the field read "N results" (not drawn). Now the field gets the mouse back, results exist only while the list is shown (screenshot: five lines), each result reads its line only (no page description or guide, which the list does not show), and the field says its query. Rules page with results: 93 controls, 278 areas, 0 uncovered.
+- Not changed: the game's F1 (contextual full help) stays shadowed by the mod's key help (keymap); the same text is the guide tooltip while the Guide is on.
+
+### Load, save, restart picker (LoadGameUI, SaveGameUI, SelectRestartEmpireUI)
+- Undrawn: the sort buttons said "sorted, newest first" (the game draws no sort mark). Now a button says its name; a sort says the file the list now starts with (checked: by Date twice, g5-turn81 then !!! To Replay Last Turn !!!).
+- Walked: both directory tabs (Right switches; 19 backups, End reaches the last, screenshot), turn and year on the save screen; restart mode (Ctrl+Start) to the picker: 4 empires, each column with its drawn heading. Save and Load of a file were not pressed. Coverage 0 uncovered on all three.
+- Kept: "no saved games" for an empty list (the game draws an empty list); full file names where the game clips long ones with "...".
+
+### Race intro, error page, hot-seat roster, help overlays, key help
+- Race intro (a new game started): home system, title, five paragraphs, Begin: match.
+- Error page (shown by `/eval`): matches; the memory figures ErrorUI draws in its corner are now read. Escape returns to the main menu.
+- Hot-seat roster: matches (slot labels as groups, Human toggles, name fields, four buttons); 12 areas, 0 uncovered. Left with Cancel.
+- Help overlays: main menu (H, 1 bubble), species (11), galaxy (14): match. F1 key help on species setup and on an options page: the game's own keys, then the mod's.
+
+### Not verified
+- The Version click (network), Save, Load of a file, picking a GMO file, the error box (ErrorDialogPanel) and the map warnings (not re-walked), the mod's Events page (not opened), a real rebind on the Keys pages (not repeated), the autoplay warning live.

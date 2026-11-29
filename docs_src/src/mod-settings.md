@@ -12,7 +12,7 @@ The settings are a page inside the game's own settings, named "ROTP Access setti
 
 The page has these entries:
 
-- Read tooltips automatically: whether the focused item's tooltip is read after it: an option's full guide (its default and what each value means), a technology's details, and so on. It is on at first. The tooltip is always in the UI buffer.
+- Read tooltips automatically: whether the focused item's tooltip is read after it: an option's guide (its default and what each value means, while the game's Guide is on), a technology's details, and so on. It is on at first. The tooltip is always in the UI buffer.
 - Read usage hints automatically: whether the focused item's usage hint (what its other clicks do) is read after it, after its tooltip. The hints are always in the UI buffer, one per line.
 - Announcement parts: for each part (name, value, position and so on), whether it is spoken anywhere, and whether it is followed by a comma.
 - Readouts: one page per kind of control, to reorder its parts and switch each one on or off for that kind only.

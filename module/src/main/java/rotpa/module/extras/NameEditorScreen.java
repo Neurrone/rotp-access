@@ -25,6 +25,7 @@ final class NameEditorScreen extends AccessScreen {
 
     NameEditorScreen(GraphNavigator nav) {
         this.swing = new SwingNodes(nav);
+        this.swing.readDrawnHelp();
     }
 
     @Override
@@ -68,6 +69,14 @@ final class NameEditorScreen extends AccessScreen {
     @Override
     public boolean holdsNavKeys() {
         return true;
+    }
+
+    // Escape closes an open language list (as a click away from it does); otherwise it is the game's.
+    @Override
+    public boolean onCancel() {
+        NameEditorUI ui = ui();
+        Object content = ui == null ? null : Reflect.get(ui, "contentPane");
+        return content instanceof Container && SwingNodes.closePopup((Container) content);
     }
 
     @Override

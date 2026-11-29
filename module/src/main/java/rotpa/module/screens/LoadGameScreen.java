@@ -66,7 +66,7 @@ public final class LoadGameScreen extends GameScreen {
             dirTab(b, ui, "backup", "backupDirInfo", true, "backupDirBox");
             b.endRow();
         }
-        SaveFileTable.sortButtons(b, ui, "load-game", "LOAD_GAME_FILENAME", "LOAD_GAME_SIZE", "LOAD_GAME_DATE");
+        SaveFileTable.sortButtons(b, ui, "load-game", "LOAD_GAME_FILENAME", "LOAD_GAME_SIZE", "LOAD_GAME_DATE", 0);
         SaveFileTable.rows(b, ui, "load-game", GameText.t("LOAD_GAME_TITLE"), 0,
                 i -> SaveFileTable.select(ui, i),
                 i -> {

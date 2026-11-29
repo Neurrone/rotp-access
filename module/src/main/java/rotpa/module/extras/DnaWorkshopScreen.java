@@ -32,6 +32,7 @@ import rotpa.core.nav.GraphNavigator;
 import rotpa.core.text.HtmlLines;
 import rotpa.module.game.GameControls;
 import rotpa.module.game.GameText;
+import rotpa.module.game.Guide;
 import rotpa.module.game.Hints;
 import rotpa.module.game.Hotspot;
 import rotpa.module.game.Mouse;
@@ -53,9 +54,9 @@ import rotpa.module.game.Reflect;
  * Enter, Backslash and Delete are the setting's left, right and middle
  * clicks (next, previous, default; Ctrl+Enter the list), Left/Right its wheel,
  * all through the setting's own mouse listener, so the cost and every
- * dependent setting update as for the mouse. Its description and the game's
- * guide text are its review-buffer lines; focus moves the mouse onto it, so
- * the game's description line and guide popup follow.</p>
+ * dependent setting update as for the mouse. Focus moves the mouse onto it,
+ * so the game's description line and guide popup follow; what they then show
+ * is read (SwingNodes.readDrawnHelp).</p>
  */
 final class DnaWorkshopScreen extends AccessScreen {
     private final GraphNavigator nav;
@@ -64,6 +65,7 @@ final class DnaWorkshopScreen extends AccessScreen {
     DnaWorkshopScreen(GraphNavigator nav) {
         this.nav = nav;
         this.swing = new SwingNodes(nav);
+        this.swing.readDrawnHelp();
     }
 
     @Override
@@ -108,6 +110,14 @@ final class DnaWorkshopScreen extends AccessScreen {
     @Override
     public boolean holdsNavKeys() {
         return true;
+    }
+
+    // Escape closes an open file list (as a click away from it does); otherwise it is the game's.
+    @Override
+    public boolean onCancel() {
+        DNAWorkshopUI ui = ui();
+        Object content = ui == null ? null : Reflect.get(ui, "contentPane");
+        return content instanceof Container && SwingNodes.closePopup((Container) content);
     }
 
     private static boolean editable(DNAWorkshopUI ui) {
@@ -160,11 +170,6 @@ final class DnaWorkshopScreen extends AccessScreen {
         Supplier<String> label = () -> p instanceof ICRSettings ? HtmlLines.flat(((ICRSettings<?>) p).guiSettingDisplayStr())
                 : HtmlLines.flat(p.getGuiDisplay());
         NodeVtable vt = SwingNodes.base(edit ? ControlTypes.SLIDER : ControlTypes.BUTTON, label);
-        vt.details = () -> {
-            List<String> lines = new ArrayList<String>(HtmlLines.lines(GameText.t(rotp.model.empires.species.SpeciesSettings.ROOT + "FLEET_HELP")));
-            lines.addAll(HtmlLines.lines(p.getGuide()));
-            return lines;
-        };
         // FleetPanel.mouseReleased: left starts or stops the animation; right, middle and Ctrl+left change the set.
         vt.onClick = (button, mods) -> {
             click(panel, new Rectangle(0, 0, panel.getWidth(), panel.getHeight()), button, mods);
@@ -210,7 +215,6 @@ final class DnaWorkshopScreen extends AccessScreen {
             vt.announcements.add(new NodeAnnouncement(() -> HtmlLines.flat(s.guideSelectedValue()), true,
                     AnnouncementKinds.VALUE));
         }
-        vt.details = () -> details(s);
         if (edit) {
             vt.onClick = (button, mods) -> {
                 click(panel, new Rectangle(0, 0, panel.getWidth(), Math.max(1, panel.getInsets().top)), button,
@@ -240,7 +244,6 @@ final class DnaWorkshopScreen extends AccessScreen {
         // Said as a state, not the SELECTED part: that would land Tab into the column on this option.
         vt.announcements.add(new NodeAnnouncement(() -> s.index() == optionIdx ? Loc.get("ui", "state.selected") : null,
                 true, AnnouncementKinds.VALUE));
-        vt.details = () -> details(s);
         if (edit) {
             vt.onActivate = () -> {
                 // RSettingPanel.setBullet picks the option whose label holds the click's y.
@@ -261,17 +264,6 @@ final class DnaWorkshopScreen extends AccessScreen {
             return labels == null || row >= labels.size() ? null : labels.get(row).getBounds();
         });
         b.addItem(ControlId.referenced(panel, CompositeKey.of("dna-option", s.getLangLabel(), optionIdx)), vt);
-    }
-
-    private static List<String> details(ICRSettings<?> s) {
-        List<String> lines = new ArrayList<String>();
-        try {
-            lines.addAll(HtmlLines.lines(s.getGuiDescription()));
-            lines.addAll(HtmlLines.lines(s.getGuide()));
-        } catch (RuntimeException e) {
-            ModLog.error("DNA workshop: help of " + s.getLangLabel() + " failed", e);
-        }
-        return lines;
     }
 
     private static void click(Component c, Rectangle where, int button, int mods) {

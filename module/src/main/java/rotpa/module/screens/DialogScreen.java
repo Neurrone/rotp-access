@@ -508,6 +508,9 @@ public final class DialogScreen extends AccessScreen implements WindowScreen {
         return item == null ? "" : item.toString();
     }
 
+    // The list whose row focus was last on (a new list is a new landing).
+    private Object rowsOf;
+
     private void list(GraphBuilder b, JList<?> list, rotp.ui.util.IParam<?> guide) {
         int n = list.getModel().getSize();
         for (int i = 0; i < n; i++) {
@@ -517,11 +520,22 @@ public final class DialogScreen extends AccessScreen implements WindowScreen {
             vt.hotspot = new Hotspot(list, () -> index < list.getModel().getSize()
                     ? list.getCellBounds(index, index) : null);
             if (guide != null) {
-                // The guide the game shows for the row picked (ListDialogUI.showHelp).
-                vt.details = () -> HtmlLines.lines(guide.getGuide(index));
+                // The guide the game shows for the row picked (ListDialogUI.showHelp),
+                // while the dialog's Guide is on (BaseModPanel.dialGuide).
+                vt.tooltip = () -> rotpa.module.game.Guide.dialogOn() && list.isSelectedIndex(index)
+                        ? HtmlLines.lines(guide.getGuide(index)) : new ArrayList<String>();
             }
-            // Selection follows focus, as the list's own arrows do.
+            // Selection follows focus, as the list's own arrows do; but landing in
+            // a list the game opened with nothing selected (its value is none of the
+            // rows) selects nothing: a selection previews it in the game.
             vt.onFocus = () -> {
+                boolean within = rowsOf == list;
+                rowsOf = list;
+                if (!within && list.getSelectedIndex() < 0) {
+                    list.ensureIndexIsVisible(index);
+                    focusReal(list);
+                    return;
+                }
                 if (index < list.getModel().getSize() && !list.isSelectedIndex(index)) {
                     list.setSelectedIndex(index);
                 }

@@ -145,11 +145,6 @@ public final class SetupRaceScreen extends GameScreen {
                     () -> id.equals(opts.selectedPlayerRace()) ? Loc.get("ui", "state.selected") : null, true,
                     AnnouncementKinds.SELECTED));
             vt.announcements = parts;
-            vt.details = () -> {
-                List<String> lines = descriptions(new Species(id));
-                lines.addAll(ModBoxes.help(box));
-                return lines;
-            };
             vt.stateText = () -> Loc.get("ui", "setup.species_selected", "species",
                     new Species(opts.selectedPlayerRace()).setupName());
             b.addItem(ControlId.referenced(id, CompositeKey.of("setup-race", "species", id)), vt);
@@ -157,13 +152,14 @@ public final class SetupRaceScreen extends GameScreen {
         b.popContext();
     }
 
-    // What the game's panel shows for a species: its four descriptions.
+    // What the game's panel shows for a species: its descriptions, in the
+    // order SetupRaceUI.paintComponent draws them (1, 2, 4, then the story, 3).
     private static List<String> descriptions(Species s) {
         List<String> out = new ArrayList<String>();
         if (s == null) {
             return out;
         }
-        for (int i = 1; i <= 4; i++) {
+        for (int i : new int[] {1, 2, 4, 3}) {
             String d = s.getDescription(i);
             if (d != null && !TextFilter.clean(d).isEmpty()) {
                 out.add(d);
@@ -177,14 +173,21 @@ public final class SetupRaceScreen extends GameScreen {
     private void buildPlayer(GraphBuilder b, final BasePanel ui, final IGameOptions opts) {
         b.beginStop("player");
 
-        // The species the panel shows (a custom one, when chosen).
+        // The species the panel shows (a custom one, when chosen): its name
+        // and the four descriptions the game writes under it.
         NodeVtable chosen = new NodeVtable();
         chosen.controlType = ControlTypes.TEXT;
         chosen.announcements = Arrays.asList(NodeAnnouncement.kinded(() -> {
             Species s = Reflect.get(ui, "playerSpecies");
-            return Loc.get("ui", "setup.your_species", "species", s == null ? "" : s.setupName());
-        }, AnnouncementKinds.LABEL));
-        chosen.details = () -> descriptions(Reflect.get(ui, "playerSpecies"));
+            return s == null ? "" : s.setupName();
+        }, AnnouncementKinds.LABEL), NodeAnnouncement.kinded(() -> {
+            List<String> lines = new ArrayList<String>();
+            for (String d : descriptions(Reflect.get(ui, "playerSpecies"))) {
+                String line = TextFilter.clean(d).trim();
+                lines.add(line.matches(".*[.!?]$") ? line : line + ".");
+            }
+            return lines.isEmpty() ? null : String.join(" ", lines);
+        }, AnnouncementKinds.VALUE));
         chosen.hotspot = new Hotspot(ui, () -> chosenArea(ui));
         b.addItem(ControlId.structural(CompositeKey.of("setup-race", "chosen")), chosen);
 
@@ -221,9 +224,8 @@ public final class SetupRaceScreen extends GameScreen {
             b.addItem(ControlId.structural(CompositeKey.of("setup-race", "shipset")), vt);
         }
 
-        nameField(b, ui, "homeWorld", "homeworld", "SETUP_HOMEWORLD_NAME_LABEL", "SETUP_RACE_HOMEWORLD_HELP",
-                "homeWorldBox");
-        nameField(b, ui, "leaderName", "leader", "SETUP_LEADER_NAME_LABEL", "SETUP_RACE_LEADER_HELP", "leaderBox");
+        nameField(b, ui, "homeWorld", "homeworld", "SETUP_HOMEWORLD_NAME_LABEL", "homeWorldBox");
+        nameField(b, ui, "leaderName", "leader", "SETUP_LEADER_NAME_LABEL", "leaderBox");
         color(b, ui, opts);
 
         // R and N: the game's hotkeys, which have no on-screen control.
@@ -252,7 +254,7 @@ public final class SetupRaceScreen extends GameScreen {
     }
 
     private void nameField(GraphBuilder b, final BasePanel ui, String field, String key, final String labelKey,
-            final String helpKey, String boxField) {
+            String boxField) {
         final JTextField tf = Reflect.get(ui, field);
         if (tf == null || !tf.isShowing()) {
             return;
@@ -262,12 +264,19 @@ public final class SetupRaceScreen extends GameScreen {
         TextEdit.Spec spec = new TextEdit.Spec(() -> label(labelKey),
                 () -> fieldMouse(tf, MouseEvent.MOUSE_ENTERED),
                 () -> fieldMouse(tf, MouseEvent.MOUSE_EXITED), true);
-        NodeVtable vt = TextEdit.node(tf, spec, () -> {
-            String help = GameText.t(helpKey);
-            return help == null || help.isEmpty() ? new ArrayList<String>() : Arrays.asList(help);
-        });
+        NodeVtable vt = TextEdit.node(tf, spec, null);
         final Rectangle box = ModBoxes.box(ui, boxField);
         vt.hotspot = new Hotspot(ui, () -> box);
+        // The field's box (Box("SETUP_RACE_HOMEWORLD"/"_LEADER")): hovered, the
+        // game outlines it and, with the Guide on, pops up its help.
+        vt.tooltip = ModBoxes.tooltip(box);
+        final Runnable focus = vt.onFocus;
+        vt.onFocus = () -> {
+            ModBoxes.hover(ui, box);
+            if (focus != null) {
+                focus.run();
+            }
+        };
         b.addItem(ControlId.structural(CompositeKey.of("setup-race", key)), vt);
     }
 

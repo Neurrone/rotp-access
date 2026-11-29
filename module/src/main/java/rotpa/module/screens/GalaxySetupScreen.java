@@ -32,6 +32,7 @@ import rotpa.core.text.HtmlLines;
 import rotpa.module.game.GameText;
 import rotpa.module.game.Hints;
 import rotpa.module.game.Hotspot;
+import rotpa.module.game.ModBoxes;
 import rotpa.module.game.ModPanels;
 import rotpa.module.game.ParamNodes;
 import rotpa.module.game.Reflect;
@@ -126,19 +127,26 @@ public final class GalaxySetupScreen extends GameScreen {
 
     private void galaxy(GraphBuilder b, SetupGalaxyUI g, IGameOptions opts) {
         b.beginStop("galaxy");
-        param(b, g, "shapeBox", () -> GameText.t(opts.selectedGalaxyShape()));
+        // Shape, Size and Difficulty are named by the headings the game paints over them (drawGalaxyBoxes).
+        param(b, g, "shapeBox", () -> GameText.t(opts.selectedGalaxyShape()), null,
+                () -> GameText.t("SETUP_GALAXY_SHAPE_LABEL"));
         for (int n = 1; n <= 4; n++) {
             final int option = n;
             param(b, g, "mapOption" + n + "Box", () -> shapeOption(opts, option));
         }
-        param(b, g, "sizeBox", () -> GameText.t(opts.selectedGalaxySize()));
+        param(b, g, "sizeBox", () -> GameText.t(opts.selectedGalaxySize()), null,
+                () -> GameText.t("SETUP_GALAXY_SIZE_LABEL"));
         param(b, g, "sizeOptionBox",
                 () -> GameText.t("SETUP_GALAXY_SIZE_STAR_PER_EMPIRE", opts.dynStarsPerEmpire().guideValue()));
         param(b, g, "sizeMinBox", () -> sizeLimit(opts, true));
         param(b, g, "sizeMaxBox", () -> sizeLimit(opts, false));
-        param(b, g, "diffBox", () -> difficulty(opts));
+        param(b, g, "diffBox", () -> difficulty(opts), null, () -> GameText.t("SETUP_GAME_DIFFICULTY_LABEL"));
         param(b, g, "wysiwygBox", () -> randomSource(g));
         preview(b, g, opts);
+        // The warning the game writes under the preview while the AI plays for the player (drawAutoplayWarning).
+        if (opts.isAutoPlay()) {
+            b.addLabel(ControlId.structural("autoplay-warning"), () -> GameText.t("SETTINGS_AUTOPLAY_WARNING"));
+        }
         plain(b, g, "tuneGalaxyBox", () -> GameText.t("SETUP_BUTTON_TUNE_GALAXY"), null);
     }
 
@@ -210,12 +218,7 @@ public final class GalaxySetupScreen extends GameScreen {
                 .hints(() -> Hints.of()
                         .add("hint.enter", Loc.get("ui", "hint.act.grid"))
                         .add("hint.delete", Loc.get("ui", "hint.act.spread")).lines())
-                .details(() -> {
-                    List<String> lines = new ArrayList<String>(
-                            ParamNodes.details(IPreGameOptions.empiresSpreadingFactor));
-                    lines.addAll(0, HtmlLines.lines(IParam.langDesc("SETUP_GALAXY_PREVIEW")));
-                    return lines;
-                })
+                .tooltip(ModBoxes.tooltip(Reflect.get(g, "galaxyBox")))
                 .type(ControlTypes.SLIDER)
                 .wheel()
                 .build();
@@ -315,18 +318,7 @@ public final class GalaxySetupScreen extends GameScreen {
                         .add("hint.delete", Loc.get("ui", "galaxy.random"))
                         .add("hint.shift_enter", Loc.get("ui", "hint.act.fill_empty"))
                         .add("hint.ctrl_delete", Loc.get("ui", "hint.act.random_all")).lines())
-                .details(() -> {
-                    String key = opts.selectedOpponentRace(slot);
-                    if (key == null) {
-                        return new ArrayList<String>();
-                    }
-                    Species s = new Species(key);
-                    List<String> lines = new ArrayList<String>();
-                    for (int d = 1; d <= 4; d++) {
-                        lines.addAll(HtmlLines.lines(s.getDescription(d)));
-                    }
-                    return lines;
-                })
+                .tooltip(ModBoxes.tooltip(box))
                 .wheel().invertedWheel()
                 .build();
     }
@@ -342,7 +334,7 @@ public final class GalaxySetupScreen extends GameScreen {
                         .add("hint.backslash", Loc.get("ui", "hint.act.previous"))
                         .add("hint.ctrl_enter", Loc.get("ui", "hint.act.list"))
                         .add("hint.delete", Loc.get("ui", "hint.act.default")).lines())
-                .details(() -> ParamNodes.details(SetupGalaxyUI.specificAI()))
+                .tooltip(ModBoxes.tooltip(box))
                 .wheel().invertedWheel()
                 .build();
     }
@@ -351,6 +343,7 @@ public final class GalaxySetupScreen extends GameScreen {
         IParam<?> p = Reflect.get(g, "specificAbilities");
         return new ParamNodes.Spec(g, ModPanels.box(box), nav::speakState)
                 .param(p)
+                .tooltip(ModBoxes.tooltip(box))
                 .label(() -> noColon(GameText.t("SETUP_OPPONENT_CR")))
                 // What drawOpponentBoxes paints on the slot: the parameter's value for that opponent.
                 .value(() -> p instanceof rotp.model.empires.species.ISpecies.ParamListSpecificAbilities
@@ -383,7 +376,6 @@ public final class GalaxySetupScreen extends GameScreen {
         NodeVtable vt = new NodeVtable();
         vt.controlType = ControlTypes.BUTTON;
         vt.announcements = Arrays.asList(new NodeAnnouncement(button::getText, true, AnnouncementKinds.LABEL));
-        vt.details = () -> HtmlLines.lines(IParam.langHelp("HOTSEAT_SETUP_BUTTON"));
         vt.onActivate = () -> SwingUtilities.invokeLater(button::doClick);
         vt.hotspot = new Hotspot(button, () -> new Rectangle(0, 0, button.getWidth(), button.getHeight()));
         b.addItem(ControlId.structural("hot-seat"), vt);
@@ -458,7 +450,8 @@ public final class GalaxySetupScreen extends GameScreen {
         }
         Supplier<String> v = value != null ? value : p::guideValue;
         Supplier<String> name = label != null ? label : () -> ParamNodes.label(p, false);
-        add(b, g, field, spec(g, field).param(p).label(name).value(v).hints(hints).build());
+        add(b, g, field, spec(g, field).param(p).label(name).value(v).hints(hints)
+                .tooltip(ModBoxes.tooltip((Rectangle) box)).build());
     }
 
     // A box with a label key and no parameter: a button.
@@ -472,7 +465,7 @@ public final class GalaxySetupScreen extends GameScreen {
                 .type(ControlTypes.BUTTON)
                 .hints(() -> rightHint == null ? new ArrayList<String>()
                         : Hints.of().add("hint.backslash", Loc.get("ui", rightHint)).lines())
-                .details(() -> ModPanels.boxHelp(box))
+                .tooltip(ModBoxes.tooltip((Rectangle) box))
                 .build());
     }
 
