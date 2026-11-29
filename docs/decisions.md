@@ -19,7 +19,7 @@ These are settled: don't ask about them again. `plan.md` holds the design detail
   - The fan is anchored at the first press's cell.
   - Pressing the same arrow again moves to the next item; the opposite arrow goes back.
   - Start and end of a sweep are announced.
-  - At the last item, pressing again starts a new sweep from there.
+  - At the last item, pressing again says so ("last of 7, nothing further north"); the cursor stays and the sweep stays active (ruled 2026-11-29, replacing "starts a new sweep from there": an unlimited fan's last item is already the farthest, so a new fan from it finds nothing).
   - An empty fan doesn't move the cursor and says "Nothing <direction>".
 - Scanner: the per-other-empire system subcategories come last.
 - Surveyor radius: default 10 ly, steps of 5, from 5 to 30.
