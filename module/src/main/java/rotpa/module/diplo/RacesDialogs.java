@@ -212,13 +212,13 @@ final class RacesDialogs {
                     b.startRow(CompositeKey.of("ms", "row"));
                     b.addItem(ControlId.referenced(v, CompositeKey.of("ms", "name", v.empId())),
                             scrolls(Ctl.line(v::raceName), i, views.size()));
-                    b.addItem(ControlId.structural(CompositeKey.of("ms", "spend", v.empId())), scrolls(Ctl.stepper(
+                    b.addItem(ControlId.structural(CompositeKey.of("ms", "spend", v.empId())), scrolls(rotpa.module.game.Sliders.withEnds(Ctl.stepper(
                             () -> Game.t("RACES_INTEL_SPENDING"), () -> spending(v),
                             (sign, large) -> {
                                 Invoke.call(pane(), sign > 0 ? "increaseSliderValue" : "decreaseSliderValue",
                                         new Class<?>[] {int.class}, index);
                                 pane().repaint();
-                            }), i, views.size()));
+                            })), i, views.size()));
                     b.addItem(ControlId.structural(CompositeKey.of("ms", "spies", v.empId())),
                             scrolls(Ctl.line(() -> v.spies().numSpiesLabel()), i, views.size()));
                     b.addItem(ControlId.structural(CompositeKey.of("ms", "mission", v.empId())), scrolls(Ctl.stepper(

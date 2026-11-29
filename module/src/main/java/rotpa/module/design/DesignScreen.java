@@ -572,6 +572,7 @@ final class DesignScreen extends GameScreen {
             l.addAll(hints.get());
             return l;
         };
+        rotpa.module.game.Sliders.withEnds(vt);
         vt.onAdjust = (sign, large) -> {
             if (des().weapon(bank).isNone()) {
                 Speech.say(Loc.get("ui", "design.no_weapon"));

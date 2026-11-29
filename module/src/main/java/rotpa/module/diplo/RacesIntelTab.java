@@ -53,7 +53,7 @@ final class RacesIntelTab {
     }
 
     private NodeVtable bar(Supplier<String> label, Supplier<String> value) {
-        NodeVtable vt = arrows(label, value, "buttonDecr", "buttonIncr");
+        NodeVtable vt = rotpa.module.game.Sliders.withEnds(arrows(label, value, "buttonDecr", "buttonIncr"));
         return Ctl.hinted(vt, () -> Hints.of().add("races.hint.shift_arrows", Loc.get("ui", "races.hint.step5"))
                 .lines());
     }

@@ -276,6 +276,7 @@ final class TransferReserveScreen extends AccessScreen {
                 Arrays.asList(new NodeAnnouncement(text, true, AnnouncementKinds.LABEL)));
         vt.stateText = text;
         vt.onFocus = () -> W.hover(p, W.field(p, "reserveSlider"));
+        rotpa.module.game.Sliders.withEnds(vt);
         vt.onAdjust = (sign, large) -> {
             if (W.busy()) {
                 return;

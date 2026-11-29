@@ -163,6 +163,7 @@ final class AllocateScreen extends GameScreen {
                 GameControls.hover(ui, boxes[i]);
             }
         };
+        rotpa.module.game.Sliders.withEnds(vt);
         vt.onAdjust = (sign, large) -> {
             AllocateTechUI ui = ui();
             Polygon[] arrows = Reflect.get(ui, sign < 0 ? "leftArrow" : "rightArrow");

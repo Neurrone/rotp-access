@@ -349,6 +349,7 @@ final class PlanetsScreen extends GameScreen {
         slider.stateText = tax;
         Supplier<Shape> box = () -> W.field(pane, "sliderBox");
         slider.onFocus = () -> W.hover(pane, box.get());
+        rotpa.module.game.Sliders.withEnds(slider);
         slider.onAdjust = (sign, large) -> {
             if (W.busy()) {
                 return;

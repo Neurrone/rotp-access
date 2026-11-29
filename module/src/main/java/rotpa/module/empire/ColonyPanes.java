@@ -346,6 +346,7 @@ final class ColonyPanes {
             }
         };
         vt.onActivate = () -> vt.onClick.click(1, 0);
+        rotpa.module.game.Sliders.withEnds(vt);
         vt.onAdjust = (sign, large) -> {
             if (W.busy()) {
                 return;

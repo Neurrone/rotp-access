@@ -211,8 +211,26 @@ public final class ParamNodes {
                 Mouse.wheel(panel, at, sign > 0 ? away : -away, large ? InputEvent.SHIFT_DOWN_MASK : 0);
                 feedback.accept(value != null ? safe(value) : "");
             };
+            if (hasEnds(p)) {
+                Sliders.withEnds(vt);
+            }
         }
         return vt;
+    }
+
+    // A number setting with a minimum and a maximum that does not wrap
+    // round (ParamInteger/ParamFloat.next), in reach of Home/End's steps.
+    private static boolean hasEnds(IParam<?> p) {
+        if (!(p instanceof ParamInteger || p instanceof ParamFloat)) {
+            return false;
+        }
+        Object min = Reflect.get(p, "minValue");
+        Object max = Reflect.get(p, "maxValue");
+        Boolean loop = Reflect.get(p, "loop");
+        if (!(min instanceof Number) || !(max instanceof Number) || Boolean.TRUE.equals(loop)) {
+            return false;
+        }
+        return ((Number) max).doubleValue() - ((Number) min).doubleValue() <= 10000;
     }
 
     // The latest hover asked for; an older one still waiting gives way.

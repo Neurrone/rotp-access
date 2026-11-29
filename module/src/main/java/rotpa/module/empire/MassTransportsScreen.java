@@ -186,6 +186,7 @@ final class MassTransportsScreen extends GameScreen {
         vt.stateText = text;
         vt.subject = sys;
         vt.onFocus = () -> ColonyTable.scrollTo(listing, sys);
+        rotpa.module.game.Sliders.withEnds(vt);
         vt.onAdjust = (sign, large) -> {
             if (W.busy() || !canSend(sys)) {
                 Speech.say(text.get());

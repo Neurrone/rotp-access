@@ -382,6 +382,19 @@ final class SwingNodes {
             }
             nav.speakState(value.get());
         };
+        // Home/End: the number model's own minimum / maximum.
+        if (s.getModel() instanceof javax.swing.SpinnerNumberModel) {
+            final javax.swing.SpinnerNumberModel m = (javax.swing.SpinnerNumberModel) s.getModel();
+            vt.onExtreme = sign -> {
+                Object end = sign < 0 ? m.getMinimum() : m.getMaximum();
+                if (!s.isEnabled() || end == null) {
+                    Speech.say(Loc.get("ui", "state.unavailable"));
+                    return;
+                }
+                s.setValue(end); // the spinner's own model: its change listeners run
+                nav.speakState(value.get());
+            };
+        }
         common(vt, s);
         // The spinner's arrow buttons are what Left/Right stand for.
         List<Supplier<? extends java.awt.Shape>> arrows = new ArrayList<Supplier<? extends java.awt.Shape>>();

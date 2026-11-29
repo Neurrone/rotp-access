@@ -372,9 +372,9 @@ public final class GraphNavigator {
             case PREV_STOP:
                 return tab(-1);
             case HOME:
-                return jumpEdge(true);
+                return extreme(-1) || jumpEdge(true);
             case END:
-                return jumpEdge(false);
+                return extreme(1) || jumpEdge(false);
             case REGION_PREV:
                 return graph != null && graph.hasRegions() && regionJump(-1);
             case REGION_NEXT:
@@ -434,8 +434,14 @@ public final class GraphNavigator {
             case PREV_STOP:
                 return hasOtherStop(node);
             case HOME:
+                if (node.vtable.onExtreme != null) {
+                    return true;
+                }
                 return KeyGraph.inTree(node) ? siblingEdge(node, true) != node : hasWay(node, GraphDir.UP);
             case END:
+                if (node.vtable.onExtreme != null) {
+                    return true;
+                }
                 return KeyGraph.inTree(node) ? siblingEdge(node, false) != node : hasWay(node, GraphDir.DOWN);
             case REGION_PREV:
             case REGION_NEXT:
@@ -846,6 +852,25 @@ public final class GraphNavigator {
     /** The large-step adjust (Shift+Left/Right): as Left/Right on a slider, with large set. */
     public boolean adjust(int sign, boolean large) {
         return graph != null && vtableAdjust(sign, large);
+    }
+
+    // Home/End on a slider: its minimum (-1) / maximum (+1), read back as an adjust is.
+    private boolean extreme(int sign) {
+        if (graph == null || !graph.rerender()) {
+            return false;
+        }
+        GraphNode node = graph.currentNode();
+        if (node == null || node.vtable.onExtreme == null) {
+            return false;
+        }
+        node.vtable.onExtreme.accept(sign);
+        node = graph.currentNode();
+        Supplier<String> st = node != null ? node.vtable.stateText : null;
+        if (st != null) {
+            speak(st.get(), true);
+            liveKey = null;
+        }
+        return true;
     }
 
     private boolean vtableAdjust(int sign) {

@@ -110,6 +110,12 @@ public final class NodeVtable {
     public Adjust onAdjust;
 
     /**
+     * Optional. When set, Home/End take the slider to its minimum (-1) /
+     * maximum (+1) instead of jumping to the first / last item.
+     */
+    public java.util.function.IntConsumer onExtreme;
+
+    /**
      * Optional. The control's state line, spoken IMMEDIATELY (interrupting)
      * after an activation/adjust — the synchronous feedback path. Async
      * game-driven changes ride the live announcement watch instead.

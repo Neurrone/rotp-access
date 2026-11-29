@@ -559,6 +559,7 @@ final class Examine {
             lines.addAll(sliderHints);
             return lines;
         };
+        rotpa.module.game.Sliders.withEnds(vt);
         vt.onAdjust = (sign, large) -> {
             Colony c = sys.colony();
             if (c == null) {

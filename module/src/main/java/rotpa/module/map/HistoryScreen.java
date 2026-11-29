@@ -226,6 +226,7 @@ public final class HistoryScreen extends AccessScreen {
         slider.announcements.add(new NodeAnnouncement(() -> Loc.get("ui", "history.turn_bar"), false,
                 AnnouncementKinds.LABEL));
         slider.announcements.add(new NodeAnnouncement(() -> turnText(h), true, AnnouncementKinds.VALUE));
+        rotpa.module.game.Sliders.withEnds(slider);
         slider.onAdjust = (sign, large) -> adjust(h, sign, large);
         slider.hotspot = boxSpot(buttons, "sliderBox");
         b.addItem(SLIDER, slider);

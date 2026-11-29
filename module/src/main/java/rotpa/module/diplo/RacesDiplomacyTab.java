@@ -144,6 +144,7 @@ final class RacesDiplomacyTab {
                 () -> Reflect.get(panel(), sign > 0 ? "buttonIncr" : "buttonDecr"), 1,
                 large ? InputEvent.SHIFT_DOWN_MASK : 0));
         Ctl.atFields(vt, this::panel, "buttonDecr", "buttonIncr", "buttonSlider");
+        rotpa.module.game.Sliders.withEnds(vt);
         return Ctl.hinted(vt, () -> Hints.of().add("races.hint.shift_arrows", Loc.get("ui", "races.hint.step5"))
                 .lines());
     }
