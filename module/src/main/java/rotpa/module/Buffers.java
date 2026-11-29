@@ -46,6 +46,11 @@ public final class Buffers {
         return buffer;
     }
 
+    /** A buffer placed at a position in the cycling order (1 = right after the control's own). */
+    public Buffer add(int index, final String key, Supplier<List<String>> source) {
+        return manager.add(index, new Buffer(key, () -> Loc.get("ui", "buffer." + key)).source(source));
+    }
+
     public Buffer add(final String key, Supplier<List<String>> source) {
         return manager.add(new Buffer(key, () -> Loc.get("ui", "buffer." + key)).source(source));
     }

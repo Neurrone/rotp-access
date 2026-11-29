@@ -20,7 +20,6 @@ import rotp.model.empires.Empire;
 import rotp.model.galaxy.SpaceMonster;
 import rotp.model.ships.ShipDesign;
 import rotp.ui.combat.ShipBattleUI;
-import rotpa.core.buffers.EventLog;
 import rotpa.core.graph.AnnouncementKinds;
 import rotpa.core.graph.CompositeKey;
 import rotpa.core.graph.ControlId;
@@ -62,7 +61,8 @@ final class ShipBattleScreen extends GameScreen {
     static final String ACTIONS = "actions";
 
     private final GraphNavigator nav;
-    private final EventLog events;
+    private final CombatLog events;
+    private boolean wasActive;
     private final Narrator narrator;
     private final CombatScanner scanner = new CombatScanner();
 
@@ -74,7 +74,7 @@ final class ShipBattleScreen extends GameScreen {
     private Object resultsSaid;
     private boolean exited;
 
-    ShipBattleScreen(GraphNavigator nav, EventLog events, Narrator narrator) {
+    ShipBattleScreen(GraphNavigator nav, CombatLog events, Narrator narrator) {
         super(ShipBattleUI.class);
         this.nav = nav;
         this.events = events;
@@ -127,7 +127,12 @@ final class ShipBattleScreen extends GameScreen {
         ShipBattleUI ui = Battle.ui();
         ShipCombatManager m = Battle.mgr(ui);
         sync(m);
-        if (m == null || !isActive()) {
+        boolean active = m != null && isActive();
+        if (wasActive && !active) {
+            events.clear(); // the battle is over: its Combat buffer goes with it
+        }
+        wasActive = active;
+        if (!active) {
             return;
         }
         narrator.observe();
@@ -135,7 +140,7 @@ final class ShipBattleScreen extends GameScreen {
             targeting = null;
             if (resultsSaid != m.results()) {
                 resultsSaid = m.results();
-                events.say(Events.COMBAT, String.join(". ", summary(ui, m)), false);
+                events.sayResult(String.join(". ", summary(ui, m)));
             }
             return;
         }
@@ -159,6 +164,7 @@ final class ShipBattleScreen extends GameScreen {
             return;
         }
         battle = m;
+        events.clear(); // a new battle starts its own Combat buffer
         targeting = null;
         turnKey = null;
         exited = false;
@@ -208,7 +214,7 @@ final class ShipBattleScreen extends GameScreen {
         List<String> ready = Battle.weaponsReady(cur);
         parts.add(ready.isEmpty() ? Loc.get("ui", "combat.no_weapons_ready")
                 : Loc.get("ui", "combat.weapons_ready", "weapons", String.join(", ", ready)));
-        events.say(Events.COMBAT, String.join(". ", parts), false);
+        events.say(String.join(". ", parts), false);
     }
 
     // ---- the graph ----
