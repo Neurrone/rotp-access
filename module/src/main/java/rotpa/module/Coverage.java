@@ -108,6 +108,34 @@ final class Coverage {
         for (String f : new String[] {"empireBox", "homeworldBox", "raceBox", "abilitiesBox", "valueBox"}) {
             IGNORED.add("SelectRestartEmpireUI." + f);
         }
+        // Races screen: each tab paints a player view and an other-empire view
+        // (paintPlayerData / paintAIData) and keeps the other view's shapes at
+        // their last bounds. Not drawn, so not offered (the game still
+        // hit-tests them; that is its bug, logged in screen-audit.md).
+        java.util.function.BooleanSupplier playerShown = () -> {
+            rotp.ui.races.RacesUI r = rotp.ui.races.RacesUI.instance;
+            return r != null && r.selectedEmpire() != null && r.selectedEmpire().isPlayer();
+        };
+        java.util.function.BooleanSupplier otherShown = () -> !playerShown.getAsBoolean();
+        // The spy count arrows belong to the other empire's spy orders (drawAISpyOrders).
+        for (String f : new String[] {"spyMaxIncr", "spyMaxDecr", "maxSpyBox", "spyMissionBox", "missionIncr",
+                "missionDecr"}) {
+            HIDDEN_WHEN.put("RacesIntelligenceUI." + f, playerShown);
+        }
+        // Manage Spies is the player's intelligence bureau's (drawPlayerIntelligenceBureau).
+        HIDDEN_WHEN.put("RacesIntelligenceUI.manageSpiesBox", otherShown);
+        HIDDEN_WHEN.put("RacesDiplomacyUI.manageSpiesBox", otherShown);
+        // The missile base maximum is the player's defence pane's (drawPlayerDefenseInfo, stop 0).
+        for (String f : new String[] {"maxBasesIncr", "maxBasesDecr", "maxBasesBox"}) {
+            HIDDEN_WHEN.put("RacesMilitaryUI." + f, otherShown);
+        }
+        // The security spending bar is the player's counter-intelligence bureau's (drawSecuritySliderBar).
+        for (String f : new String[] {"buttonSlider", "buttonIncr", "buttonDecr"}) {
+            HIDDEN_WHEN.put("RacesDiplomacyUI." + f, otherShown);
+        }
+        // The Races empire list's whole area (drag and wheel scrolling only; RacePlayerRelationsPane):
+        // its rows are the controls, and with no empire known it is an empty box.
+        IGNORED.add("RacePlayerRelationsPane.contactsListBox");
         // Original species only: the centre portrait is painted over the six newer species' column.
         for (int i = 10; i < 16; i++) {
             HIDDEN_WHEN.put("SetupRaceUI.raceBox[" + i + "]",
