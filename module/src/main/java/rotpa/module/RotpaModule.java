@@ -65,6 +65,7 @@ public class RotpaModule implements ModModule {
         rotpa.module.tech.TechScreens.register(screens);
         rotpa.module.design.DesignScreens.register(screens);
         state = new ModState(events);
+        rotpa.module.diplo.DiploScreens.register(screens, events);
         buffers = new Buffers(nav, events, h.speech());
         map = new rotpa.module.map.GalaxyMap(state::map, h.speech(), events, nav);
         screens.register(map.screen());
@@ -72,6 +73,7 @@ public class RotpaModule implements ModModule {
         InputRegistry keys = RotpaKeys.build(help, buffers, nav, h.speech());
         rotpa.module.map.MapKeys.register(keys, map);
         help.setKeys(keys);
+        rotpa.module.combat.Combat.install(screens, keys, events, nav);
         input = new RotpaInput(screens, nav, help, keys, h.speech(), state);
         if (h.speech().isMuted()) {
             muteGameSound();
@@ -99,6 +101,7 @@ public class RotpaModule implements ModModule {
         }
         rotpa.module.game.TextEdit.tick();
         screens.tick();
+        rotpa.module.combat.Combat.tick();
         help.tick();
         buffers.tick();
         tickMap();
@@ -180,6 +183,14 @@ public class RotpaModule implements ModModule {
                     ModLog.error("map paint failed", t);
                 }
             }
+            rotpa.module.combat.Combat.paint(component);
+        }
+    }
+
+    @Override
+    public void gameCall(String method, Object self, Object[] args) {
+        if (state != null && state.enabled()) {
+            rotpa.module.combat.Combat.gameCall(method, args);
         }
     }
 

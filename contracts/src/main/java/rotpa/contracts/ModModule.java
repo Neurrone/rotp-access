@@ -29,6 +29,14 @@ public interface ModModule {
     }
 
     /**
+     * A hooked game call the module must see as it happens, not after the
+     * fact (the SYNC hooks): on whatever thread the game calls from, so an
+     * implementation that reads game state returns at once off the EDT.
+     */
+    default void gameCall(String method, Object self, Object[] args) {
+    }
+
+    /**
      * Dev-driver seam: the host's dev server forwards commands it cannot serve
      * itself (e.g. "gui"). Only JDK types cross this boundary. Returns null
      * for "not handled".

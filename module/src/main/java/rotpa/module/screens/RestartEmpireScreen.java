@@ -66,6 +66,9 @@ public final class RestartEmpireScreen extends AccessScreen {
     @Override
     public void build(GraphBuilder b) {
         final BasePanel ui = picker();
+        if (ui == null) {
+            return;
+        }
         if (Boolean.TRUE.equals(Reflect.get(ui, "loading"))) {
             b.beginStop("loading");
             b.addItem(ControlId.structural(CompositeKey.of("restart-empire", "loading")),
@@ -97,11 +100,13 @@ public final class RestartEmpireScreen extends AccessScreen {
                 primary.speaksOwnPosition = true;
                 primary.onFocus = () -> select(ui, index);
                 primary.onActivate = () -> play(ui, index);
+                primary.hotspot = SaveFileTable.row(ui, index);
                 String[] cells = {homes.get(i), races.get(i), abilities.get(i), String.valueOf(values.get(i))};
                 List<GraphSheet.CellAt> at = new ArrayList<GraphSheet.CellAt>();
                 for (int c = 0; c < cells.length; c++) {
                     NodeVtable cell = ErrorScreens.line(cells[c]);
                     cell.onFocus = () -> select(ui, index);
+                    cell.hotspot = primary.hotspot;
                     at.add(new GraphSheet.CellAt(c + 1, cell));
                 }
                 sheet.rowAt(primary, CompositeKey.of("empire", i), at);
@@ -110,14 +115,16 @@ public final class RestartEmpireScreen extends AccessScreen {
         }
         b.beginStop("buttons");
         b.startRow();
-        b.addItem(ControlId.structural(CompositeKey.of("restart-empire", "select")),
-                LoadGameScreen.button(() -> GameText.t("SETUP_SELECT_EMPIRE_SELECT_BUTTON"), () -> {
-                    Integer sel = Reflect.get(ui, "selectedOpponent");
-                    play(ui, sel == null ? -1 : sel);
-                }));
-        b.addItem(ControlId.structural(CompositeKey.of("restart-empire", "cancel")),
-                LoadGameScreen.button(() -> GameText.t("SETUP_SELECT_EMPIRE_CANCEL_BUTTON"),
-                        () -> Reflect.call(ui, "cancelSelect")));
+        NodeVtable select = LoadGameScreen.button(() -> GameText.t("SETUP_SELECT_EMPIRE_SELECT_BUTTON"), () -> {
+            Integer sel = Reflect.get(ui, "selectedOpponent");
+            play(ui, sel == null ? -1 : sel);
+        });
+        select.hotspot = SaveFileTable.area(ui, "loadBox");
+        b.addItem(ControlId.structural(CompositeKey.of("restart-empire", "select")), select);
+        NodeVtable cancel = LoadGameScreen.button(() -> GameText.t("SETUP_SELECT_EMPIRE_CANCEL_BUTTON"),
+                () -> Reflect.call(ui, "cancelSelect"));
+        cancel.hotspot = SaveFileTable.area(ui, "cancelBox");
+        b.addItem(ControlId.structural(CompositeKey.of("restart-empire", "cancel")), cancel);
         b.endRow();
     }
 

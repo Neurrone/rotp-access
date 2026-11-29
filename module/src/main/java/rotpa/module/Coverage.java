@@ -50,7 +50,9 @@ final class Coverage {
     }
 
     /** Fields known to hold layout, not controls: "SimpleClassName.field". */
-    private static final List<String> IGNORED = new ArrayList<String>();
+    private static final List<String> IGNORED = new ArrayList<String>(java.util.Arrays.asList(
+            // The combat prompt's darkening of the map around its box (paintOverMap), not a control.
+            "MapOverlayShipCombatPrompt.mask"));
 
     /**
      * Panels whose areas are drawn on another of their components, by simple
@@ -71,6 +73,34 @@ final class Coverage {
         // The choose-research prompt's scroll bar: every tech on offer is in
         // the list, and focusing one scrolls it into view (the game's wheel).
         IGNORED.add("SelectNewTechUI.contactsScroller");
+        // Races screen (phase 7): texture clipping areas, painted backgrounds only.
+        IGNORED.add("MainTitlePanel.textureArea"); // RacesUI title bar's texture region (paintComponent)
+        IGNORED.add("ExitButton.textureClip"); // ExitButton's texture clip; its buttonBox is the control
+        IGNORED.add("SabotageButtonsPanel.textureClip"); // the sabotage buttons' texture clip (paintComponent)
+    }
+
+    /** Fields not drawn while a condition holds although they keep their bounds. */
+    private static final Map<String, java.util.function.BooleanSupplier> HIDDEN_WHEN =
+            new LinkedHashMap<String, java.util.function.BooleanSupplier>();
+
+    static {
+        // The boxes registered for the help overlay (HelpUI): every drawn one is
+        // also a field or in boxBaseList; a pooled options panel keeps stale
+        // entries from the page it showed before, at bounds no longer drawn.
+        IGNORED.add("BaseModPanel.boxHelpList");
+        // The load, save and restart lists' whole area (drag-scrolling only): its rows are the controls.
+        IGNORED.add("LoadListingPanel.listBox");
+        IGNORED.add("FileListingPanel.listBox");
+        // The restart picker's column headings: drawn, never hit-tested (SelectRestartEmpireUI
+        // mouseMoved); the mod names its table's columns with the same words.
+        for (String f : new String[] {"empireBox", "homeworldBox", "raceBox", "abilitiesBox", "valueBox"}) {
+            IGNORED.add("SelectRestartEmpireUI." + f);
+        }
+        // Original species only: the centre portrait is painted over the six newer species' column.
+        for (int i = 10; i < 16; i++) {
+            HIDDEN_WHEN.put("SetupRaceUI.raceBox[" + i + "]",
+                    () -> RotPUI.instance().newGameOptions().originalSpeciesOnly());
+        }
     }
 
     private static final class Element {
@@ -87,6 +117,12 @@ final class Coverage {
         JRootPane root = rotp.Rotp.getFrame().getRootPane();
         RotPUI ui = RotPUI.instance();
         Component top = ui.glassPane() != null ? ui.glassPane() : ui.selectedPanel();
+        // A modal dialog of the game's (list, text, option and file boxes) is on top of everything.
+        java.awt.Dialog dialog = rotpa.module.screens.DialogScreen.dialog();
+        if (dialog instanceof javax.swing.JDialog) {
+            root = ((javax.swing.JDialog) dialog).getRootPane();
+            top = ((javax.swing.JDialog) dialog).getContentPane();
+        }
         if (top == null) {
             return "no game panel showing\n";
         }
@@ -99,10 +135,7 @@ final class Coverage {
         for (GraphNode n : nav.renderedNodes()) {
             nodes++;
             if (n.vtable.hotspot instanceof Hotspot) {
-                Rectangle r = ((Hotspot) n.vtable.hotspot).in(root);
-                if (r != null) {
-                    hotspots.add(r);
-                }
+                hotspots.addAll(((Hotspot) n.vtable.hotspot).all(root));
             } else {
                 withoutHotspot++;
             }
@@ -147,14 +180,74 @@ final class Coverage {
                     SwingUtilities.convertRectangle(c.getParent(), c.getBounds(), root)));
             return;
         }
+        // A map overlay (a prompt over the map) keeps its controls as sprites
+        // in the overlay object, placed in the map panel's coordinates.
+        Object overlay = c instanceof rotp.ui.main.MainUI ? ((rotp.ui.main.MainUI) c).overlay() : null;
+        if (overlay instanceof rotp.ui.main.overlay.MapOverlayNone) {
+            overlay = null;
+        }
+        if (overlay != null && rotp.model.game.GameSession.performingTurn()) {
+            // A prompt during the turn: the map's own controls are inert
+            // (MainUI.selectSprite passes clicks only to the overlay's
+            // nextTurnControls; MainButtonPanel needs enableButtons()), so only
+            // the prompt's areas count.
+            fields(overlay, ((rotp.ui.main.MainUI) c).map(), root, out, seen);
+            return;
+        }
         if (c instanceof BasePanel) {
-            fields(c, root, out, seen);
+            skipNotControls(c, seen);
+            fields(c, c, root, out, seen);
+        }
+        if (overlay != null) {
+            fields(overlay, ((rotp.ui.main.MainUI) c).map(), root, out, seen);
         }
         if (c instanceof Container) {
             for (Component child : ((Container) c).getComponents()) {
                 collect(child, root, out, seen);
             }
         }
+    }
+
+    // Swing components that are not controls: a BaseModPanel's Guide popup
+    // (GuidePopUp: three JTextPanes showing the hovered box's guide, whose text
+    // every mod control over a box carries in its details).
+    private static void skipNotControls(Component panel, Map<Object, Boolean> seen) {
+        if (!(panel instanceof rotp.ui.game.BaseModPanel)) {
+            return;
+        }
+        // A compact page's description pane: the hovered setting's description
+        // (Box.getDescription), the first line of every setting's details.
+        if (panel instanceof rotp.ui.game.BaseCompactOptionsUI) {
+            Object desc = rotpa.module.game.Reflect.get(panel, "descBox");
+            if (desc != null) {
+                seen.put(desc, Boolean.TRUE);
+            }
+        }
+        Object guide = ((rotp.ui.game.BaseModPanel) panel).guidePopUp;
+        for (String f : NOT_CONTROLS) {
+            Object pane = rotpa.module.game.Reflect.get(guide, f);
+            if (pane != null) {
+                seen.put(pane, Boolean.TRUE);
+            }
+        }
+    }
+
+    private static final String[] NOT_CONTROLS = {"border", "margin", "pane"};
+
+    // An options page's section title or spacer row (a Box, or the ModText
+    // painting it, whose parameter is a title or a spacer): a title is read as
+    // its section's name when focus enters the section, a spacer draws nothing,
+    // and neither does anything when clicked (ParamTitle, ParamSpacer).
+    private static boolean headingOrSpacer(Object v) {
+        Object box = v;
+        if (v instanceof rotp.ui.game.BaseModPanel.ModText) {
+            box = rotpa.module.game.Reflect.get(v, "box");
+        }
+        if (!(box instanceof Rectangle) || !box.getClass().getName().equals("rotp.ui.game.BaseModPanel$Box")) {
+            return false;
+        }
+        rotp.ui.util.IParam<?> p = rotpa.module.game.Reflect.call(box, "getParam");
+        return p != null && (p.isTitle() || p instanceof rotp.ui.util.ParamSpacer);
     }
 
     private static boolean isSwingControl(Component c) {
@@ -170,11 +263,12 @@ final class Coverage {
     }
 
     // The panel's own fields, from its class up to (not including) BasePanel.
-    private static void fields(Component panel, JRootPane root, List<Element> out, Map<Object, Boolean> seen) {
+    private static void fields(Object holder, Component panel, JRootPane root, List<Element> out,
+            Map<Object, Boolean> seen) {
         Map<String, Rectangle> found = new LinkedHashMap<String, Rectangle>();
         panes.clear();
-        for (Class<?> cls = panel.getClass(); cls != null && cls != BasePanel.class && cls != JPanel.class
-                && cls != JComponent.class; cls = cls.getSuperclass()) {
+        for (Class<?> cls = holder.getClass(); cls != null && cls != BasePanel.class && cls != JPanel.class
+                && cls != JComponent.class && cls != Object.class; cls = cls.getSuperclass()) {
             for (Field f : cls.getDeclaredFields()) {
                 if (Modifier.isStatic(f.getModifiers()) || f.getType().isPrimitive()) {
                     continue;
@@ -186,7 +280,7 @@ final class Coverage {
                 Object v;
                 try {
                     f.setAccessible(true);
-                    v = f.get(panel);
+                    v = f.get(holder);
                 } catch (ReflectiveOperationException | RuntimeException e) {
                     continue;
                 }
@@ -201,10 +295,19 @@ final class Coverage {
                 drawnOn = (Component) c;
             }
         }
+        if (holder instanceof rotp.ui.combat.ShipBattleUI && rotpa.module.game.Reflect.is(holder, "readyToShowResult")) {
+            // The battle's results page: the grid and battle-bar rectangles keep their last
+            // bounds but are not drawn, and a click only finishes or exits (ShipBattleUI.mouseReleased).
+            found.keySet().retainAll(java.util.Collections.singleton("ShipBattleUI.exitBox"));
+        }
         for (Map.Entry<String, Rectangle> e : found.entrySet()) {
             Rectangle r = e.getValue();
             Component owner = panes.containsKey(e.getKey()) ? panes.get(e.getKey()) : drawnOn;
             Rectangle visible = new Rectangle(0, 0, owner.getWidth(), owner.getHeight());
+            java.util.function.BooleanSupplier hidden = HIDDEN_WHEN.get(e.getKey());
+            if (hidden != null && hidden.getAsBoolean()) {
+                continue;
+            }
             if (r.width <= 0 || r.height <= 0 || !owner.isShowing() || !visible.intersects(r)) {
                 continue;
             }
@@ -216,11 +319,14 @@ final class Coverage {
     private static final Map<String, Component> panes = new LinkedHashMap<String, Component>();
 
     private static void add(String name, Object v, Map<String, Rectangle> found, Map<Object, Boolean> seen) {
-        if (v == null || v instanceof Component) {
+        if (v == null || v instanceof Component || headingOrSpacer(v)) {
             return;
         }
         if (v instanceof rotp.util.AdviceBox && ((rotp.util.AdviceBox) v).getPane() != null) {
             panes.put(name, ((rotp.util.AdviceBox) v).getPane());
+        }
+        if (v instanceof rotp.ui.sprites.MapSprite) {
+            v = ((rotp.ui.sprites.MapSprite) v).getBox(); // a map sprite's clickable box
         }
         if (v instanceof Rectangle) {
             if (seen.put(v, Boolean.TRUE) == null) {
@@ -230,6 +336,12 @@ final class Coverage {
             BaseText t = (BaseText) v;
             if (seen.put(v, Boolean.TRUE) == null && rotpa.module.game.PaintedText.shown(t)) {
                 found.put(name, new Rectangle(t.bounds()));
+            }
+        } else if (v instanceof rotp.ui.game.HelpUI.HelpSpec) {
+            // A help bubble, painted by HelpUI from its spec.
+            rotp.ui.game.HelpUI.HelpSpec h = (rotp.ui.game.HelpUI.HelpSpec) v;
+            if (seen.put(v, Boolean.TRUE) == null) {
+                found.put(name, new Rectangle(h.x(), h.y(), h.xe() - h.x(), h.ye() - h.y()));
             }
         } else if (v instanceof Shape) {
             if (seen.put(v, Boolean.TRUE) == null) {
