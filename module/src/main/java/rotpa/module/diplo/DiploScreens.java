@@ -20,5 +20,11 @@ public final class DiploScreens {
         screens.register(new SabotageScreen());
         screens.register(new EspionageMissionScreen());
         screens.register(new SpyReportScreen());
+        screens.register(new RacesScreen());
+        screens.register(new RacesDialogs.Diplomats());
+        screens.register(new RacesDialogs.Spies());
+        screens.register(new RacesDialogs.SetColor());
+        screens.register(new RacesDialogs.ShipRename());
+        screens.register(new StringDialogScreen());
     }
 }
