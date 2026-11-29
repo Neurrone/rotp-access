@@ -52,8 +52,11 @@ public final class SetupRaceScreen extends GameScreen {
     // The species the game shows in its two-column list (SetupRaceUI.paint: 5 rows of 2).
     private static final int ORIGINAL_SPECIES = 10;
 
-    public SetupRaceScreen() {
+    private final rotpa.module.game.Dropdown colors;
+
+    public SetupRaceScreen(rotpa.core.nav.GraphNavigator nav) {
         super(SetupRaceUI.class);
+        colors = new rotpa.module.game.Dropdown(nav, ControlId.structural(CompositeKey.of("setup-race", "color")));
     }
 
     @Override
@@ -285,24 +288,33 @@ public final class SetupRaceScreen extends GameScreen {
     }
 
     // The empire colour: the game's colour squares (colorBox), each clicked
-    // on its own. A "Colour" group with one choice per square, named by its
-    // closest common colour, the current one selected; Enter clicks it.
+    // on its own. A dropdown (owner ruling): closed it reads the current
+    // colour; open, one choice per square, named by its closest common
+    // colour; Enter clicks the square.
     private void color(GraphBuilder b, final BasePanel ui, final IGameOptions opts) {
         final Rectangle[] boxes = Reflect.get(ui, COLOR_FIELD[0]);
         if (boxes == null || boxes.length == 0 || !ModBoxes.shown(boxes[0])) {
             return;
         }
         final int n = Math.min(boxes.length, opts.numColors());
-        b.pushContext(label("SETUP_RACE_COLOR"));
+        List<rotpa.module.game.Dropdown.Option> options = new ArrayList<rotpa.module.game.Dropdown.Option>();
+        Hotspot all = new Hotspot(ui, () -> boxes[Math.max(0, Math.min(n - 1, opts.selectedPlayerColor()))]);
         for (int i = 0; i < n; i++) {
             final int c = i;
-            NodeVtable vt = ModBoxes.button(ui, boxes[c], () -> EmpireColors.name(opts.color(c)), null);
-            vt.announcements = new ArrayList<NodeAnnouncement>(vt.announcements);
-            vt.announcements.add(new NodeAnnouncement(() -> opts.selectedPlayerColor() == c
-                    ? Loc.get("ui", "state.selected") : null, true, AnnouncementKinds.SELECTED));
-            b.addItem(ControlId.structural(CompositeKey.of("setup-race", "color", c)), vt);
+            final Rectangle square = boxes[c];
+            all = all.with(() -> square);
+            options.add(new rotpa.module.game.Dropdown.Option(
+                    ControlId.structural(CompositeKey.of("setup-race", "color", c)),
+                    () -> EmpireColors.name(opts.color(c)),
+                    () -> opts.selectedPlayerColor() == c,
+                    (button, mods) -> ModBoxes.click(ui, square, button, mods),
+                    () -> ModBoxes.hover(ui, square),
+                    new Hotspot(ui, () -> square)));
         }
-        b.popContext();
+        colors.build(b, () -> label("SETUP_RACE_COLOR"),
+                () -> EmpireColors.name(opts.color(opts.selectedPlayerColor())), all,
+                () -> ModBoxes.hover(ui, boxes[Math.max(0, Math.min(n - 1, opts.selectedPlayerColor()))]),
+                null, null, options);
     }
 
     // ---- the buttons ----
@@ -462,5 +474,11 @@ public final class SetupRaceScreen extends GameScreen {
         out.add(new KeyOffer("setup-race.fog", "F", Loc.get("ui", "setup.fog"), () -> gameKey(KeyEvent.VK_F)));
         out.add(new KeyOffer("setup-race.guide", "G", GameText.t("SETTINGS_GUIDE"), () -> gameKey(KeyEvent.VK_G)));
         return out;
+    }
+
+    /** Escape closes an open dropdown; otherwise it is the game's. */
+    @Override
+    public boolean onCancel() {
+        return colors.cancel();
     }
 }
