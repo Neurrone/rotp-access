@@ -51,6 +51,7 @@ public class RotpaModule implements ModModule {
         screens = new ScreenManager(nav, h.speech());
         Speech.install(h.speech());
         screens.register(new rotpa.module.screens.MainMenuScreen());
+        rotpa.module.screens.FrontEndScreens.register(screens);
         help = new HelpScreen(h, nav);
         screens.register(help);
         events = new EventLog(h.speech(), settings.announcements);
@@ -83,6 +84,7 @@ public class RotpaModule implements ModModule {
         if (!state.enabled()) {
             return;
         }
+        rotpa.module.game.TextEdit.tick();
         screens.tick();
         help.tick();
         buffers.tick();

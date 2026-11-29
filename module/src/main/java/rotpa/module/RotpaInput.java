@@ -121,11 +121,39 @@ final class RotpaInput {
         if (!state.enabled() || hotSeatCovered() || !inGameWindow()) {
             return false;
         }
-        if (focusedTextField() != null) {
-            // The field owns every key but the help.
-            return code == java.awt.event.KeyEvent.VK_F1 && !shift && !ctrl && !alt && run(keys.find("help"), -1);
+        JTextComponent field = focusedTextField();
+        if (field != null) {
+            // The field owns every key but the help, and the key that ends
+            // an edit the mod started (Escape; Enter where the field has none).
+            if (code == java.awt.event.KeyEvent.VK_F1 && !shift && !ctrl && !alt) {
+                return run(keys.find("help"), -1);
+            }
+            if (!shift && !ctrl && !alt && rotpa.module.game.TextEdit.leaveKey(field, code)) {
+                return true;
+            }
+            caretKey(code, ctrl);
+            return false;
         }
         return key(code, shift, ctrl, alt);
+    }
+
+    // How the field's own handling of a caret key reads (the navigator's echo).
+    private void caretKey(int code, boolean ctrl) {
+        switch (code) {
+            case KeyEvent.VK_LEFT:
+            case KeyEvent.VK_RIGHT:
+                nav.caretKey(ctrl ? rotpa.core.text.CaretMove.WORD : rotpa.core.text.CaretMove.CHAR);
+                return;
+            case KeyEvent.VK_HOME:
+            case KeyEvent.VK_END:
+                nav.caretKey(rotpa.core.text.CaretMove.CHAR);
+                return;
+            case KeyEvent.VK_UP:
+            case KeyEvent.VK_DOWN:
+                nav.caretKey(rotpa.core.text.CaretMove.LINE);
+                return;
+            default:
+        }
     }
 
     /** A press with its modifier state given (the dev driver's mod-path entry). */

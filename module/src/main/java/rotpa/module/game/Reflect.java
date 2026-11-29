@@ -75,6 +75,45 @@ public final class Reflect {
         }
     }
 
+    /**
+     * Calls the named method taking parameters of exactly these types (an
+     * int is int.class); null when absent or it threw (logged).
+     */
+    @SuppressWarnings("unchecked")
+    public static <T> T call(Object target, String name, Class<?>[] types, Object... args) {
+        if (target == null) {
+            return null;
+        }
+        Method m = method(target.getClass(), name, types);
+        if (m == null) {
+            return null;
+        }
+        try {
+            return (T) m.invoke(target, args);
+        } catch (ReflectiveOperationException | ClassCastException | IllegalArgumentException e) {
+            report(target.getClass().getName() + "." + name + "(" + types.length + " args)", e);
+            return null;
+        }
+    }
+
+    /** Sets the named field (declared on the object's class or a superclass); false when it failed (logged). */
+    public static boolean set(Object target, String name, Object value) {
+        if (target == null) {
+            return false;
+        }
+        Field f = field(target.getClass(), name);
+        if (f == null) {
+            return false;
+        }
+        try {
+            f.set(target, value);
+            return true;
+        } catch (IllegalAccessException | IllegalArgumentException e) {
+            report(target.getClass().getName() + "." + name + " (set)", e);
+            return false;
+        }
+    }
+
     /** A boolean method's answer; false when absent (logged). */
     public static boolean is(Object target, String name) {
         Boolean b = call(target, name);
@@ -102,14 +141,22 @@ public final class Reflect {
     }
 
     private static Method method(Class<?> cls, String name) {
-        String key = cls.getName() + "#" + name + "()";
+        return method(cls, name, new Class<?>[0]);
+    }
+
+    private static Method method(Class<?> cls, String name, Class<?>[] types) {
+        StringBuilder sig = new StringBuilder();
+        for (Class<?> t : types) {
+            sig.append(sig.length() == 0 ? "" : ",").append(t.getName());
+        }
+        String key = cls.getName() + "#" + name + "(" + sig + ")";
         Method cached = METHODS.get(key);
         if (cached != null) {
             return cached;
         }
         for (Class<?> c = cls; c != null; c = c.getSuperclass()) {
             try {
-                Method m = c.getDeclaredMethod(name);
+                Method m = c.getDeclaredMethod(name, types);
                 m.setAccessible(true);
                 METHODS.put(key, m);
                 return m;
@@ -117,7 +164,7 @@ public final class Reflect {
                 // try the superclass
             }
         }
-        report(cls.getName() + "." + name + "()", null);
+        report(cls.getName() + "." + name + "(" + sig + ")", null);
         return null;
     }
 
