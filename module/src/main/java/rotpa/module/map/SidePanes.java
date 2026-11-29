@@ -41,7 +41,7 @@ final class SidePanes {
             if (!child.isShowing()) {
                 continue;
             }
-            if (child.getClass().getSimpleName().equals(simpleName) && test.test(child)) {
+            if (isA(child.getClass(), simpleName) && test.test(child)) {
                 return child;
             }
             if (child instanceof Container) {
@@ -52,6 +52,16 @@ final class SidePanes {
             }
         }
         return null;
+    }
+
+    // The class or one of its superclasses has this simple name.
+    private static boolean isA(Class<?> cls, String simpleName) {
+        for (Class<?> c = cls; c != null && c != Object.class; c = c.getSuperclass()) {
+            if (c.getSimpleName().equals(simpleName)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** The spending pane's slider for a category (EmpireSliderPane.category). */
@@ -106,6 +116,21 @@ final class SidePanes {
             return javax.swing.SwingUtilities.convertRectangle(c, new Rectangle(0, 0, c.getWidth(), c.getHeight()),
                     owner);
         });
+    }
+
+    /**
+     * Click a governor-row box: the spending pane keeps the box, but its
+     * governor row (the slider pane of category -1, drawn at the pane's top
+     * left) gets the mouse.
+     */
+    static boolean clickRow(Supplier<Component> spendingPane, String field, int button, int modifiers) {
+        Component outer = spendingPane.get();
+        Shape s = outer == null ? null : Reflect.get(outer, field);
+        Component row = slider(-1);
+        if (row != null && s != null && outer != null) {
+            s = javax.swing.SwingUtilities.convertRectangle(outer, s.getBounds(), row);
+        }
+        return GameControls.click(row, s, button, modifiers, field);
     }
 
     /** Click a shape field of the pane with the game's own mouse handler; false (said and logged) when not drawn. */
