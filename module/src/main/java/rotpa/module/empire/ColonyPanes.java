@@ -551,7 +551,9 @@ final class ColonyPanes {
                 W.click(pane, W.field(pane, sign > 0 ? "nextDesign" : "prevDesign"), 1, 0);
             }
         };
-        W.at(dvt, pane, () -> W.field(pane, "shipNameBox"));
+        dvt.hotspot = GameControls.spot(pane, () -> W.field(pane, "shipNameBox"),
+                () -> W.field(pane, "shipDesignBox"), () -> W.field(pane, "prevDesign"),
+                () -> W.field(pane, "nextDesign"));
         W.details(dvt, () -> Arrays.asList(W.clean(W.t("MAIN_HELP_2E"))));
         W.hints(dvt, () -> Hints.of().add("hint.arrows", Loc.get("ui", "empire.design.cycle"))
                 .add("hint.backslash", Loc.get("ui", "hint.act.previous")).lines());
@@ -581,7 +583,8 @@ final class ColonyPanes {
                         large ? InputEvent.SHIFT_DOWN_MASK : 0);
             }
         };
-        W.at(lvt, pane, () -> W.field(pane, "limitBox"));
+        lvt.hotspot = GameControls.spot(pane, () -> W.field(pane, "limitBox"), () -> W.field(pane, "upArrow"),
+                () -> W.field(pane, "downArrow"));
         W.details(lvt, () -> Arrays.asList(W.clean(W.t("MAIN_HELP_5J"))));
         W.hints(lvt, () -> Hints.of().add("hint.enter", Loc.get("ui", "empire.limit.reset"))
                 .add("hint.shift_arrows", Loc.get("ui", "empire.limit.five")).lines());

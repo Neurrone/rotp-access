@@ -91,6 +91,7 @@
   "empire.delta.down": "{value}, down {delta}",
   "empire.sorted": "sorted",
   "empire.sort_by": "Sort by {column}",
+  "empire.sort": "Sort",
   "empire.sorted_by": "Sorted by {column}. First: {first}",
   "empire.not_sortable": "{column} cannot be sorted",
   "empire.urged": "urged",
@@ -126,6 +127,7 @@
   "empire.select.lacking": "Select colonies lacking population",
   "empire.select.range": "select from the anchor to here",
   "empire.select.toggle": "add to or remove from the selection",
+  "empire.transfer.amount": "Transfer {amount}",
 
   "nav.no_match": "no match for {text}",
   "nav.search_cleared": "search cleared",

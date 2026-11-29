@@ -357,7 +357,8 @@ final class PlanetsScreen extends GameScreen {
                 W.click(pane, W.field(pane, sign > 0 ? "rightArrow" : "leftArrow"), 1, 0);
             }
         };
-        W.at(slider, pane, box);
+        slider.hotspot = GameControls.spot(pane, box, () -> W.field(pane, "leftArrow"),
+                () -> W.field(pane, "rightArrow"));
         W.details(slider, () -> Arrays.asList(W.clean(W.t("PLANETS_TRANSFER_DESC_HELP"))));
         b.addItem(W.id("planets", "tax"), slider);
         line(b, pane, "subsidies", () -> {
@@ -385,8 +386,8 @@ final class PlanetsScreen extends GameScreen {
         Object reserveBox = Reflect.get(pane, "reserveBox");
         NodeVtable check = GameControls.check(() -> W.t("PLANETS_RESERVE_ONLY_DEVELOPED"), () -> {
             Object param = Reflect.call(reserveBox, "getParam");
-            Boolean v = param == null ? null : Reflect.call(param, "get");
-            return v != null && v;
+            Object v = param instanceof rotp.ui.util.IParam ? ((rotp.ui.util.IParam<?>) param).get() : null;
+            return Boolean.TRUE.equals(v);
         });
         W.painted(check, pane, () -> reserveBox instanceof Shape ? (Shape) reserveBox : null,
                 null);

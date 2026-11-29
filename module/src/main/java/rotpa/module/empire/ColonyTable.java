@@ -250,12 +250,15 @@ final class ColonyTable {
         vt.controlType = ControlTypes.BUTTON;
         Supplier<String> state = () -> Reflect.get(ui, "selectedColumn") == col ? Loc.get("ui", "empire.sorted") : null;
         vt.announcements = new ArrayList<NodeAnnouncement>(Arrays.asList(
+                // A header cell's column is said by the move onto it (the sheet's edge label).
                 new NodeAnnouncement(() -> first ? Loc.get("ui", "empire.sort_by", "column", header(col))
-                        : header(col), false, AnnouncementKinds.LABEL),
+                        : Loc.get("ui", "empire.sort"), false, AnnouncementKinds.LABEL),
                 new NodeAnnouncement(state, true, AnnouncementKinds.STATE)));
         String key = Reflect.get(col, "headerKey");
+        vt.searchText = () -> header(col);
         vt.details = () -> {
             List<String> lines = new ArrayList<String>();
+            lines.add(header(col));
             if (key != null) {
                 String help = W.clean(W.t(key + "_HELP"));
                 if (!help.isEmpty() && !help.equals(key + "_HELP")) {

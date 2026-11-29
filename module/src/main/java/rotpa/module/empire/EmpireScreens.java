@@ -28,6 +28,7 @@ public final class EmpireScreens {
         MAP_SCREENS.add(systems);
         screens.register(systems);
         screens.register(new PlanetsScreen());
+        screens.register(new TransferReserveScreen());
     }
 
     /** Shift+Tab in a map screen's panels: back to its map cursor (as on the main map). */

@@ -1,0 +1,293 @@
+package rotpa.module.empire;
+
+import java.awt.Shape;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.function.Supplier;
+
+import rotp.model.empires.Empire;
+import rotp.model.galaxy.StarSystem;
+import rotp.ui.BasePanel;
+import rotp.ui.RotPUI;
+import rotpa.core.graph.AnnouncementKinds;
+import rotpa.core.graph.ControlTypes;
+import rotpa.core.graph.GraphBuilder;
+import rotpa.core.graph.NodeAnnouncement;
+import rotpa.core.graph.NodeVtable;
+import rotpa.core.loc.Loc;
+import rotpa.core.nav.AccessScreen;
+import rotpa.module.Speech;
+import rotpa.module.game.GameControls;
+import rotpa.module.game.Reflect;
+
+/**
+ * The funds transfer dialog (TransferReserveUI, opened from the Planets
+ * screen): the governor's budget buttons where a governor runs the colony,
+ * the check boxes and limits, the amount slider with its value, the current
+ * budget lines, and the action buttons, in the order the game draws them.
+ * Every control is the game's, clicked where it draws it; the amount and the
+ * check boxes are read back.
+ */
+final class TransferReserveScreen extends AccessScreen {
+    private static final String[][] GOV_ROWS = {
+            {"clearAllGrantButton", "clearAllBudgetButton", "clearAllRaiseButton"},
+            {"redoAllGrantButton", "redoAllBudgetButton", "redoAllRaiseButton"},
+            {"listClearGrantButton", "listClearBudgetButton", "listClearRaiseButton"},
+            {"listGrantButton", "listBudgetButton", "listRaiseButton"}};
+    private static final String[] CHECKS = {"toResearchCheckbox", "oldWayCheckbox", "governorGrantCheckbox",
+            "governorRaiseCheckbox", "canUpdateGrantCheckbox", "canUpdateRaiseCheckbox"};
+    private static final String[] PARAMS = {"maxAbsCapitalParamBox", "maxPctCapitalParamBox"};
+
+    @Override
+    public String key() {
+        return "transfer-reserve";
+    }
+
+    static BasePanel pane() {
+        RotPUI ui = RotPUI.instance();
+        if (ui == null) {
+            return null;
+        }
+        BasePanel g = ui.glassPane();
+        if (g == null && ui.selectedPanel() != null) {
+            g = ui.selectedPanel().glassPane();
+        }
+        return g != null && g.getClass().getSimpleName().equals("TransferReserveUI") && g.isShowing() ? g : null;
+    }
+
+    @Override
+    public boolean isActive() {
+        return pane() != null;
+    }
+
+    @Override
+    public int layer() {
+        return 20;
+    }
+
+    @Override
+    public boolean holdsNavKeys() {
+        return true;
+    }
+
+    @Override
+    public boolean allowsTypeahead() {
+        return false;
+    }
+
+    @Override
+    public String screenName() {
+        return title(pane());
+    }
+
+    @Override
+    public Object initialFocusStop() {
+        return "transfer.amount";
+    }
+
+    private static String title(BasePanel p) {
+        if (p == null) {
+            return "";
+        }
+        List<StarSystem> targets = Reflect.get(p, "targetSystems");
+        if (Boolean.TRUE.equals(Reflect.get(p, "isMultiple"))) {
+            return W.t("PLANETS_TRANSFER_DESC", targets == null ? 0 : targets.size()) + " " + W.t("SYSTEMS_TITLE");
+        }
+        Object colony = Reflect.get(p, "colony");
+        String name = colony == null ? "" : Reflect.call(colony, "name");
+        return W.t("PLANETS_TRANSFER_DESC", name);
+    }
+
+    @Override
+    public boolean onCancel() {
+        BasePanel p = pane();
+        if (p != null) {
+            W.click(p, W.field(p, "cancelButton"), 1, 0);
+        }
+        return true;
+    }
+
+    @Override
+    public void build(GraphBuilder b) {
+        BasePanel p = pane();
+        if (p == null) {
+            return;
+        }
+        boolean gov = Boolean.TRUE.equals(Reflect.get(p, "hasGovernor"));
+        if (gov) {
+            b.beginStop("transfer.governor");
+            b.addItem(W.id("transfer", "gov.desc"), W.line(() -> W.clean(W.t("PLANETS_BUTTON_DO_CLEAR_DESC")), p, () -> null));
+            for (int r = 0; r < GOV_ROWS.length; r++) {
+                if (r == 0) {
+                    b.addItem(W.id("transfer", "all.desc"), W.line(() -> W.t("PLANETS_BUTTON_ALL_DESC"), p, () -> null));
+                } else if (r == 2) {
+                    b.addItem(W.id("transfer", "list.desc"), W.line(() -> W.t("PLANETS_BUTTON_LIST_DESC"), p,
+                            () -> null));
+                }
+                b.startRow(W.id("transfer", "row", r));
+                for (String f : GOV_ROWS[r]) {
+                    button(b, p, f, () -> Empire.thePlayer().divertColonyExcessToResearch());
+                }
+                b.endRow();
+            }
+        }
+
+        b.beginStop("transfer.options");
+        for (String f : CHECKS) {
+            Object box = Reflect.get(p, f);
+            if (box instanceof Shape && GameControls.painted((Shape) box) && (gov || f.equals("toResearchCheckbox")
+                    || f.equals("oldWayCheckbox"))) {
+                b.addItem(W.id("transfer", f), check(p, box));
+            }
+        }
+        if (gov) {
+            for (String f : PARAMS) {
+                Object box = Reflect.get(p, f);
+                if (box instanceof Shape) {
+                    b.addItem(W.id("transfer", f), param(p, box));
+                }
+            }
+        }
+
+        b.beginStop("transfer.amount");
+        b.addItem(W.id("transfer", "title"), W.line(() -> title(pane()), p, () -> null));
+        b.addItem(W.id("transfer", "slider"), slider(p));
+        b.addItem(W.id("transfer", "info"), W.line(() -> info(pane()), p, () -> null));
+
+        b.beginStop("transfer.actions");
+        b.startRow(W.id("transfer", "wish"));
+        Supplier<Boolean> notPlayer = () -> !(Boolean.TRUE.equals(Reflect.get(pane(), "isPlayer"))
+                || Boolean.TRUE.equals(Reflect.get(pane(), "isMultiple")));
+        button(b, p, "optimalBudgetButton", notPlayer::get);
+        button(b, p, "optimalShareButton", notPlayer::get);
+        b.endRow();
+        b.startRow(W.id("transfer", "convert"));
+        button(b, p, "convertButton", notPlayer::get);
+        button(b, p, "governorButton", notPlayer::get);
+        b.endRow();
+        b.startRow(W.id("transfer", "bottom"));
+        button(b, p, "transfertButton", () -> false);
+        button(b, p, "cancelButton", () -> false);
+        button(b, p, "budgetButton", () -> false);
+        b.endRow();
+    }
+
+    // TransferReserveUI.drawInfo: the current budget, and the governor's suggestion for one colony.
+    private static String info(BasePanel p) {
+        if (p == null) {
+            return "";
+        }
+        Object budget = Reflect.get(p, "budget");
+        boolean isPlayer = Boolean.TRUE.equals(Reflect.get(p, "isPlayer"));
+        boolean isMultiple = Boolean.TRUE.equals(Reflect.get(p, "isMultiple"));
+        boolean isGovernor = Boolean.TRUE.equals(Reflect.get(p, "isGovernor"));
+        if (budget == null) {
+            return "";
+        }
+        String current;
+        Float govBudget = Reflect.call(budget, "governorBudgetBC");
+        if (isPlayer) {
+            Float player = Reflect.call(budget, "playerBudgetBC");
+            current = W.t("PLANETS_BUDGET_CURRENT_PLAYER", fmt((float) Math.ceil(player == null ? 0 : player)), "");
+        } else if (govBudget != null) {
+            current = W.t("PLANETS_BUDGET_GOVERNOR_ALONE", fmt(govBudget), "");
+        } else {
+            current = W.t("PLANETS_BUDGET_CURRENT_NONE");
+        }
+        if (isPlayer && !isMultiple) {
+            String gov = isGovernor ? W.t("PLANETS_BUDGET_GOVERNOR_SUGGEST", fmt(govBudget == null ? 0 : govBudget), "")
+                    : W.t("PLANETS_BUDGET_NO_GOVERNOR");
+            current = W.join(current, gov);
+        }
+        return current;
+    }
+
+    private static String fmt(float f) {
+        return ((BasePanel) pane()).fmt(f);
+    }
+
+    private static void button(GraphBuilder b, BasePanel p, String field, Supplier<Boolean> disabledWhen) {
+        Object box = Reflect.get(p, field);
+        if (!(box instanceof Shape)) {
+            return;
+        }
+        boolean canBeDisabled = Boolean.TRUE.equals(Reflect.get(box, "canBeDisabled"));
+        String labelKey = Reflect.call(box, "getLabelKey");
+        NodeVtable vt = GameControls.button(() -> W.t(labelKey),
+                canBeDisabled ? () -> !disabledWhen.get() : null, null);
+        W.painted(vt, p, () -> (Shape) Reflect.get(pane(), field), () -> {
+            BasePanel now = pane();
+            if (now != null) {
+                Speech.say(info(now));
+            }
+        });
+        String desc = W.clean(W.t(labelKey + "_HELP"));
+        if (!desc.isEmpty() && !desc.equals(labelKey + "_HELP")) {
+            W.details(vt, () -> Arrays.asList(desc));
+        }
+        b.addItem(W.id("transfer", field), vt);
+    }
+
+    private static NodeVtable check(BasePanel p, Object box) {
+        Object param = Reflect.call(box, "getParam");
+        NodeVtable vt = GameControls.check(() -> {
+            String l = param instanceof rotp.ui.util.IParam ? ((rotp.ui.util.IParam<?>) param).govLabelTxt() : "";
+            return l == null ? "" : W.clean(l);
+        }, () -> {
+            Object v = param instanceof rotp.ui.util.IParam ? ((rotp.ui.util.IParam<?>) param).get() : null;
+            return Boolean.TRUE.equals(v);
+        });
+        W.painted(vt, p, () -> (Shape) box, null);
+        return vt;
+    }
+
+    // A limit the governor works within: its value as the box shows it; Left/Right turn its wheel.
+    private static NodeVtable param(BasePanel p, Object box) {
+        Object param = Reflect.call(box, "getParam");
+        Supplier<String> text = () -> {
+            String l = param instanceof rotp.ui.util.IParam ? ((rotp.ui.util.IParam<?>) param).getGuiDisplay() : "";
+            return l == null ? "" : W.clean(l);
+        };
+        NodeVtable vt = new NodeVtable();
+        vt.controlType = ControlTypes.SLIDER;
+        vt.announcements = new ArrayList<NodeAnnouncement>(
+                Arrays.asList(new NodeAnnouncement(text, true, AnnouncementKinds.LABEL)));
+        vt.stateText = text;
+        W.painted(vt, p, () -> (Shape) box, null);
+        W.wheel(vt, p, () -> (Shape) box, true, null);
+        return vt;
+    }
+
+    private static NodeVtable slider(BasePanel p) {
+        Supplier<String> text = () -> {
+            BasePanel now = pane();
+            if (now == null) {
+                return "";
+            }
+            Float playerRsv = Reflect.get(now, "playerRsv");
+            Integer amt = Reflect.get(now, "amt");
+            int transfer = (int) ((playerRsv == null ? 0 : playerRsv) * (amt == null ? 0 : amt) / 50);
+            return Loc.get("ui", "empire.transfer.amount", "amount", W.t("PLANETS_AMT_BC", transfer));
+        };
+        NodeVtable vt = new NodeVtable();
+        vt.controlType = ControlTypes.SLIDER;
+        vt.announcements = new ArrayList<NodeAnnouncement>(
+                Arrays.asList(new NodeAnnouncement(text, true, AnnouncementKinds.LABEL)));
+        vt.stateText = text;
+        vt.onFocus = () -> W.hover(p, W.field(p, "reserveSlider"));
+        vt.onAdjust = (sign, large) -> {
+            if (W.busy()) {
+                return;
+            }
+            for (int i = 0; i < (large ? 5 : 1); i++) {
+                W.click(p, W.field(p, sign > 0 ? "rightArrow" : "leftArrow"), 1, 0);
+            }
+            W.hover(p, W.field(p, "reserveSlider"));
+        };
+        vt.hotspot = GameControls.spot(p, () -> W.field(p, "reserveSlider"), () -> W.field(p, "leftArrow"),
+                () -> W.field(p, "rightArrow"));
+        W.details(vt, () -> Arrays.asList(W.clean(W.t("PLANETS_TRANSFER_DESC_HELP"))));
+        return vt;
+    }
+}
