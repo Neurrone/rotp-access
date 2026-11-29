@@ -61,6 +61,15 @@ final class RotpaKeys {
                 .bind(KeyChord.of(KeyEvent.VK_TAB, "key.tab")));
         keys.register(InputAction.nav(NavAction.PREV_STOP, "help.nav.PREV_STOP")
                 .bind(KeyChord.of(KeyEvent.VK_TAB, "key.tab").shift()));
+        // The large slider step (keymap: Shift+Left/Right), only on a control that adjusts.
+        keys.register(InputAction.of("adjust.large.down", "help.adjust.large.down")
+                .bind(KeyChord.of(KeyEvent.VK_LEFT, "key.left").shift())
+                .when(nav::wouldAdjust)
+                .handle(d -> nav.adjust(-1, true)));
+        keys.register(InputAction.of("adjust.large.up", "help.adjust.large.up")
+                .bind(KeyChord.of(KeyEvent.VK_RIGHT, "key.right").shift())
+                .when(nav::wouldAdjust)
+                .handle(d -> nav.adjust(1, true)));
         keys.register(InputAction.nav(NavAction.HOME, "help.nav.HOME").bind(KeyChord.of(KeyEvent.VK_HOME, "key.home")));
         keys.register(InputAction.nav(NavAction.END, "help.nav.END").bind(KeyChord.of(KeyEvent.VK_END, "key.end")));
         keys.register(InputAction.nav(NavAction.REGION_PREV, "help.nav.REGION_PREV")

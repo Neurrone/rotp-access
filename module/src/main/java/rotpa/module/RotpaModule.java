@@ -51,6 +51,8 @@ public class RotpaModule implements ModModule {
         screens = new ScreenManager(nav, h.speech());
         Speech.install(h.speech());
         screens.register(new rotpa.module.screens.MainMenuScreen());
+        screens.register(new rotpa.module.screens.OptionsScreen(nav));
+        screens.register(new rotpa.module.screens.DialogScreen(nav));
         help = new HelpScreen(h, nav);
         screens.register(help);
         events = new EventLog(h.speech(), settings.announcements);
