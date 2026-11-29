@@ -56,6 +56,47 @@ public final class MainMenuScreen extends GameScreen {
         for (String field : OTHER) {
             add(b, ui, field);
         }
+        language(b, ui);
+    }
+
+    // The language flag (GameUI.languageBox): the game offers it only as a
+    // list shown on hover, picked by mouse. Here Left and Right pick the
+    // previous or next language through the game's own selectLanguage; the
+    // mod's own words follow (Locales.tick). Focus shows the game's list.
+    private static void language(GraphBuilder b, final BasePanel ui) {
+        final java.awt.Rectangle box = rotpa.module.game.Reflect.get(ui, "languageBox");
+        final rotp.util.LanguageManager lm = rotp.util.LanguageManager.current();
+        if (box == null || lm == null) {
+            return;
+        }
+        rotpa.core.graph.NodeVtable vt = new rotpa.core.graph.NodeVtable();
+        vt.controlType = rotpa.core.graph.ControlTypes.SLIDER;
+        Supplier<String> value = lm::selectedLanguageName;
+        vt.announcements = java.util.Arrays.asList(
+                rotpa.core.graph.NodeAnnouncement.kinded(() -> Loc.get("ui", "menu.language"),
+                        rotpa.core.graph.AnnouncementKinds.LABEL),
+                rotpa.core.graph.NodeAnnouncement.kinded(value, rotpa.core.graph.AnnouncementKinds.VALUE),
+                rotpa.core.graph.NodeAnnouncement.kinded(() -> String.join(". ", languageHints()), Hints.KIND));
+        vt.details = MainMenuScreen::languageHints;
+        vt.onFocus = () -> {
+            if (box.width > 0) {
+                rotpa.module.game.Mouse.hover(ui, rotpa.module.game.Mouse.center(box));
+            }
+        };
+        vt.onAdjust = (sign, large) -> {
+            int n = lm.languageNames().size();
+            int next = rotp.util.LanguageManager.selectedLanguage() + sign;
+            if (next < 0 || next >= n) {
+                return; // the edge: stateText re-reads the current one
+            }
+            rotpa.module.game.Reflect.call(ui, "selectLanguage", new Class<?>[] {int.class}, next);
+        };
+        vt.stateText = value;
+        b.addItem(ControlId.structural(CompositeKey.of("main-menu", "language")), vt);
+    }
+
+    private static List<String> languageHints() {
+        return Hints.of().add("hint.arrows", Loc.get("ui", "menu.language_change")).lines();
     }
 
     private static void add(GraphBuilder b, BasePanel ui, String field) {

@@ -159,5 +159,24 @@
   "color.light_blue": "light blue",
   "color.mint": "mint",
   "color.olive": "olive",
-  "color.rgb": "red {r} green {g} blue {b}"
+  "color.rgb": "red {r} green {g} blue {b}",
+
+  "menu.language": "Language",
+  "menu.language_change": "change language",
+  "sort.sorted": "sorted, {order}",
+  "sort.name_up": "A to Z",
+  "sort.name_down": "Z to A",
+  "sort.date_up": "newest first",
+  "sort.date_down": "oldest first",
+  "sort.size_up": "largest first",
+  "sort.size_down": "smallest first",
+  "column.size": "size",
+  "column.date": "date",
+  "files.none": "no saved games",
+  "save.file_name": "File name",
+  "save.name_set": "File name {name}",
+  "save.no_name": "Type a file name first",
+  "error.title": "Error",
+  "error.back": "Back to the main menu",
+  "error.ok": "OK"
 }

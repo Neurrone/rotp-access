@@ -1,0 +1,97 @@
+package rotpa.module.screens;
+
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+
+import javax.swing.text.JTextComponent;
+
+import rotp.ui.game.SaveGameUI;
+import rotpa.core.graph.AnnouncementKinds;
+import rotpa.core.graph.CompositeKey;
+import rotpa.core.graph.ControlId;
+import rotpa.core.graph.ControlTypes;
+import rotpa.core.graph.GraphBuilder;
+import rotpa.core.graph.NodeAnnouncement;
+import rotpa.core.graph.NodeVtable;
+import rotpa.core.loc.Loc;
+import rotpa.module.Speech;
+import rotpa.module.game.GameText;
+import rotpa.module.game.Hints;
+import rotpa.module.game.Reflect;
+import rotpa.module.game.TextEdit;
+
+/**
+ * Save game (SaveGameUI): the save name (the game's own text field, which
+ * the game focuses when the screen opens: type, then Enter saves, as the
+ * game binds it; Escape leaves the field), the sort buttons, the existing
+ * saves as a table (Enter on one copies its name into the field, as the
+ * game's click does; saving then overwrites it, with no confirmation, as in
+ * the game), then Save and Cancel.
+ */
+public final class SaveGameScreen extends GameScreen {
+    private static final ControlId NAME = ControlId.structural(CompositeKey.of("save-game", "name"));
+
+    public SaveGameScreen() {
+        super(SaveGameUI.class);
+    }
+
+    @Override
+    public String key() {
+        return "save-game";
+    }
+
+    @Override
+    public String screenName() {
+        return GameText.t("SAVE_GAME_TITLE");
+    }
+
+    @Override
+    public void build(GraphBuilder b) {
+        final SaveGameUI ui = (SaveGameUI) panel();
+        if (Boolean.TRUE.equals(Reflect.get(ui, "saving"))) {
+            b.beginStop("saving");
+            NodeVtable vt = new NodeVtable();
+            vt.controlType = ControlTypes.TEXT;
+            vt.announcements = Arrays.asList(NodeAnnouncement.of(GameText.t("SAVE_GAME_SAVING")));
+            b.addItem(ControlId.structural(CompositeKey.of("save-game", "saving")), vt);
+            return;
+        }
+        final JTextComponent field = Reflect.get(ui, "newFileField");
+        b.beginStop("name");
+        if (field != null) {
+            TextEdit.Spec spec = new TextEdit.Spec(() -> Loc.get("ui", "save.file_name"), null, null, false);
+            NodeVtable vt = TextEdit.node(field, spec, () -> TextEdit.isFocused(field)
+                    ? Hints.of().add("hint.enter", GameText.t("SAVE_GAME_OK")).lines()
+                    : Collections.<String>emptyList());
+            b.addItem(NAME, vt);
+            b.setStart(NAME);
+        }
+        SaveFileTable.sortButtons(b, ui, "save-game", "SAVE_GAME_FILENAME", "SAVE_GAME_SIZE", "SAVE_GAME_DATE");
+        // Row 0 of the game's list is the empty new-file row the field sits on.
+        SaveFileTable.rows(b, ui, "save-game", GameText.t("SAVE_GAME_TITLE"), 1, i -> { }, i -> {
+            List<String> names = Reflect.get(ui, "saveFiles");
+            if (field == null || names == null || i >= names.size()) {
+                return;
+            }
+            field.setText(names.get(i).trim());
+            Speech.say(Loc.get("ui", "save.name_set", "name", field.getText()));
+        });
+        b.beginStop("buttons");
+        b.startRow();
+        b.addItem(ControlId.structural(CompositeKey.of("save-game", "save")),
+                LoadGameScreen.button(() -> GameText.t("SAVE_GAME_OK"), () -> save(ui, field)));
+        b.addItem(ControlId.structural(CompositeKey.of("save-game", "cancel")),
+                LoadGameScreen.button(() -> GameText.t("SAVE_GAME_CANCEL"), ui::cancelSave));
+        b.endRow();
+    }
+
+    // The game's own Save (SaveGameUI.saveGame()): an empty name does nothing there.
+    private static void save(SaveGameUI ui, JTextComponent field) {
+        if (field == null || field.getText().trim().isEmpty()) {
+            Speech.say(Loc.get("ui", "save.no_name"));
+            return;
+        }
+        Reflect.call(ui, "saveGame");
+    }
+}
