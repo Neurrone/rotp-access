@@ -201,7 +201,9 @@ final class DiscoverScreen extends GameScreen {
         if (emp == null) {
             return;
         }
-        NodeVtable vt = GameControls.button(emp::name, null, null);
+        // The game draws the button's key digit before its label ("1 Silicoid"); the digit works.
+        NodeVtable vt = GameControls.button(() -> Loc.get("ui", "tech.keyed", "key", n, "label", emp.name()),
+                null, null);
         vt.onActivate = () -> act(() -> GameControls.key(ui(), KeyEvent.VK_0 + n, 0),
                 () -> Loc.get("ui", "tech.framed", "empire", emp.name()));
         vt.hotspot = GameControls.spot(ui(), () -> Reflect.get(ui(), buttonField));
@@ -210,7 +212,9 @@ final class DiscoverScreen extends GameScreen {
     }
 
     private void choice(GraphBuilder b, final int n, final Supplier<String> label) {
-        NodeVtable vt = GameControls.button(label, null, null);
+        // The game draws the button's key digit before its label ("2 +25%"); the digit works.
+        NodeVtable vt = GameControls.button(() -> Loc.get("ui", "tech.keyed", "key", n, "label", label.get()),
+                null, null);
         vt.onActivate = () -> act(() -> GameControls.key(ui(), KeyEvent.VK_0 + n, 0),
                 () -> Loc.get("ui", "tech.chose", "choice", label.get()));
         vt.hotspot = GameControls.spot(ui(), () -> Reflect.get(ui(), "button" + n));
