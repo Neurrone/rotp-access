@@ -12,6 +12,7 @@ import java.util.Map;
 import java.util.WeakHashMap;
 
 import javax.swing.AbstractButton;
+import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
@@ -284,7 +285,9 @@ public final class HotSeatScreen extends AccessScreen {
             b.setStart(start);
         }
         b.beginStop("panel");
-        swing.walk(p, b, (c, gb) -> custom(p, c, gb), c -> false); // one list: the panels are short
+        // One list (the panels are short), in reading order: a decision panel
+        // adds its Save checkpoint before the choices it is drawn under.
+        swing.walk(p, b, (c, gb) -> custom(p, c, gb), c -> false, true);
     }
 
     // Where focus lands: the real focus when a field inside the panel has it
@@ -313,12 +316,22 @@ public final class HotSeatScreen extends AccessScreen {
         return head == null ? null : SwingNodes.id(head);
     }
 
+    // The panel's readable parts in reading order (as the walk takes them).
     private static void leaves(Container c, List<Component> out) {
-        for (Component child : c.getComponents()) {
+        List<Component> children = new ArrayList<Component>(Arrays.asList(c.getComponents()));
+        children.sort((a, z) -> {
+            Rectangle ra = a.getBounds();
+            Rectangle rz = z.getBounds();
+            int overlap = Math.min(ra.y + ra.height, rz.y + rz.height) - Math.max(ra.y, rz.y);
+            int least = Math.min(ra.height, rz.height);
+            return least > 0 && overlap * 2 >= least ? Integer.compare(ra.x, rz.x) : Integer.compare(ra.y, rz.y);
+        });
+        for (Component child : children) {
             if (!child.isShowing()) {
                 continue;
             }
-            if (child instanceof AbstractButton || child instanceof JTextComponent || child instanceof JLabel) {
+            if (child instanceof AbstractButton || child instanceof JTextComponent || child instanceof JLabel
+                    || child instanceof JComboBox) {
                 if (child instanceof JLabel && HtmlLines.flat(((JLabel) child).getText()).trim().isEmpty()) {
                     continue;
                 }
@@ -347,12 +360,51 @@ public final class HotSeatScreen extends AccessScreen {
             options(b, (Container) c);
             return true;
         }
+        if (c instanceof JComboBox) {
+            combo(b, (JComboBox<?>) c);
+            return true;
+        }
         if (c instanceof AbstractButton && p instanceof HotSeatPrivacyPane
                 && !((HotSeatPrivacyPane) p).asksForPin()) {
             handoffButton(b, (AbstractButton) c);
             return true;
         }
         return false;
+    }
+
+    // A fallback decision's list (the technology to steal, whom to frame):
+    // no label names it, so it is said by its choice.
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private void combo(GraphBuilder b, JComboBox box) {
+        java.util.function.Supplier<String> value = () -> {
+            int i = box.getSelectedIndex();
+            if (i < 0) {
+                return Loc.get("ui", "text.blank");
+            }
+            Object item = box.getItemAt(i);
+            javax.swing.ListCellRenderer r = box.getRenderer();
+            if (r != null) {
+                Component rc = r.getListCellRendererComponent(new javax.swing.JList(), item, i, false, false);
+                if (rc instanceof JLabel && ((JLabel) rc).getText() != null) {
+                    return HtmlLines.flat(((JLabel) rc).getText());
+                }
+            }
+            return item == null ? "" : HtmlLines.flat(item.toString());
+        };
+        NodeVtable vt = SwingNodes.base(ControlTypes.DROPDOWN, value);
+        vt.announcements.add(new NodeAnnouncement(() -> Loc.get("ui", "hotseat.choice.position",
+                "index", box.getSelectedIndex() + 1, "count", box.getItemCount()), true, AnnouncementKinds.VALUE));
+        vt.announcements.add(NodeAnnouncement.kinded(() -> Loc.get("ui", "hotseat.choice.hint"), Hints.KIND));
+        vt.onAdjust = (sign, large) -> {
+            int n = box.getItemCount();
+            int i = Math.max(0, Math.min(n - 1, box.getSelectedIndex() + sign));
+            if (n > 0 && i != box.getSelectedIndex()) {
+                box.setSelectedIndex(i); // the box's own model, as a choice in its list
+            }
+            nav.speakState(value.get());
+        };
+        swing.common(vt, box);
+        b.addItem(SwingNodes.id(box), vt);
     }
 
     // A text area read a line at a time (the reports, a turn file's detail):

@@ -83,7 +83,7 @@ public final class SwingNodes {
      * within a row), for a window whose layout adds its parts in no reading
      * order (the governor's GroupLayout).
      */
-    void walk(Container root, GraphBuilder b, Custom custom, Predicate<Container> isStop, boolean byPosition) {
+    public void walk(Container root, GraphBuilder b, Custom custom, Predicate<Container> isStop, boolean byPosition) {
         Map<String, JLabel> named = new HashMap<String, JLabel>();
         collectNamedLabels(root, named);
         walk(root, b, custom, isStop, named, byPosition);
