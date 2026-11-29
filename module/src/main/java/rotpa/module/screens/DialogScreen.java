@@ -102,11 +102,15 @@ public final class DialogScreen extends AccessScreen implements WindowScreen {
             if (!(w instanceof Dialog) || !w.isShowing() || !((Dialog) w).isModal()) {
                 continue;
             }
+            // Owned by the game's frame, or by Swing's hidden shared frame (a
+            // JOptionPane given no parent); any other window is not the game's.
             Window owner = w.getOwner();
+            Window root = owner;
             while (owner != null && owner != frame) {
+                root = owner;
                 owner = owner.getOwner();
             }
-            if (owner != frame && frame != null) {
+            if (frame != null && owner != frame && (root == null || root.isShowing())) {
                 continue;
             }
             if (w.isFocused()) {

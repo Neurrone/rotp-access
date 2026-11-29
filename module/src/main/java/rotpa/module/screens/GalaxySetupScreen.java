@@ -68,6 +68,19 @@ public final class GalaxySetupScreen extends GameScreen {
         return "galaxy-setup";
     }
 
+    // Where focus stood while the screen was last on top: an option page or a
+    // dialog covering it drops the screen's cursor, and returning lands here.
+    private ControlId lastFocus;
+
+    @Override
+    public boolean isActive() {
+        boolean active = super.isActive();
+        if (active && nav.screen() == this && nav.focusedId() != null) {
+            lastFocus = nav.focusedId();
+        }
+        return active;
+    }
+
     @Override
     public String screenName() {
         return GameText.t("SETUP_SELECT_GALAXY");
@@ -92,6 +105,9 @@ public final class GalaxySetupScreen extends GameScreen {
         if (starting != null && starting) {
             b.addLabel(ControlId.structural("creating"), () -> GameText.t("SETUP_CREATING_GALAXY"));
             return;
+        }
+        if (lastFocus != null) {
+            b.setStart(lastFocus);
         }
         galaxy(b, g, opts);
         opponents(b, g, opts);

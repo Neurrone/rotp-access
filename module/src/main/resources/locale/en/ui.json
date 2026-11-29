@@ -158,16 +158,7 @@
   "dialog.default": "default",
   "button.help": "Help",
   "galaxy.opponent": "Opponent {n}",
-  "galaxy.opponent_ai": "Opponent {n} AI",
-  "galaxy.opponent_abilities": "Opponent {n} abilities",
   "galaxy.random": "random",
   "galaxy.preview": "Galaxy preview",
-  "galaxy.preview_value": "{shape}, {systems}, {spread}",
-  "galaxy.spread": "empire spread {value}",
-  "galaxy.preview.size": "{width} by {height} light years",
-  "galaxy.preview.nebulae": "{count} nebulae",
-  "galaxy.generating": "Creating the galaxy",
-  "galaxy.opponents": "Opponents",
-  "galaxy.galaxy": "Galaxy",
-  "galaxy.player": "You: {species}"
+  "galaxy.preview.size": "{width} by {height} light years"
 }
