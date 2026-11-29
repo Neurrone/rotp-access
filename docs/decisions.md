@@ -19,8 +19,9 @@ These are settled: don't ask about them again. `plan.md` holds the design detail
   - The fan is anchored at the first press's cell.
   - Pressing the same arrow again moves to the next item; the opposite arrow goes back.
   - Start and end of a sweep are announced.
-  - At the last item, pressing again says so ("last of 7, nothing further north"); the cursor stays and the sweep stays active (ruled 2026-11-29, replacing "starts a new sweep from there": an unlimited fan's last item is already the farthest, so a new fan from it finds nothing).
-  - An empty fan doesn't move the cursor and says "Nothing <direction>".
+  - At the last item, pressing again stays put and speaks exactly what a step speaks ("7 of 7" and the glance); the same at the first item with the opposite arrow ("1 of 7"). No special wording for either end (ruled 2026-11-29, replacing "starts a new sweep from there": an unlimited fan's last item is already the farthest, so a new fan from it finds nothing).
+  - Wording (owner, 2026-11-29): a start says the fan's span and the start point, then the count: "Entities northwest to northeast of Sol, 7 entities" (north: northwest to northeast; east: northeast to southeast; south: southeast to southwest; west: southwest to northwest). The start point is the named system in the start cell, else the start cell's coordinates. An empty fan says "0 entities northwest to northeast of Sol" and the cursor does not move. Steps say "2 of 7" and the glance.
+  - An empty fan doesn't move the cursor and says "0 entities <span> of <start point>" (see the wording below).
 - Scanner: the per-other-empire system subcategories come last.
 - Surveyor radius: default 10 ly, steps of 5, from 5 to 30.
 - Range is spoken only on transitions ("out of range", "in range"). Travel turns are spoken only in targeting mode.
