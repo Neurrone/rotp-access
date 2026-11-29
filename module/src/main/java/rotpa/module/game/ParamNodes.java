@@ -84,6 +84,7 @@ public final class ParamNodes {
         private Supplier<String> value;
         private Supplier<List<String>> hints;
         private Supplier<List<String>> details;
+        private Supplier<List<String>> tooltip;
         private ControlType type;
         private boolean adjusts = true;
 
@@ -116,6 +117,16 @@ public final class ParamNodes {
 
         public Spec details(Supplier<List<String>> s) {
             details = s;
+            return this;
+        }
+
+        /**
+         * The control's tooltip: what the game pops up while it is hovered
+         * (its Guide popup). Give it through {@link Guide#gated} where the
+         * game draws it only while the Guide is on.
+         */
+        public Spec tooltip(Supplier<List<String>> s) {
+            tooltip = s;
             return this;
         }
 
@@ -168,12 +179,19 @@ public final class ParamNodes {
         if (p != null) {
             parts.add(new NodeAnnouncement(() -> state(p), true, AnnouncementKinds.STATE));
         }
-        if (p != null && s.details == null) {
+        if (p != null && s.details == null && descriptionDrawn(panel)) {
             // The option's description, the line its page shows for it: part
-            // of what the focused option says (owner ruling). Its full guide
-            // is its tooltip, read after it when tooltips are read.
-            parts.add(NodeAnnouncement.kinded(() -> description(p), AnnouncementKinds.TOOLTIP));
-            vt.tooltip = () -> guide(p);
+            // of what the focused option says (owner ruling). Only where the
+            // page draws one (the options pages); the setup screens show it
+            // only in their help overlay.
+            parts.add(NodeAnnouncement.kinded(() -> description(p, panel), AnnouncementKinds.TOOLTIP));
+        }
+        if (s.tooltip != null) {
+            vt.tooltip = s.tooltip;
+        } else if (p != null && s.details == null) {
+            // Its guide, the popup the game draws over the hovered option
+            // while the Guide is on: its tooltip.
+            vt.tooltip = Guide.gated(() -> guide(p));
         }
         final Supplier<List<String>> hints = s.hints != null ? s.hints : () -> hints(p);
         parts.add(NodeAnnouncement.kinded(() -> String.join(". ", hints.get()), Hints.KIND));
@@ -388,6 +406,24 @@ public final class ParamNodes {
         return s.isEmpty() ? null : String.join(", ", s);
     }
 
+    /**
+     * The description panel's page draws for the option: a classic page its
+     * GUI description under it (AbstractOptionsUI.paintSetting), a compact
+     * page the hovered box's (Box.getDescription).
+     */
+    public static String description(IParam<?> p, Component panel) {
+        if (panel instanceof rotp.ui.game.MainOptionsUI || panel instanceof rotp.ui.game.AdvancedOptionsUI) {
+            try {
+                String desc = p.getGuiDescription();
+                return desc == null || desc.isEmpty() ? null : String.join(" ", HtmlLines.lines(desc));
+            } catch (RuntimeException e) {
+                ModLog.error("description of " + p.getLangLabel() + " failed", e);
+                return null;
+            }
+        }
+        return description(p);
+    }
+
     /** The description the option's page shows for it (Box.getDescription: its description, else its tooltip). */
     public static String description(IParam<?> p) {
         try {
@@ -402,17 +438,27 @@ public final class ParamNodes {
         }
     }
 
-    /** The game's full guide for the option (its guide popup), as lines. */
+    /**
+     * Whether the panel draws each option's description: the compact pages'
+     * description pane (the hovered option's) and the classic pages' line
+     * under every option. The setup screens draw none.
+     */
+    public static boolean descriptionDrawn(Component panel) {
+        return panel instanceof rotp.ui.game.BaseCompactOptionsUI || panel instanceof rotp.ui.game.MainOptionsUI
+                || panel instanceof rotp.ui.game.AdvancedOptionsUI;
+    }
+
+    /** The game's guide for the option, its hover popup (Box.getGuide: the parameter's guide), as lines. */
     public static List<String> guide(IParam<?> p) {
         try {
-            return HtmlLines.lines(p.getFullHelp());
+            return HtmlLines.lines(p.getGuide());
         } catch (RuntimeException e) {
             ModLog.error("guide of " + p.getLangLabel() + " failed", e);
             return new ArrayList<String>();
         }
     }
 
-    /** The description line, then the game's full help, as buffer lines. */
+    /** The description line, then the game's guide while the Guide is on, as buffer lines. */
     public static List<String> details(IParam<?> p) {
         List<String> lines = new ArrayList<String>();
         try {
@@ -422,7 +468,9 @@ public final class ParamNodes {
                 desc = p.getToolTip();
             }
             lines.addAll(HtmlLines.lines(desc));
-            lines.addAll(HtmlLines.lines(p.getFullHelp()));
+            if (Guide.on()) {
+                lines.addAll(HtmlLines.lines(p.getGuide()));
+            }
         } catch (RuntimeException e) {
             ModLog.error("help of " + p.getLangLabel() + " failed", e);
         }

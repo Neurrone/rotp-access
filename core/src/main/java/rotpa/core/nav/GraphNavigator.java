@@ -52,6 +52,10 @@ public final class GraphNavigator {
     // arrow speaks its own landing).
     private ControlId focusedKey;
 
+    // A landing whose onFocus ran with its spoken move (an arrow): its
+    // tooltips and hint are still to be said, after the readout.
+    private ControlId tooltipsDue;
+
     // The differ's memory: the node identity (and render node) last spoken.
     private ControlId lastSpokenKey;
     private GraphNode lastSpokenNode;
@@ -106,6 +110,7 @@ public final class GraphNavigator {
             lastSpokenKey = null;
             lastSpokenNode = null;
             focusedKey = null;
+            tooltipsDue = null;
             pendingFocus = null;
             pendingStop = null;
             liveKey = null;
@@ -217,6 +222,15 @@ public final class GraphNavigator {
             return;
         }
 
+        // The focus (the game's hover) moves before the landing is read, so
+        // the readout says what the game draws for the hovered control.
+        boolean landed = node.id.equals(tooltipsDue);
+        tooltipsDue = null;
+        if (focusedKey == null || !focusedKey.equals(node.id)) {
+            focusedKey = node.id;
+            focusLanded(node);
+            landed = true;
+        }
         if (lastSpokenKey == null || !lastSpokenKey.equals(node.id)) {
             // Queued (not interrupting): landings follow the screen name /
             // preceding feedback — unless the focus request asked otherwise.
@@ -229,12 +243,8 @@ public final class GraphNavigator {
             lastSpokenNode = node;
         }
         interruptLanding = false;
-        if (focusedKey == null || !focusedKey.equals(node.id)) {
-            focusedKey = node.id;
-            focusLanded(node);
-            if (!landingQuiet) {
-                speakTooltips(node);
-            }
+        if (landed && !landingQuiet) {
+            speakTooltips(node);
         }
         landingQuiet = false;
 
@@ -696,11 +706,23 @@ public final class GraphNavigator {
         }
 
         GraphNode node = graph.currentNode();
+        hoverFirst(node);
         speak(GraphAnnouncer.compose(lastSpokenNode, node), true);
         lastSpokenKey = node.id;
         lastSpokenNode = node;
         followSelection();
         return true;
+    }
+
+    // A landing spoken right away: the node's onFocus (the game's hover) runs
+    // first, so its readout says what the game draws for the hovered
+    // control; its tooltips and hint follow the readout on the next tick.
+    private void hoverFirst(GraphNode node) {
+        if (node != null && (focusedKey == null || !focusedKey.equals(node.id))) {
+            focusedKey = node.id;
+            focusLanded(node);
+            tooltipsDue = node.id;
+        }
     }
 
     private boolean jumpEdge(boolean first) {
@@ -739,6 +761,7 @@ public final class GraphNavigator {
         if (node == null) {
             return;
         }
+        hoverFirst(node);
         speak(GraphAnnouncer.compose(result.from, node, result.transitionLabel), true);
         lastSpokenKey = node.id;
         lastSpokenNode = node;
@@ -1056,6 +1079,7 @@ public final class GraphNavigator {
             return;
         }
         GraphNode node = graph.currentNode();
+        hoverFirst(node);
         String readout = GraphAnnouncer.compose(lastSpokenNode, node);
         speak(findLead != null ? findLead + ". " + readout : readout, true);
         lastSpokenKey = node.id;

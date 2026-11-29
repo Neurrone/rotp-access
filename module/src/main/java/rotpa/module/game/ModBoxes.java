@@ -50,18 +50,12 @@ public final class ModBoxes {
     }
 
     /**
-     * What the game's Guide popup and F1 show for a box: its full help (the
-     * parameter's, else its label's), else its description; as lines.
+     * What the game's Guide popup shows for a hovered box (the parameter's
+     * guide, else its label's help), as lines; none, no popup. Drawn
+     * only while the Guide is on: see {@link #tooltip}.
      */
     public static List<String> help(Rectangle box) {
-        List<String> lines = ModPanels.boxHelp(box);
-        if (lines.isEmpty()) {
-            String d = description(box);
-            if (d != null) {
-                lines.add(d);
-            }
-        }
-        return lines;
+        return ModPanels.boxGuide(box);
     }
 
     /**
@@ -78,19 +72,18 @@ public final class ModBoxes {
             parts.add(NodeAnnouncement.kinded(() -> String.join(". ", hints.get()), Hints.KIND));
         }
         vt.announcements = parts;
-        vt.details = () -> {
-            List<String> out = new ArrayList<String>();
-            if (hints != null) {
-                out.addAll(hints.get());
-            }
-            out.addAll(help(box));
-            return out;
-        };
+        vt.details = hints != null ? hints : Collections::emptyList;
+        vt.tooltip = tooltip(box);
         vt.searchText = label;
         vt.hotspot = new Hotspot(panel, () -> box);
         vt.onFocus = () -> hover(panel, box);
         vt.onClick = (button, mods) -> click(panel, box, button, mods);
         return vt;
+    }
+
+    /** A box's tooltip: its Guide popup, read while the game draws it (the Guide on). */
+    public static Supplier<List<String>> tooltip(final Rectangle box) {
+        return Guide.gated(() -> help(box));
     }
 
     public static NodeVtable button(Component panel, Rectangle box, Supplier<String> label,

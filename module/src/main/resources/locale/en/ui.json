@@ -755,7 +755,6 @@
   "text.edit": "edit",
   "text.finish": "finish editing",
   "text.done": "{label} {value}",
-  "setup.your_species": "Your species: {species}",
   "setup.species_selected": "{species} selected",
   "setup.custom_species": "Play the custom species",
   "setup.random_species": "Random species",

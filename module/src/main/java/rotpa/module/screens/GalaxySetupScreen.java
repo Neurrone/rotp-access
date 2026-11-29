@@ -32,6 +32,7 @@ import rotpa.core.text.HtmlLines;
 import rotpa.module.game.GameText;
 import rotpa.module.game.Hints;
 import rotpa.module.game.Hotspot;
+import rotpa.module.game.ModBoxes;
 import rotpa.module.game.ModPanels;
 import rotpa.module.game.ParamNodes;
 import rotpa.module.game.Reflect;
@@ -210,12 +211,7 @@ public final class GalaxySetupScreen extends GameScreen {
                 .hints(() -> Hints.of()
                         .add("hint.enter", Loc.get("ui", "hint.act.grid"))
                         .add("hint.delete", Loc.get("ui", "hint.act.spread")).lines())
-                .details(() -> {
-                    List<String> lines = new ArrayList<String>(
-                            ParamNodes.details(IPreGameOptions.empiresSpreadingFactor));
-                    lines.addAll(0, HtmlLines.lines(IParam.langDesc("SETUP_GALAXY_PREVIEW")));
-                    return lines;
-                })
+                .tooltip(ModBoxes.tooltip(Reflect.get(g, "galaxyBox")))
                 .type(ControlTypes.SLIDER)
                 .wheel()
                 .build();
@@ -315,18 +311,7 @@ public final class GalaxySetupScreen extends GameScreen {
                         .add("hint.delete", Loc.get("ui", "galaxy.random"))
                         .add("hint.shift_enter", Loc.get("ui", "hint.act.fill_empty"))
                         .add("hint.ctrl_delete", Loc.get("ui", "hint.act.random_all")).lines())
-                .details(() -> {
-                    String key = opts.selectedOpponentRace(slot);
-                    if (key == null) {
-                        return new ArrayList<String>();
-                    }
-                    Species s = new Species(key);
-                    List<String> lines = new ArrayList<String>();
-                    for (int d = 1; d <= 4; d++) {
-                        lines.addAll(HtmlLines.lines(s.getDescription(d)));
-                    }
-                    return lines;
-                })
+                .tooltip(ModBoxes.tooltip(box))
                 .wheel().invertedWheel()
                 .build();
     }
@@ -342,7 +327,7 @@ public final class GalaxySetupScreen extends GameScreen {
                         .add("hint.backslash", Loc.get("ui", "hint.act.previous"))
                         .add("hint.ctrl_enter", Loc.get("ui", "hint.act.list"))
                         .add("hint.delete", Loc.get("ui", "hint.act.default")).lines())
-                .details(() -> ParamNodes.details(SetupGalaxyUI.specificAI()))
+                .tooltip(ModBoxes.tooltip(box))
                 .wheel().invertedWheel()
                 .build();
     }
@@ -351,6 +336,7 @@ public final class GalaxySetupScreen extends GameScreen {
         IParam<?> p = Reflect.get(g, "specificAbilities");
         return new ParamNodes.Spec(g, ModPanels.box(box), nav::speakState)
                 .param(p)
+                .tooltip(ModBoxes.tooltip(box))
                 .label(() -> noColon(GameText.t("SETUP_OPPONENT_CR")))
                 // What drawOpponentBoxes paints on the slot: the parameter's value for that opponent.
                 .value(() -> p instanceof rotp.model.empires.species.ISpecies.ParamListSpecificAbilities
@@ -458,7 +444,8 @@ public final class GalaxySetupScreen extends GameScreen {
         }
         Supplier<String> v = value != null ? value : p::guideValue;
         Supplier<String> name = label != null ? label : () -> ParamNodes.label(p, false);
-        add(b, g, field, spec(g, field).param(p).label(name).value(v).hints(hints).build());
+        add(b, g, field, spec(g, field).param(p).label(name).value(v).hints(hints)
+                .tooltip(ModBoxes.tooltip((Rectangle) box)).build());
     }
 
     // A box with a label key and no parameter: a button.
@@ -472,7 +459,7 @@ public final class GalaxySetupScreen extends GameScreen {
                 .type(ControlTypes.BUTTON)
                 .hints(() -> rightHint == null ? new ArrayList<String>()
                         : Hints.of().add("hint.backslash", Loc.get("ui", rightHint)).lines())
-                .details(() -> ModPanels.boxHelp(box))
+                .tooltip(ModBoxes.tooltip((Rectangle) box))
                 .build());
     }
 
