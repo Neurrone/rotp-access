@@ -404,6 +404,7 @@ public final class PromptScreens {
             boolean bombarded = Reflect.is(o, "bombarded");
             List<String> out = new ArrayList<String>();
             String name = pl.sv.knownName(id);
+            out.add(o.displayYearOrTurn()); // the year or turn the prompt draws at its left
             if (bombarded) {
                 out.add(GameText.t("MAIN_BOMBARD_COMPLETE"));
             } else {

@@ -115,6 +115,9 @@ final class ColonizeNaming extends GameScreen {
                         false);
                 NodeVtable vt = TextEdit.node(field, spec, Collections::emptyList);
                 vt.hotspot = GameControls.spot(field);
+                // The game refocuses the field on every paint (ColonizePlanetUI.paintComponent):
+                // Down from it reaches OK.
+                TextEdit.heldByGame(field);
                 b.addItem(ControlId.structural("colonize.name"), vt);
             }
             NodeVtable ok = GameControls.button(() -> GameText.t("MAIN_COLONIZE_NAME_OK"), null, null);

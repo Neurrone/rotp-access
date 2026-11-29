@@ -1,6 +1,8 @@
 package rotpa.module.map;
 
 import java.awt.event.KeyEvent;
+import java.util.ArrayList;
+import java.util.List;
 
 import rotp.model.colony.Colony;
 import rotp.model.empires.Empire;
@@ -112,6 +114,17 @@ final class GroundBattle extends GameScreen {
                 "attacker");
     }
 
+    // The non-blank parts of an equipment line, as the screen spaces them.
+    private static String gear(String... parts) {
+        List<String> out = new ArrayList<String>();
+        for (String p : parts) {
+            if (p != null && !p.trim().isEmpty()) {
+                out.add(p.trim());
+            }
+        }
+        return String.join(", ", out);
+    }
+
     private String attackers() {
         Empire att = Reflect.get(ui(), "attackerEmp");
         String s = GameText.t("INVASION_ATTACKERS_TITLE", String.valueOf(transport().size()));
@@ -182,7 +195,22 @@ final class GroundBattle extends GameScreen {
         }));
         b.addItem(ControlId.structural("ground.attackers"), GameControls.text(
                 () -> landing() ? "" : attackers())); // the attackers' block is drawn once they land
+        // Each side's equipment line under its count (GroundBattleUI: armor and suit, shield, weapon).
+        b.addItem(ControlId.structural("ground.attackers.gear"), GameControls.text(() -> {
+            Transport t = transport();
+            return landing() || t == null ? "" : gear(GameText.t("INVASION_TROOP_ARMOR_DESC", t.armorDesc(),
+                    t.battleSuitDesc()), t.shieldDesc(), t.weaponDesc());
+        }));
         b.addItem(ControlId.structural("ground.defenders"), GameControls.text(this::defenders));
+        b.addItem(ControlId.structural("ground.defenders.gear"), GameControls.text(() -> {
+            Colony c = colony();
+            if (c == null) {
+                return "";
+            }
+            rotp.model.colony.ColonyDefense d = c.defense();
+            return gear(GameText.t("INVASION_TROOP_ARMOR_DESC", d.armorDesc(), d.battleSuitDesc()),
+                    d.personalShieldDesc(), d.weaponDesc());
+        }));
         b.beginStop("choices");
         NodeVtable go = GameControls.button(() -> GameControls.clean(GameText.t(fighting() || landing() ? "CLICK_SKIP"
                 : "CLICK_CONTINUE")), null, null);
