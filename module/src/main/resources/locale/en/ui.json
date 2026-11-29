@@ -6,6 +6,16 @@
 
   "screen.main_menu": "Main menu",
 
+  "diplo.pair": "{label}: {value}",
+  "diplo.not_taken": "The game did not take that yet; try again",
+  "diplo.reply": "{n}: {reply}",
+  "diplo.reply_detail": "{n}: {reply}, {detail}",
+  "diplo.keys.digits": "1 to {last}",
+  "diplo.keys.digits_label": "Choose the numbered option",
+  "diplo.keys.tech": "Open the research screen",
+  "council.count": "{candidate}: {votes}",
+  "council.candidate": "{leader}, {empire}",
+
   "hint.line": "{key}: {action}",
   "hint.ctrl_enter": "Ctrl+Enter",
   "hint.shift_enter": "Shift+Enter",

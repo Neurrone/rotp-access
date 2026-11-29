@@ -55,6 +55,7 @@ public class RotpaModule implements ModModule {
         screens.register(help);
         events = new EventLog(h.speech(), settings.announcements);
         state = new ModState(events);
+        rotpa.module.diplo.DiploScreens.register(screens, events);
         buffers = new Buffers(nav, events, h.speech());
         InputRegistry keys = RotpaKeys.build(help, buffers, nav, h.speech());
         help.setKeys(keys);

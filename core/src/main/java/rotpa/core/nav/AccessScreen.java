@@ -77,4 +77,14 @@ public abstract class AccessScreen {
     public boolean exclusive() {
         return false;
     }
+
+    /**
+     * Whether an arrow at the edge of a plain list is consumed instead of
+     * falling through to the game: for a screen over a game panel whose own
+     * arrow keys would act unseen (the Races screen's Up/Down change the
+     * selected empire).
+     */
+    public boolean consumesEdges() {
+        return false;
+    }
 }
