@@ -195,6 +195,7 @@ public final class GalaxyMap {
         backSet = false;
         lastInRange = null;
         lastInNebula = null;
+        followPending = false;
         selectionSynced = false;
         lastOverlay = null;
         screen.reset();
@@ -228,7 +229,13 @@ public final class GalaxyMap {
             return;
         }
         lastSelection = s;
-        if (!(s instanceof StarSystem || s instanceof Ship) || screen.examining()) {
+        if (!(s instanceof StarSystem || s instanceof Ship)) {
+            return;
+        }
+        if (screen.examining()) {
+            // The panel shows the new selection; the cursor goes there when the
+            // player leaves the panel (leaveExamine).
+            followPending = true;
             return;
         }
         IMappedObject o = (IMappedObject) s;
@@ -242,6 +249,7 @@ public final class GalaxyMap {
     void selectionMade() {
         lastSelection = GameMap.mainUI() == null ? null : GameMap.mainUI().clickedSprite();
         selectionSynced = true;
+        followPending = false; // the mod's own selection: at the cursor already
     }
 
     // A prompt over the map the mod does not read yet: at least its title, so
@@ -999,9 +1007,23 @@ public final class GalaxyMap {
     void leaveExamine() {
         screen.examine(false);
         nav.blur();
-        speech.speak(Loc.get("ui", "map.then", "first", Loc.get("ui", "map.back_to_map"), "then", glanceHere()),
-                true);
+        String here;
+        Sprite s = GameMap.mainUI() == null ? null : GameMap.mainUI().clickedSprite();
+        if (followPending && (s instanceof StarSystem || s instanceof Ship)) {
+            // The game changed the selection while the panel was open: the cursor follows it now.
+            IMappedObject o = (IMappedObject) s;
+            MapFrame f = GameMap.frame();
+            jumpTo(GameMap.cellEast(f, o.x()), GameMap.cellNorth(f, o.y()), true);
+            here = landed();
+        } else {
+            here = glanceHere();
+        }
+        followPending = false;
+        speech.speak(Loc.get("ui", "map.then", "first", Loc.get("ui", "map.back_to_map"), "then", here), true);
     }
+
+    // The game changed the selection while the panel was open (followSelection).
+    private boolean followPending;
 
     // ---- targeting ----
 
