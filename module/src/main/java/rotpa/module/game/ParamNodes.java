@@ -340,6 +340,11 @@ public final class ParamNodes {
         int colon = template.indexOf(':');
         int slot = template.indexOf("%1");
         boolean named = colon > 0 && (slot < 0 || colon < slot);
+        if (compact && p.isSubMenu()) {
+            // A compact page draws a sub-menu row as its name only (BaseCompactOptionsUI
+            // paints txtLeft alone for isSubMenu): no value is shown, so none is read.
+            return new String[] {stripColon(clean(p.getGuiDisplay(0))), ""};
+        }
         if (compact) {
             String left = clean(p.getGuiDisplay(0));
             String right = clean(p.getGuiDisplay(1));

@@ -619,7 +619,7 @@
   "settings.order_last": "Already last",
   "settings.hints": "Read usage hints automatically",
   "settings.page.button": "ROTP Access",
-  "settings.page.button_desc": "The screen reader mod's own settings: usage hints, what each readout says and in what order, which events are spoken and logged, and the keys. Saved in the mod's settings.json, for every game.",
+  "settings.page.button_desc": "The screen reader mod's own settings: reading tooltips and usage hints, what each readout says and in what order, which events are spoken and logged, and the keys. Saved in the mod's settings.json, for every game.",
   "settings.page.parts": "Announcement parts",
   "settings.page.parts_desc": "Each part of a readout, everywhere: whether it is spoken, and whether a comma follows it. A readout's own page can set it differently.",
   "settings.page.readouts": "Readouts",

@@ -95,3 +95,4 @@ These are settled: don't ask about them again. `plan.md` holds the design detail
 - The map highlights only the cursor cell. The scanner has no highlight of its own: Alt+Home moves the cursor (and the outline) as a normal move, and Backspace moves it back. Targeting is a mode of the same map cursor.
 - Each mod release is tested with one Fusion release (gradle.properties `testedGame`), named in the player docs' installation page and the release notes; players are told to use it. At startup, another game release is announced once (after the first screen's readout, kept in the log buffer) and logged.
 - No key for the game's Ctrl x20 step on the governor's auto counts.
+- The ROTP Access button is the first entry of the game's settings pages (main menu Settings, in-game options, the hot-seat display page) (2026-11-29).

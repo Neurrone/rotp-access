@@ -6,9 +6,9 @@ The mod's settings are saved in `mods\rotp-access\settings.json` in the game fol
 
 The settings are a page inside the game's own settings, named "ROTP Access settings". There is no hotkey for it. To reach it:
 
-- On the main menu, choose Settings, then the "ROTP Access" button, right after "User Interface".
-- During a game, press O (the game's options), then the "ROTP Access" button, right after "User Interface".
-- In a hot seat match, the game shows a display page instead of its settings; the button is at the end of that page.
+- On the main menu, choose Settings: the "ROTP Access" button is the first entry.
+- During a game, press O (the game's options): the "ROTP Access" button is the first entry.
+- In a hot seat match, the game shows a display page instead of its settings; the button is its first entry too.
 
 The page has these entries:
 

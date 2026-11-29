@@ -14,7 +14,6 @@ import rotp.ui.RotPUI;
 import rotp.ui.game.BaseCompactOptionsUI;
 import rotp.ui.options.AbstractOptionsSubUI;
 import rotp.ui.options.AllSubUI;
-import rotp.ui.options.ISubUiKeys;
 import rotp.ui.util.IParam;
 import rotp.ui.util.ParamTitle;
 import rotp.util.LabelManager;
@@ -38,7 +37,7 @@ import rotpa.module.settings.ModSettings;
  * ruling: no hotkey). The game's "User Interface" page (SETTINGS_OPTIONS,
  * reached from Settings on the main menu and from the in-game options; in a
  * hot-seat match its display-only stand-in, MULTIPLAYER_DISPLAY) gets a
- * button "ROTP Access", which opens the mod's page; from there sub-pages for
+ * button "ROTP Access", first on the page, which opens the mod's page; from there sub-pages for
  * the usage hints and announcement parts, the readouts, the events and the
  * keys. Every page is a sub-page the game's AllSubUI knows (registered here
  * by name, without patching the game) and draws with its own compact
@@ -122,50 +121,41 @@ public final class ModPages {
             if (map.isEmpty()) {
                 map.add(new SafeListParam(original.optionId()));
             }
-            SafeListParam last = map.get(map.size() - 1);
-            last.add(IBaseOptsTools.HEADER_SPACER_50);
-            last.add(link);
+            SafeListParam first = map.get(0);
+            if (!first.contains(link)) {
+                first.add(0, IBaseOptsTools.HEADER_SPACER_50);
+                first.add(0, link);
+            }
             return map;
         }
     }
 
     /**
      * The game built one of its top-level settings lists (the host's SYNC_EXIT
-     * hooks): the ROTP Access button goes right after its "User Interface"
-     * entry (owner ruling: the mod's settings are on the top-level page), or
-     * at the end of the last column when that entry is not there.
+     * hooks): the ROTP Access button goes first, at the top of the first
+     * column (owner ruling 2026-11-29), with the game's spacer after it where
+     * the page groups its options (the in-game options).
      */
     public static void gameResult(String method, Object result) {
         IParam<?> link = topLink;
         if (link == null) {
             return;
         }
-        Object ui = AllSubUI.getHandle(ISubUiKeys.SETTINGS_OPTIONS_UI_KEY).getUI();
         if (method.endsWith("MainOptions.vanillaSettingsUI") && result instanceof SafeListParam) {
-            insertAfter((SafeListParam) result, ui, link);
+            SafeListParam list = (SafeListParam) result;
+            if (!list.contains(link)) {
+                list.add(0, link);
+            }
         } else if (method.endsWith("RulesOptions.rulesOptionsMap") && result instanceof SafeListPanel) {
             SafeListPanel map = (SafeListPanel) result;
-            for (SafeListParam column : map) {
-                if (column.contains(ui)) {
-                    insertAfter(column, ui, link);
-                    return;
-                }
+            if (map.isEmpty()) {
+                map.add(new SafeListParam(""));
             }
-            if (!map.isEmpty()) {
-                map.get(map.size() - 1).add(link);
+            SafeListParam first = map.get(0);
+            if (!first.contains(link)) {
+                first.add(0, IBaseOptsTools.HEADER_SPACER_50);
+                first.add(0, link);
             }
-        }
-    }
-
-    private static void insertAfter(SafeListParam list, Object after, IParam<?> link) {
-        if (list.contains(link)) {
-            return;
-        }
-        int i = list.indexOf(after);
-        if (i < 0) {
-            list.add(link);
-        } else {
-            list.add(i + 1, link);
         }
     }
 
