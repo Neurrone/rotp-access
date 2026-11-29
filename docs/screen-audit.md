@@ -137,7 +137,7 @@ Operated and confirmed:
 Not reached or open:
 - Fleets: an actual mass deployment (the test fleet could not reach the targets tried; the button follows the game's own check), Rally to stargates (no stargates), the stop-rallies and cancel-transports buttons (shown only when such orders exist), undeploy.
 - Map control sprites (follow-up, 2026-11-29): reachable on all maps, see "Map chrome" below.
-- Planets: the "accrued" Military column (F12) and the governor options windows (Mandate opens the separate GovernorFrame, read by the generic window screen if any) were not walked.
+- Planets (follow-up, 2026-11-29): the Military View with F12 (the game's key) gains the Accrual column: the header row grew from 11 to 12 cells and each row reads its accrual ("0"), matching the screenshot; coverage 78 areas, 0 uncovered. Mandate in the single-colony panel (Down from the name field to "Mandate, button, 11 of 26", Enter) opened the governor window (GovernorFrame took the keyboard; 61 areas, 0 uncovered); Escape closed it and the Planets screen took the keys again.
 
 ## Remaining screens (phase 8), 2026-11-29
 
