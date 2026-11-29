@@ -143,8 +143,12 @@ final class GameMap {
      * ally's colony the player knows of.
      */
     static boolean inShipRange(float x, float y) {
+        return inRange(x, y, player().shipRange());
+    }
+
+    /** As {@link #inShipRange}, for a given range (a fleet's own, in targeting). */
+    static boolean inRange(float x, float y, float range) {
         Empire pl = player();
-        float range = pl.shipRange();
         for (StarSystem sys : pl.systemsForCiv(pl.id)) {
             if (sys.distanceTo(x, y) <= range) {
                 return true;

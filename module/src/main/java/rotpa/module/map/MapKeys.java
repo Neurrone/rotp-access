@@ -53,6 +53,9 @@ public final class MapKeys {
         on(keys, "map.size.smaller", KeyChord.of(KeyEvent.VK_MINUS, "key.minus"), cursor, d -> map.cellSize(false));
         on(keys, "map.select", KeyChord.of(KeyEvent.VK_ENTER, "key.enter"), cursor, d -> map.select());
         on(keys, "map.examine", KeyChord.of(KeyEvent.VK_TAB, "key.tab"), cursor, d -> map.examine());
+        // Targeting only (approved override of the game's Space, "next idle fleet", there).
+        on(keys, "map.target.preview", KeyChord.of(KeyEvent.VK_SPACE, "key.space"),
+                () -> map.cursorActive() && map.targeting() != null, d -> map.previewTarget());
         on(keys, "map.examine.leave", KeyChord.of(KeyEvent.VK_TAB, "key.tab").shift(), examining,
                 d -> map.leaveExamine());
         on(keys, "map.selection.speak", KeyChord.of(KeyEvent.VK_SLASH, "key.slash"), cursor,

@@ -47,17 +47,35 @@ final class Examine {
     }
 
     static void build(GraphBuilder b, GalaxyMap map) {
+        MainUI main = GameMap.mainUI();
+        rotp.model.Sprite clicked = main == null ? null : main.clickedSprite();
         IMappedObject o = GalaxyMap.selectionObject();
-        if (o instanceof StarSystem) {
-            system(b, (StarSystem) o);
+        if (clicked instanceof rotp.ui.sprites.SystemTransportSprite) {
+            Orders.transportCard(b, map, (rotp.ui.sprites.SystemTransportSprite) clicked);
+        } else if (clicked instanceof rotp.ui.sprites.ShipRelocationSprite) {
+            Orders.rallyCard(b, map, (rotp.ui.sprites.ShipRelocationSprite) clicked);
+        } else if (o instanceof StarSystem) {
+            system(b, map, (StarSystem) o);
         } else if (o instanceof SpaceMonster) {
             monster(b, (SpaceMonster) o);
         } else if (o instanceof ShipFleet) {
-            fleet(b, (ShipFleet) o);
+            fleet(b, map, (ShipFleet) o);
         } else if (o instanceof Transport) {
             transport(b, (Transport) o);
         }
         map.alerts.build(b);
+    }
+
+    /** The selection is an order card (a colony's transports or rally point being set). */
+    static boolean orderSprite() {
+        MainUI main = GameMap.mainUI();
+        rotp.model.Sprite s = main == null ? null : main.clickedSprite();
+        return s instanceof rotp.ui.sprites.SystemTransportSprite || s instanceof rotp.ui.sprites.ShipRelocationSprite;
+    }
+
+    /** Escape on an order card: the game's cancel, back to the colony. */
+    static boolean cancelOrder() {
+        return Orders.cancelOrder();
     }
 
     // ---- building blocks ----
@@ -97,7 +115,7 @@ final class Examine {
 
     // ---- systems ----
 
-    private static void system(GraphBuilder b, final StarSystem sys) {
+    private static void system(GraphBuilder b, GalaxyMap map, final StarSystem sys) {
         final Empire pl = GameMap.player();
         final int id = sys.id;
         boolean own = pl.sv.empId(id) == pl.id && sys.colony() != null && sys.colony().empire() == pl;
@@ -117,6 +135,9 @@ final class Examine {
         b.beginStop("actions");
         b.pushContext(Loc.get("ui", "panel.actions"));
         if (!turnRunning()) {
+            if (own) {
+                Orders.colonyOrders(b, map, sys);
+            }
             systemActions(b, sys, own);
         }
         b.popContext();
@@ -549,7 +570,7 @@ final class Examine {
 
     // ---- fleets (FleetPanel, read only in this phase) ----
 
-    private static void fleet(GraphBuilder b, final ShipFleet fl) {
+    private static void fleet(GraphBuilder b, GalaxyMap map, final ShipFleet fl) {
         final Empire pl = GameMap.player();
         b.beginStop("info");
         b.pushContext(CompositeKey.of("fleet", fl), () -> Glance.fleetTitle(fl));
@@ -582,8 +603,10 @@ final class Examine {
         text(b, id("fleet", "eta"), () -> fleetEta(fl));
         b.popContext();
         if (fl.empId() == pl.id && !turnRunning()) {
+            Orders.fleetCounts(b, fl);
             b.beginStop("actions");
             b.pushContext(Loc.get("ui", "panel.actions"));
+            Orders.fleetMove(b, map, fl);
             fleetActions(b, fl);
             b.popContext();
         }
@@ -668,11 +691,10 @@ final class Examine {
         b.pushContext(CompositeKey.of("transport", tr), () -> Glance.transportTitle(tr));
         text(b, id("tr", "line"), () -> Glance.transport(tr));
         b.popContext();
-        if (tr.empId() == pl.id && !turnRunning()) {
+        if (tr.empId() == pl.id) {
             b.beginStop("actions");
             b.pushContext(Loc.get("ui", "panel.actions"));
-            toggle(b, "surrender", () -> GameText.t("MAIN_TRANSPORT_SURRENDER"), tr::surrenderOnArrival,
-                    tr::toggleSurrenderOnArrival);
+            Orders.transportInFlight(b, tr);
             b.popContext();
         }
     }

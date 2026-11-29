@@ -71,6 +71,14 @@ public final class MapScreen extends AccessScreen {
 
     @Override
     public boolean onCancel() {
+        if (map.targeting() != null) {
+            map.cancelTargeting(); // back to the action list
+            return true;
+        }
+        if (examining && Examine.cancelOrder()) {
+            rotpa.module.Speech.say(Loc.get("ui", "order.cancelled"));
+            return true; // a transport or rally order closed: back to its colony
+        }
         if (examining) {
             map.leaveExamine();
             return true;
