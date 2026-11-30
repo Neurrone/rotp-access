@@ -28,9 +28,11 @@ Nebulae are areas of the map, not points: when the cursor moves into one the mod
 `Shift+Arrow` sweeps in that direction. It lists what lies in the quarter of the map in that direction, nearest first, and goes to the first one. The quarter for `Shift+Up` runs from exactly northwest up to, but not including, exactly northeast, which belongs to `Shift+Right`; the other three turn the same way, so a thing is never in two quarters. It says the span, where it starts and the count, for example "Entities northwest up to northeast of Sol, 7 entities".
 
 - Press the same `Shift+Arrow` again for the next one, and the opposite one to go back. Each step says "2 of 7" and describes the cell.
-- At either end, the key stays put and says the step again, such as "7 of 7".
+- At the last one, the key stays put and says the step again, such as "7 of 7".
+- The opposite `Shift+Arrow` at the first one goes back to where the sweep started and ends it.
+- A sideways `Shift+Arrow` ends the sweep and the cursor stays where it is.
 - If there is nothing in that direction, the cursor does not move and you hear "0 entities" with the span.
-- A plain arrow, `Enter`, a jump or a sideways `Shift+Arrow` ends the sweep ("Sweep ended"). The next sweep starts from where you are.
+- A plain arrow, `Enter`, a jump (such as `Alt+Home`) or the game selecting something ends the sweep ("Sweep ended") and moves as usual. The next sweep starts from where you are.
 - During a sweep, `Backspace` returns to where the sweep started.
 
 ## Scanner
@@ -74,15 +76,15 @@ Bookmarks are saved with each game.
 ## Selecting and examining
 
 - `Enter`: select what is in the cell. If several things are there, a list opens to pick one; `Enter` picks, `Escape` closes it.
-- `Tab`: examine the selection: its side panel, with every detail and its list of actions.
-- `Tab` / `Shift+Tab`: next / previous section of the panel.
-- `Escape`: back to the map, with the cursor where it was.
-- `Slash`: what is selected and where it is from the cursor
+- `Tab` / `Shift+Tab`: next / previous section. The sections go round in this order: the navigation bar along the bottom (Game, Systems, Fleets, Designs and the others, and Next Turn), the toolbar on the map's left edge, the galactic map, the side panel of the selection (with every detail and its list of actions), and the alerts. From the map, `Tab` goes to the side panel.
+- `Escape`: back to the galactic map, with the cursor where it was.
+- `Ctrl+Up` / `Ctrl+Down` on the map: review the cursor's cell, one thing per line, then its coordinates.
+- `Slash`: what is selected, its coordinates and where it is from the cursor. When the cursor reads a cell, the selected thing in it ends with "selected".
 - `Ctrl+Slash`: move the cursor to the selection
 
-Besides the side panel, the examine view holds the map's own controls, each a section you reach with `Tab`: the small controls on the map's left edge (zoom, the display toggles such as ranges and flight paths, spy reports, the research fields, the treasury and the others), and the main button bar (Game, Systems, Fleets, Designs and the others, and Next Turn). The game's hotkeys for them, listed by F1, work too.
+The toolbar is in four groups, reached with `Alt+Up` and `Alt+Down`: map display (zoom and the display toggles such as ranges and flight paths), settings and help, status (clean colonies, spy reports, the turn), and research and treasury. The game's hotkeys for its controls, listed by F1, work too. When you open a screen from the toolbar and come back, focus is where you left it.
 
-The side panel is the game's own panel, read section by section. For your colony it holds the colony's figures, the five spending sliders with their locks, ship building and the governor. For a fleet it holds its ships, with a count for each design to send.
+The side panel is the game's own panel, read section by section. For your colony it holds the colony's figures (each a group with its value and, while the colony is governed, an "Urgent" check box that tells the governor to give it priority), the five spending sliders with their locks, ship building and the governor. For a fleet it holds its ships, with a count for each design to send.
 
 ## Action lists
 

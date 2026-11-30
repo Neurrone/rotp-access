@@ -124,3 +124,11 @@ These are settled: don't ask about them again. `plan.md` holds the design detail
 - A range or nebula change from the previous cell is said whatever moved the cursor: an arrow, a jump (scanner, bookmark, Ctrl+C, Backspace, Find) or the game setting the selection (owner, 2026-11-29).
 - Shift+C says the coordinates, then In Range / Out of Range (where a range applies), then "In nebula" only when in one (owner, 2026-11-29).
 - The map cursor follows the game's selection (a system or ship the game selects); when the game changes it while the side panel is open, the panel shows and reads it, and the cursor moves to it at once, silently; its cell is read on leaving the panel (Escape), with the range and nebula words, Backspace returning (owner question, 2026-11-29).
+
+## Map sections, sweep, urge, advisor (owner, 2026-11-30)
+- The galaxy map's sections go round in screen order with Tab/Shift+Tab: navigation bar (bottom), toolbar (left edge; regions by Alt+Up/Down: map display, settings and help, status, research and treasury), the galactic map (a real stop, "Galactic map"), the side panel, alerts. This replaces "Tab examines" and "Shift+Tab never goes back to a map" for this screen; Escape from any other section returns to the map.
+- The map keeps its focus while a screen opened from it is up, and comes back where the player left it.
+- Sweep: Shift+opposite arrow at the first item returns to the anchor and ends the sweep; Shift+perpendicular ends it without moving; every other cursor move (arrows, Alt+Home, the game's selection) ends it and says "Sweep ended".
+- / says the selection's coordinates; the selected thing in a cell readout ends with "selected".
+- Each colony info pane (Population, Factories, Shield, Bases, Production) is a group: its value and an "Urgent" check box (the title's click), listed while the colony is governed.
+- The on-demand advisor is read only while the game draws it; "Advisor off" only when switched off.
