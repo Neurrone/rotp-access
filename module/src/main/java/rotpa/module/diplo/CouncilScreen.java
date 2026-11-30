@@ -12,6 +12,7 @@ import rotp.ui.GalacticCouncilUI;
 import rotpa.core.graph.CompositeKey;
 import rotpa.core.graph.ControlId;
 import rotpa.core.graph.GraphBuilder;
+import rotpa.core.graph.NodeVtable;
 import rotpa.core.loc.Loc;
 import rotpa.module.game.Reflect;
 
@@ -252,7 +253,10 @@ final class CouncilScreen extends NoticeScreen {
                     break;
                 case "SHOW_VOTE_RESULT":
                     start = ControlId.structural("council-next");
-                    b.addItem(start, Ctl.button(() -> Game.t("CLICK_CONTINUE"), null, () -> key(KeyEvent.VK_1)));
+                    NodeVtable next = Ctl.button(() -> Game.t("CLICK_CONTINUE"), null, () -> key(KeyEvent.VK_1));
+                    // The game's "click to continue" note at the foot (a click anywhere continues).
+                    next.hotspot = rotpa.module.game.DrawnText.spot(() -> Game.t("CLICK_CONTINUE"));
+                    b.addItem(start, next);
                     rect(b, "summaryBox", Game.t("COUNCIL_VIEW_SUMMARY"));
                     break;
                 case "ASK_PLAYER_VOTE":
