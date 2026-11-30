@@ -326,7 +326,7 @@ final class FleetsScreen extends MapHostScreen {
             return;
         }
         String cur = Reflect.get(ui, "currentPane");
-        b.addItem(W.id("fleets", "sa.title"), W.line(() -> W.t(paneTitle(cur)), pane, () -> null));
+        b.addItem(W.id("fleets", "sa.title"), W.drawnLine(() -> W.t(paneTitle(cur))));
         if (ui.showingRallyPanel()) {
             NodeVtable chain = GameControls.check(() -> W.t("MAIN_RALLY_CHAIN"), () -> ui().chainRally());
             W.painted(chain, pane, () -> W.field(pane, "chainRallyBox"), null);
@@ -512,6 +512,20 @@ final class FleetsScreen extends MapHostScreen {
             if (then != null) {
                 Speech.say(then.get());
             }
+        });
+        // Unavailable, the game draws the button grey with no box of its own: its label places it.
+        vt.hotspot = new rotpa.module.game.Hotspot(owner, () -> {
+            java.awt.Shape s = W.field(owner, field);
+            if (GameControls.painted(s)) {
+                return s.getBounds();
+            }
+            java.awt.Component root = rotpa.module.game.DrawnText.root();
+            if (root == null || !owner.isShowing()) {
+                return null;
+            }
+            java.awt.Rectangle area = javax.swing.SwingUtilities.convertRectangle(owner, W.whole(owner), root);
+            java.awt.Rectangle r = rotpa.module.game.DrawnText.find(label.get(), area);
+            return r == null ? null : javax.swing.SwingUtilities.convertRectangle(root, r, owner);
         });
         b.addItem(W.id("fleets", key), vt);
     }
