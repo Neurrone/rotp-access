@@ -1,8 +1,10 @@
 package rotpa.module.map;
 
+import java.awt.Rectangle;
 import java.awt.event.KeyEvent;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Supplier;
 
 import rotp.model.colony.Colony;
 import rotp.model.empires.Empire;
@@ -14,6 +16,7 @@ import rotpa.core.graph.NodeVtable;
 import rotpa.core.loc.Loc;
 import rotpa.module.Narrate;
 import rotpa.module.Speech;
+import rotpa.module.game.DrawnText;
 import rotpa.module.game.GameControls;
 import rotpa.module.game.GameText;
 import rotpa.module.game.Reflect;
@@ -187,22 +190,31 @@ final class GroundBattle extends GameScreen {
             return;
         }
         b.beginStop("page");
-        b.addItem(ControlId.structural("ground.title"), GameControls.text(() -> fighting() || landing() ? title()
-                : result()));
-        b.addItem(ControlId.structural("ground.subtitle"), GameControls.text(() -> {
-            String s = Reflect.get(ui(), "subtitle");
-            return s == null ? "" : GameControls.clean(s);
-        }));
-        b.addItem(ControlId.structural("ground.attackers"), GameControls.text(
-                () -> landing() ? "" : attackers())); // the attackers' block is drawn once they land
-        // Each side's equipment line under its count (GroundBattleUI: armor and suit, shield, weapon).
-        b.addItem(ControlId.structural("ground.attackers.gear"), GameControls.text(() -> {
+        NodeVtable head = GameControls.text(this::heading);
+        head.hotspot = DrawnText.spot(this::heading);
+        b.addItem(ControlId.structural("ground.title"), head);
+        NodeVtable sub = GameControls.text(this::subtitle);
+        sub.hotspot = DrawnText.spot(this::subtitle);
+        b.addItem(ControlId.structural("ground.subtitle"), sub);
+        // The attackers' block is drawn once they land.
+        Supplier<String> attackers = () -> landing() ? "" : attackers();
+        NodeVtable att = GameControls.text(attackers);
+        att.hotspot = DrawnText.spot(attackers);
+        b.addItem(ControlId.structural("ground.attackers"), att);
+        // Each side's equipment line under its count (GroundBattleUI: armor and suit, shield, weapon),
+        // looked for under that side's count: both sides often carry the same gear.
+        Supplier<String> attGear = () -> {
             Transport t = transport();
             return landing() || t == null ? "" : gear(GameText.t("INVASION_TROOP_ARMOR_DESC", t.armorDesc(),
                     t.battleSuitDesc()), t.shieldDesc(), t.weaponDesc());
-        }));
-        b.addItem(ControlId.structural("ground.defenders"), GameControls.text(this::defenders));
-        b.addItem(ControlId.structural("ground.defenders.gear"), GameControls.text(() -> {
+        };
+        NodeVtable ag = GameControls.text(attGear);
+        ag.hotspot = DrawnText.spot(attGear, () -> under(attackers.get()));
+        b.addItem(ControlId.structural("ground.attackers.gear"), ag);
+        NodeVtable def = GameControls.text(this::defenders);
+        def.hotspot = DrawnText.spot(this::defenders);
+        b.addItem(ControlId.structural("ground.defenders"), def);
+        Supplier<String> defGear = () -> {
             Colony c = colony();
             if (c == null) {
                 return "";
@@ -210,13 +222,37 @@ final class GroundBattle extends GameScreen {
             rotp.model.colony.ColonyDefense d = c.defense();
             return gear(GameText.t("INVASION_TROOP_ARMOR_DESC", d.armorDesc(), d.battleSuitDesc()),
                     d.personalShieldDesc(), d.weaponDesc());
-        }));
+        };
+        NodeVtable dg = GameControls.text(defGear);
+        dg.hotspot = DrawnText.spot(defGear, () -> under(defenders()));
+        b.addItem(ControlId.structural("ground.defenders.gear"), dg);
         b.beginStop("choices");
         NodeVtable go = GameControls.button(() -> GameControls.clean(GameText.t(fighting() || landing() ? "CLICK_SKIP"
                 : "CLICK_CONTINUE")), null, null);
         go.onActivate = this::advance;
         go.hotspot = GameControls.spot(ui);
         b.addItem(ControlId.structural("ground.advance"), go);
+    }
+
+    private String heading() {
+        return fighting() || landing() ? title() : result();
+    }
+
+    private String subtitle() {
+        String s = Reflect.get(ui(), "subtitle");
+        return s == null ? "" : GameControls.clean(s);
+    }
+
+    // The band just under a side's count, on that side's half of the screen: its equipment line.
+    private static Rectangle under(String count) {
+        Rectangle c = DrawnText.find(count);
+        java.awt.Component root = DrawnText.root();
+        if (c == null || root == null) {
+            return null;
+        }
+        int half = root.getWidth() / 2;
+        boolean left = c.getCenterX() < half;
+        return new Rectangle(left ? 0 : half, c.y + c.height - 2, half, c.height);
     }
 
     // One step of the game's own skip (its Space key), never after the close.

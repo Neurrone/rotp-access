@@ -90,6 +90,15 @@ public final class DrawnText {
      * drawing first. Only boxes on what shows now (inside the root pane).
      */
     public static Rectangle find(String line) {
+        Component root = root();
+        return find(line, root == null ? null : new Rectangle(0, 0, root.getWidth(), root.getHeight()));
+    }
+
+    /**
+     * Where a line is drawn inside an area of the root pane (the same text
+     * drawn in several places, such as each side's equipment line).
+     */
+    public static Rectangle find(String line, Rectangle bounds) {
         if (line == null) {
             return null;
         }
@@ -97,8 +106,6 @@ public final class DrawnText {
         if (text.isEmpty()) {
             return null;
         }
-        Component root = root();
-        Rectangle bounds = root == null ? null : new Rectangle(0, 0, root.getWidth(), root.getHeight());
         Entry best = latest(drawn.get(text), bounds);
         if (best != null) {
             return new Rectangle(best.box);
@@ -148,6 +155,14 @@ public final class DrawnText {
             }
         }
         return best;
+    }
+
+    /** A hotspot on where a line is drawn inside an area of the root pane (read live), found by its text. */
+    public static Hotspot spot(Supplier<String> line, Supplier<Rectangle> within) {
+        return new Hotspot(root(), () -> {
+            Rectangle area = within.get();
+            return area == null ? null : find(line.get(), area);
+        });
     }
 
     /** A hotspot on where a line is drawn, found by its text. */
