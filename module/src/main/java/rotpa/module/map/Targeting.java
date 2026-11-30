@@ -49,12 +49,16 @@ final class Targeting {
     final int sysId; // the source colony; -1 for a fleet
     final ControlId returnTo; // the action that started it
     final boolean fromColony; // started from the colony's action list: Escape also closes the order's panel
+    // The fleet the order was started for (FLEET): the game selecting another
+    // fleet (F9/F10, a click) ends the order rather than carrying it over.
+    private final ShipFleet fleet;
 
     Targeting(Kind kind, int sysId, ControlId returnTo, boolean fromColony) {
         this.kind = kind;
         this.sysId = sysId;
         this.returnTo = returnTo;
         this.fromColony = fromColony;
+        this.fleet = kind == Kind.FLEET ? selectedFleet() : null;
     }
 
     // ---- the actor, read live ----
@@ -92,7 +96,7 @@ final class Targeting {
         switch (kind) {
             case FLEET:
                 ShipFleet fl = selectedFleet();
-                return fl != null && clicked == fl && fl.isActive() && fl.canBeSentBy(GameMap.player());
+                return fl != null && fl == fleet && clicked == fl && fl.isActive() && fl.canBeSentBy(GameMap.player());
             case TRANSPORT:
             case ABANDON:
                 return clicked instanceof SystemTransportSprite

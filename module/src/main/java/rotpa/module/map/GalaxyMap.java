@@ -167,12 +167,18 @@ public final class GalaxyMap {
         turns.tick();
         prompts();
         boolean active = mapShown();
+        // Targeting ends when its actor is gone (another selection, a turn
+        // starting, another screen), before the cursor follows a new selection:
+        // the landing then reads the cell without the ended order's travel time.
+        boolean targetEnded = false;
+        if (targeting != null && (!active || GameSession.performingTurn() || !targeting.actorPresent())) {
+            endTargeting();
+            targetEnded = true;
+        }
         if (active && !GameSession.performingTurn()) {
             followSelection();
         }
-        // Targeting ends when its actor is gone (another selection, a turn starting, another screen).
-        if (targeting != null && (!active || GameSession.performingTurn() || !targeting.actorPresent())) {
-            endTargeting();
+        if (targetEnded) {
             speech.speak(Loc.get("ui", "target.ended"), false);
         }
         ticks++;
