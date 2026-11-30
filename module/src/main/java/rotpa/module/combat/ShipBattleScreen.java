@@ -666,6 +666,7 @@ final class ShipBattleScreen extends GameScreen {
             NodeVtable vt = new NodeVtable();
             vt.controlType = ControlTypes.TEXT;
             vt.announcements = Arrays.asList(NodeAnnouncement.kinded(() -> line, AnnouncementKinds.LABEL));
+            vt.hotspot = rotpa.module.game.DrawnText.spot(() -> line);
             b.addItem(ControlId.structural(CompositeKey.of("combat-result", i)), vt);
         }
         barButton(b, ui, "exitBox", () -> GameText.t("SHIP_COMBAT_EXIT"), () -> !Reflect.is(ui, "blockExit"), null);
