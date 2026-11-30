@@ -326,13 +326,17 @@ final class SystemsScreen extends MapHostScreen {
     }
 
     // SystemHistoryPane: the shown system's events, newest first, those up to its last report.
+    // The System History box: a stop named by its title as the game draws it,
+    // whose items are its rows (owner, 2026-11-30); an empty box reads "None".
     private void historyLines(GraphBuilder b, SystemsUI ui, Component pane) {
         b.beginStop("systems.history");
-        // The pane's title, drawn with or without events (no placeholder when there are none).
-        b.addItem(W.id("systems", "history", "title"), W.line(() -> W.t("SYSTEMS_HISTORY"), pane,
-                () -> W.whole(pane)));
+        b.pushContext(W.id("systems", "history", "box"), () -> W.t("SYSTEMS_HISTORY"));
         List<String> events = events(shown(ui));
         final int count = events.size();
+        if (count == 0) {
+            b.addItem(W.id("systems", "history", "none"), W.line(() -> Loc.get("ui", "empire.none"), pane,
+                    () -> W.field(pane, "eventsBox")));
+        }
         for (int i = 0; i < count; i++) {
             final int n = i;
             NodeVtable vt = W.line(() -> {
@@ -342,6 +346,7 @@ final class SystemsScreen extends MapHostScreen {
             vt.onFocus = () -> scrollHistory(pane, n, count);
             b.addItem(W.id("systems", "history", i), vt);
         }
+        b.popContext();
     }
 
     private static List<String> events(StarSystem sys) {
