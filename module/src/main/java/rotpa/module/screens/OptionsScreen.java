@@ -138,8 +138,10 @@ public final class OptionsScreen extends AccessScreen {
         if (!compact(p)) {
             // The classic pages write how their settings are operated above them (AbstractOptionsUI.paint).
             b.beginStop("header");
-            b.addLabel(ControlId.structural(CompositeKey.of("options-header", gui)),
+            rotpa.core.graph.NodeVtable header = rotpa.module.game.GameControls.text(
                     () -> GameText.t("SETTINGS_DESCRIPTION"));
+            header.hotspot = rotpa.module.game.DrawnText.spot(() -> GameText.t("SETTINGS_DESCRIPTION"));
+            b.addItem(ControlId.structural(CompositeKey.of("options-header", gui)), header);
         }
         settings(b, p, gui);
         tunePreview(b, p);
