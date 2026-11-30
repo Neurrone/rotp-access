@@ -94,6 +94,22 @@ public final class Picker extends AccessScreen {
                 open = false;
                 map.selectThing(t, true);
             };
+            // Where the map draws it: a fleet's box, else its point as far out as the game takes a click on a star.
+            vt.hotspot = new rotpa.module.game.Hotspot(GameMap.mapPanel(), () -> {
+                rotp.ui.main.GalaxyMapPanel p = GameMap.mapPanel();
+                if (p == null) {
+                    return null;
+                }
+                if (t.ref() instanceof rotp.model.galaxy.ShipFleet || t.ref() instanceof rotp.model.galaxy.Transport) {
+                    // A fleet or transport: the box the map drew it in (FleetBase.selectBox).
+                    java.awt.Rectangle box = rotpa.module.game.Reflect.call(t.ref(), "selectBox");
+                    if (box != null && !box.isEmpty()) {
+                        return new java.awt.Rectangle(box);
+                    }
+                }
+                int r = Math.max(rotp.ui.BasePanel.s5, (int) p.scale(p.parent().systemClickRadius()));
+                return new java.awt.Rectangle(p.mapX(t.gameX()) - r, p.mapY(t.gameY()) - r, 2 * r, 2 * r);
+            });
             b.addItem(ControlId.structural(CompositeKey.of("pick", t.key())), vt);
         }
     }
