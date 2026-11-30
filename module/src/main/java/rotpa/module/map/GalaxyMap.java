@@ -255,7 +255,7 @@ public final class GalaxyMap {
             String t = landing;
             landing = null;
             return t != null ? t : cellGlance();
-        }, AnnouncementKinds.VALUE));
+        }, AnnouncementKinds.VALUE).spokenOnly()); // the buffer has the cell line by line (details)
         vt.announcements = parts;
         vt.details = this::cellLines;
         MapMemory cell = mem();

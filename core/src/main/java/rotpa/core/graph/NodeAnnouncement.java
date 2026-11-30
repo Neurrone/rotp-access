@@ -30,6 +30,13 @@ public final class NodeAnnouncement {
      */
     public boolean ownLine;
 
+    /**
+     * Spoken only, never in the control buffer: a summary whose content the
+     * node's details already give line by line (the galactic map's cell
+     * glance, whose things are its details).
+     */
+    public boolean spokenOnly;
+
     public NodeAnnouncement(Supplier<String> text) {
         this(text, false, null);
     }
@@ -51,6 +58,12 @@ public final class NodeAnnouncement {
 
     public static NodeAnnouncement kinded(Supplier<String> text, String kind) {
         return new NodeAnnouncement(text, false, kind);
+    }
+
+    /** This part, marked as spoken only: left out of the control buffer. */
+    public NodeAnnouncement spokenOnly() {
+        spokenOnly = true;
+        return this;
     }
 
     /** This part, marked to take its own line in the control buffer. */

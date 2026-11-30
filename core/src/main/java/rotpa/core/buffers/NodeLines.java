@@ -108,7 +108,7 @@ public final class NodeLines {
         List<String> head = new ArrayList<String>();
         List<String> details = new ArrayList<String>();
         for (NodeAnnouncement part : GraphAnnouncer.effectiveAnnouncements(node)) {
-            if (part == null || part.text == null || AnnouncementKinds.ROLE.equals(part.kind)
+            if (part == null || part.text == null || part.spokenOnly || AnnouncementKinds.ROLE.equals(part.kind)
                     || AnnouncementKinds.POSITION.equals(part.kind)
                     || AnnouncementKinds.EXPANDED.equals(part.kind)
                     || AnnouncementKinds.HINT.equals(part.kind)) {

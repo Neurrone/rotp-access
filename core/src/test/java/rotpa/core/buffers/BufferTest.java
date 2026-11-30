@@ -204,6 +204,25 @@ class BufferTest {
     }
 
     @Test
+    void aSpokenOnlyPartIsLeftOutOfTheBuffer() {
+        // The galactic map: "Galactic map" and the cell glance are spoken; the
+        // buffer has the label, then the cell's things one per line (details).
+        GraphNode map = new GraphNode();
+        map.vtable = new NodeVtable();
+        map.vtable.announcements = Arrays.asList(
+                NodeAnnouncement.kinded(name("Galactic map"), AnnouncementKinds.LABEL),
+                NodeAnnouncement.kinded(name("Rigilkent, Mrrshan World. (0, -2)"), AnnouncementKinds.VALUE)
+                        .spokenOnly());
+        map.vtable.details = new Supplier<List<String>>() {
+            @Override
+            public List<String> get() {
+                return Arrays.asList("Rigilkent, Mrrshan World", "(0, -2)");
+            }
+        };
+        assertEquals(Arrays.asList("Galactic map", "Rigilkent, Mrrshan World", "(0, -2)"), NodeLines.lines(map));
+    }
+
+    @Test
     void aNodesLinesAreItsHeadThenItsDetailsWithRepeatsFolded() {
         GraphNode node = new GraphNode();
         node.vtable = new NodeVtable();
