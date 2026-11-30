@@ -73,7 +73,7 @@ final class SelectTechScreen extends GameScreen {
     @Override
     public boolean isActive() {
         SelectNewTechUI ui = ui();
-        if (ui == null || !ui.isShowing() || ui.category() == null) {
+        if (ui == null || !(ui.isShowing() || stranded(ui)) || ui.category() == null) {
             return false;
         }
         Boolean finished = Reflect.get(ui, "finished");

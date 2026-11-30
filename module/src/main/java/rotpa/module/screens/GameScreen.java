@@ -2,7 +2,10 @@ package rotpa.module.screens;
 
 import rotp.ui.BasePanel;
 import rotp.ui.RotPUI;
+import rotpa.contracts.ModLog;
+import rotpa.core.loc.Loc;
 import rotpa.core.nav.AccessScreen;
+import rotpa.module.Speech;
 
 /**
  * An access screen over one of the game's panels: active while RotPUI shows
@@ -26,7 +29,44 @@ public abstract class GameScreen extends AccessScreen {
     /** Whether the game shows this screen's panel with nothing covering it. */
     protected boolean panelUncovered() {
         BasePanel p = panel();
-        return p != null && p.isShowing() && RotPUI.instance().glassPane() == null && p.glassPane() == null;
+        return p != null && (p.isShowing() || stranded(p))
+                && RotPUI.instance().glassPane() == null && p.glassPane() == null;
+    }
+
+    // The panel last found stranded, so the warning is said once per showing.
+    private static BasePanel strandedWarned;
+
+    /**
+     * The game's selected panel that it cannot draw: RotPUI places its dialog
+     * panels (diplomatic message, new tech, colonize prompt, GNN, council...)
+     * by the display mode at startup, but shows them by the current one, so
+     * after the display mode is changed without restarting the game shows a
+     * blank dialog frame (or the map) while it waits on the panel. The panel
+     * still gets the keys (RotPUI passes them to its selected panel), so the
+     * screen stays readable and answerable; the player is told once (after the screen's
+     * own notice) why the
+     * game shows nothing and that a restart applies the display mode.
+     */
+    public static boolean stranded(BasePanel p) {
+        RotPUI ui = RotPUI.instance();
+        boolean stranded = ui != null && p == ui.selectedPanel() && !p.isShowing() && ui.isShowing()
+                && (p.getParent() == ui) != rotp.ui.UserPreferences.windowed();
+        if (stranded && strandedWarned != p) {
+            strandedWarned = p;
+            ModLog.info("panel " + p.getClass().getName() + " is selected but not drawn: display mode "
+                    + rotp.ui.UserPreferences.displayMode() + " differs from the one the game started with");
+            // After the screen's own notice, which interrupts speech as the screen opens.
+            javax.swing.Timer t = new javax.swing.Timer(400, e -> {
+                if (strandedWarned == p) {
+                    Speech.queue(Loc.get("ui", "screen.stranded"));
+                }
+            });
+            t.setRepeats(false);
+            t.start();
+        } else if (!stranded && strandedWarned == p) {
+            strandedWarned = null;
+        }
+        return stranded;
     }
 
     @Override

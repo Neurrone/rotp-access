@@ -75,7 +75,7 @@ final class DiscoverScreen extends GameScreen {
     @Override
     public boolean isActive() {
         DiscoverTechUI ui = ui();
-        if (ui == null || !ui.isShowing() || tech() == null) {
+        if (ui == null || !(ui.isShowing() || stranded(ui)) || tech() == null) {
             return false;
         }
         Boolean finished = Reflect.get(ui, "finished");

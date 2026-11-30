@@ -64,7 +64,7 @@ final class ColonizeNaming extends GameScreen {
     @Override
     public boolean isActive() {
         ColonizePlanetUI ui = ui();
-        return ui != null && ui.isShowing() && !Reflect.is(ui, "exited") && super.isActive();
+        return ui != null && !Reflect.is(ui, "exited") && super.isActive();
     }
 
     private String mode() {

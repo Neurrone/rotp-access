@@ -11,6 +11,7 @@
 
   "diplo.pair": "{label}: {value}",
   "diplo.continue": "Continue",
+  "screen.stranded": "The game is not drawing this screen because the display mode was changed without restarting. Its keys still work; restart the game to apply the display mode.",
   "diplo.not_taken": "The game did not take that yet; try again",
   "diplo.reply": "{n}: {reply}",
   "diplo.reply_detail": "{n}: {reply}, {detail}",

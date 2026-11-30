@@ -70,7 +70,7 @@ final class GroundBattle extends GameScreen {
     @Override
     public boolean isActive() {
         GroundBattleUI ui = ui();
-        return ui != null && ui.isShowing() && !Reflect.is(ui, "exited") && colony() != null && super.isActive();
+        return ui != null && !Reflect.is(ui, "exited") && colony() != null && super.isActive();
     }
 
     private Colony colony() {
