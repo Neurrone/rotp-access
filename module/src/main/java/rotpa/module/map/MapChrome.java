@@ -192,7 +192,7 @@ public final class MapChrome {
             vt.announcements = new ArrayList<NodeAnnouncement>(vt.announcements);
             vt.announcements.add(new NodeAnnouncement(() -> value(param), true, AnnouncementKinds.VALUE));
         }
-        final List<String> hints = hints(s, param);
+        final List<String> hints = hints(map, s, param);
         if (!hints.isEmpty()) {
             vt.announcements = new ArrayList<NodeAnnouncement>(vt.announcements);
             vt.announcements.add(NodeAnnouncement.kinded(() -> String.join(". ", hints), Hints.KIND));
@@ -232,7 +232,14 @@ public final class MapChrome {
             return;
         }
         Point p = Mouse.center(r);
+        String before = param == null ? null : value(param);
         GameControls.withModifiers(mods, () -> Mouse.click(map, p, button, mods));
+        if (before != null && before.equals(value(param))) {
+            // Unchanged (Delete on the default, Backslash on a map whose right
+            // button drag-selects): the live watch speaks only changes, so say
+            // the value that still holds rather than nothing.
+            Speech.say(before);
+        }
         // What changed, where the control itself shows it (the screens it opens speak for themselves).
         // (A display setting's new value is read by the live watch: its value part.)
         if (param == null && (s instanceof ZoomInWidgetSprite || s instanceof ZoomOutWidgetSprite
@@ -312,15 +319,22 @@ public final class MapChrome {
     }
 
     // What the sprite's other buttons do (its click handler; the help texts say so).
-    private static List<String> hints(Sprite s, IParam<?> param) {
+    private static List<String> hints(GalaxyMapPanel map, Sprite s, IParam<?> param) {
         Hints h = Hints.of();
+        // A map that drag-selects with the right button (the Fleets screen's:
+        // IMapHandler.allowsDragSelect) takes every right press as the start of
+        // a box, and its release ends there (GalaxyMapPanel.mouseReleased): a
+        // right click never reaches a sprite on it, so Backslash offers nothing there.
+        boolean rightClicks = !map.parent().allowsDragSelect();
         if (param != null) {
             // The setting's own mouse toggle (ParamList.toggle): right click back, middle click its default.
-            h.add("hint.backslash", Loc.get("ui", "hint.act.previous"));
+            if (rightClicks) {
+                h.add("hint.backslash", Loc.get("ui", "hint.act.previous"));
+            }
             h.add("hint.delete", Loc.get("ui", "hint.act.default"));
-        } else if (s instanceof HelpSprite) {
+        } else if (rightClicks && s instanceof HelpSprite) {
             h.add("hint.backslash", Loc.get("ui", "map.help_sprite.hotkeys"));
-        } else if (s instanceof CleanWidgetSprite) {
+        } else if (rightClicks && s instanceof CleanWidgetSprite) {
             h.add("hint.backslash", Loc.get("ui", "map.clean.locked"));
         }
         return h.lines();

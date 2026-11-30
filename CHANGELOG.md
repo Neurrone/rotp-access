@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Map toolbar display settings (star display, ship display, flight paths, circular grid, starry background and ranges): on the Fleets screen, whose map takes the right button for box selection, `Backslash` is no longer offered as "previous value" (the game ignores the right click there too); `Enter` and `Delete` still work. `Delete` on a setting already at its default, or `Backslash` where it changes nothing, now says the value instead of nothing.
 - Fleets screen: Set Rally Points, Deploy Fleets and Send Transports choose their destination on the map in targeting mode: the map says what to choose, the scanner opens on the valid destinations sorted by travel time, each valid star says its travel turns, `Space` previews, `Enter` takes only a star the game accepts and says why otherwise, then focus goes to Start Rallies or Deploy Fleets (transports open their dialog). `Escape` on the map backs out of the open panel, as its Cancel button does.
 - Fleets screen: box select with `[` (first corner) and `]` (select the rectangle to the cursor; `Shift+]` removes it from the selection). `/` says the whole selection, `Ctrl+/` steps through the selected colonies and fleets. The scanner's first category is "Selection", and Systems has "rally points"; a colony with a rally point says where it rallies to. The selected counts keep the selected names in their review buffer.
 - Fleets screen: Set Rally Points, Send Transports and Deploy Fleets say "unavailable" when the game shows them greyed.
