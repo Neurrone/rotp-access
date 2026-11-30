@@ -4,7 +4,7 @@
 
 - The galaxy map's sections now go round in screen order with `Tab` and `Shift+Tab`: the navigation bar, the toolbar, the galactic map, the side panel, the alerts. The map is a real stop named "Galactic map", so `Shift+Tab` from the side panel goes back to it; `Escape` anywhere else also returns to it.
 - The toolbar on the map's left edge is in four groups, reached with `Alt+Up` and `Alt+Down`: map display, settings and help, status, research and treasury. The bottom bar is called the navigation bar.
-- Coming back to the map from a screen opened from it (a research field, a toolbar setting) puts focus back where it was.
+- Coming back to the map from a screen opened from it (a research field, a toolbar setting) puts focus back where it was. Every screen now keeps its focus while something covers it, such as Transfer Funds over the Colonies screen; a screen you left and open again starts at its top.
 - On the map, `Ctrl+Up` and `Ctrl+Down` review the cursor's cell, one thing per line, then its coordinates.
 - Sweep: the opposite `Shift+arrow` at the first item returns to where the sweep started and ends it; a `Shift+arrow` at right angles ends the sweep without moving. Anything else that moves the cursor (arrows, `Alt+Home`, the game selecting something) ends it and says "Sweep ended".
 - The selected thing is said as "selected" when the cursor reads its cell. `/` also says the selection's coordinates, on the map and in combat.

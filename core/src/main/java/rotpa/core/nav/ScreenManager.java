@@ -21,6 +21,8 @@ public final class ScreenManager {
     private final SpeechPipeline speech;
     private final List<AccessScreen> screens = new ArrayList<AccessScreen>();
     private final Set<AccessScreen> previouslyActive = new HashSet<AccessScreen>();
+    // Inactive screens keeping their cursor state (AccessScreen.keepsStateWhileInactive).
+    private final Set<AccessScreen> dormant = new HashSet<AccessScreen>();
     private AccessScreen current;
     private Object currentOccasion;
 
@@ -54,9 +56,24 @@ public final class ScreenManager {
             }
         }
 
-        // Screens that left the active set drop their cursor state.
+        // Screens that left the active set drop their cursor state, unless
+        // they keep it (covered, not closed); a kept one is asked again each
+        // tick and drops it once it no longer keeps it (closed after all).
         for (AccessScreen s : previouslyActive) {
-            if (!active.contains(s) && !s.keepsStateWhileInactive()) {
+            if (!active.contains(s)) {
+                if (safeKeeps(s)) {
+                    dormant.add(s);
+                } else {
+                    nav.screenClosed(s);
+                }
+            }
+        }
+        for (java.util.Iterator<AccessScreen> it = dormant.iterator(); it.hasNext();) {
+            AccessScreen s = it.next();
+            if (active.contains(s)) {
+                it.remove(); // back: its state is in use again
+            } else if (!safeKeeps(s)) {
+                it.remove();
                 nav.screenClosed(s);
             }
         }
@@ -89,6 +106,15 @@ public final class ScreenManager {
         } catch (Throwable t) {
             ModLog.error("occasion threw for screen " + s.key() + "; treating as unchanged", t);
             return null;
+        }
+    }
+
+    private static boolean safeKeeps(AccessScreen s) {
+        try {
+            return s.keepsStateWhileInactive();
+        } catch (Throwable t) {
+            ModLog.error("keepsStateWhileInactive threw for screen " + s.key() + "; dropping its state", t);
+            return false;
         }
     }
 

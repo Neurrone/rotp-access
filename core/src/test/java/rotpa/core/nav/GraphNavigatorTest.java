@@ -450,6 +450,52 @@ class GraphNavigatorTest {
     }
 
     @Test
+    void aCoveredScreenKeepsItsFocusAndAClosedOneStartsFresh() {
+        Capture cap = new Capture();
+        GraphNavigator nav = new GraphNavigator(cap.pipeline);
+        ScreenManager mgr = new ScreenManager(nav, cap.pipeline);
+        final boolean[] shown = {true};
+        ListScreen colonies = new ListScreen("table", "transfer") {
+            @Override
+            public boolean keepsStateWhileInactive() {
+                return shown[0]; // its panel still on screen under the cover
+            }
+        };
+        ListScreen cover = new ListScreen("c1") {
+            @Override
+            public String key() {
+                return "cover";
+            }
+        };
+        cover.active = false;
+        mgr.register(colonies);
+        mgr.register(cover);
+        mgr.tick();
+        nav.onAction(NavAction.DOWN); // transfer
+
+        colonies.active = false; // a dialog over it: inactive, still shown
+        cover.active = true;
+        mgr.tick();
+        cover.active = false;
+        colonies.active = true;
+        cap.lines.clear();
+        mgr.tick();
+        assertTrue(cap.lines.contains("transfer"), "covered: back on transfer in " + cap.lines);
+
+        colonies.active = false; // left for another screen: closed
+        shown[0] = false;
+        cover.active = true;
+        mgr.tick();
+        mgr.tick();
+        cover.active = false;
+        colonies.active = true;
+        shown[0] = true;
+        cap.lines.clear();
+        mgr.tick();
+        assertTrue(cap.lines.contains("table"), "closed: starts fresh in " + cap.lines);
+    }
+
+    @Test
     void screenWhoseOccasionChangesReopens() {
         // One screen reading two decisions in a row (a blessing pick, then a
         // curse pick): the second is a new screen to the player.

@@ -33,4 +33,15 @@ public abstract class GameScreen extends AccessScreen {
     public boolean isActive() {
         return panelUncovered();
     }
+
+    /**
+     * Covered, not closed: the panel still shows under a glass pane or a
+     * dialog (Transfer Funds over the Colonies screen, a prompt), so focus
+     * comes back where it was when the cover goes (owner, 2026-11-30).
+     */
+    @Override
+    public boolean keepsStateWhileInactive() {
+        BasePanel p = panel();
+        return p != null && p.isShowing();
+    }
 }
