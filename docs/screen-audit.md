@@ -554,3 +554,18 @@ Walked on a copy of `recent.rotp` (Mrrshan, turn 5, at war with the Silicoid) in
 Verified as ruled, unchanged: coordinates end every cell; Shift+Tab goes to the previous section in the panels, Escape back to the map cursor; the picker no longer says "Select which" (from main).
 
 Not verified, and why: monsters (none in this galaxy), nebulae (this galaxy has none), the ships-constructed notice after the turn line was added (it came once while a script answered it; the change is the same `displayYearOrTurn()` line the other notices use), a deployed fleet's count arrows (drawn by the game; the mod offers counts only in orbit, see open questions), the colony naming field (the game went straight to the allocation notice in this run).
+
+## Galaxy map sections, focus return and hover (day 2), 2026-11-30
+
+Psilon quick game, turn 1, dev port 8771, advisor on. Each result checked with `/gui`, `/speech` and a `/screenshot` of the same state.
+
+| Check | Result |
+|---|---|
+| Map Tab ring | Tab from the map: info, Spending, Ship Build Queue, Actions, Navigation bar, Toolbar, Galactic map. Shift+Tab reverses; Escape from any section lands on the map. Toolbar regions by Alt+Up/Down: Map display, Settings and help, Status, Research and treasury, matching the screenshot's left edge (and the "?", the turn display). |
+| Map: focus back from a screen opened from it | Toolbar, Construction research field, Enter (Tech screen), Escape: back on the Construction icon. |
+| Covered screen keeps focus | Colonies, Transfer Funds From Treasury, Enter (TransferReserveUI over it), Escape: back on Transfer Funds From Treasury. Design, new design, Weapons 1, Enter (DesignWeaponSelectionUI), Escape: back on Weapons 1. Leaving Colonies for the map and reopening it lands on the table's first row (fresh). |
+| Info panes | Side panel and Colonies: "Population, 50, maximum 100", "Factories, 30, maximum 200", "Shield Level, 0", "Bases, 0, maximum desired 1" after one step (screen: 0/1), "Production, net 44, gross 56"; each with an Urgent check box while governed. Checking Population's turned its title magenta (screenshot) and set `govUrgePop()`; unchecked again. |
+| Hover on landing | Side panel Population value: the advisor box for Population drawn (screenshot), spoken, and in the UI buffer line by line. Colonies, Annual Income: the advisor's Total Income help drawn and spoken (that pane had no hover before). |
+| Advisor visibility | Advisor on, then New Game (species, galaxy, Start): nothing of it read on the menu, setup pages or the story; the welcome read once the map showed after Begin (screenshot); leaving to the menu said nothing. |
+
+Not yet audited: hover on landing on every other screen (the default now hovers every control with a hotspot; checked only where listed above); focus return under the remaining covers (Races' Manage Spies and Diplomats, rename ship, colour panel, options, guide and help pages), which need contact with another empire or other staging.
