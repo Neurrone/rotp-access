@@ -160,6 +160,9 @@ public class RotpaModule implements ModModule {
         if (hoveredItself) {
             return;
         }
+        if (rotpa.module.game.Hotspot.isPassive(n.vtable.hotspot)) {
+            return; // the map cursor's cell: no hover (only Enter changes the side panel)
+        }
         // An onFocus that only scrolls (a tech card revealed) still gets the hover.
         if (rotpa.module.game.Mouse.hoverAt(n.vtable.hotspot)) {
             hoversSeen = rotpa.module.game.Mouse.hovers();

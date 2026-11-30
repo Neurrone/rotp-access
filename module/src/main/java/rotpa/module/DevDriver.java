@@ -276,13 +276,14 @@ final class DevDriver {
      * game draws the control (its hotspot). Lines: OK, NO-HOVER (drawn but
      * nothing hovered), OUTSIDE (hovered outside every area it claims),
      * NOT-DRAWN (a hotspot with nothing drawn now), NO-HOTSPOT (no place on
-     * screen). Focus is landed on again where it was at the end.
+     * screen), PASSIVE (drawn, and deliberately not hovered: the map cursor's
+     * cell). Focus is landed on again where it was at the end.
      */
     static String hoverAudit(rotpa.core.nav.GraphNavigator nav) {
         java.awt.Component root = rotp.Rotp.getFrame() == null ? null
                 : ((javax.swing.JFrame) rotp.Rotp.getFrame()).getRootPane();
         StringBuilder sb = new StringBuilder();
-        String[] names = {"OK", "NO-HOVER", "OUTSIDE", "NOT-DRAWN", "NO-HOTSPOT", "SELECTS"};
+        String[] names = {"OK", "NO-HOVER", "OUTSIDE", "NOT-DRAWN", "NO-HOTSPOT", "SELECTS", "PASSIVE"};
         int[] counts = new int[names.length];
         rotpa.core.graph.GraphNode was = nav.focusedNode();
         java.util.List<rotpa.core.graph.GraphNode> nodes = new java.util.ArrayList<rotpa.core.graph.GraphNode>();
@@ -305,6 +306,8 @@ final class DevDriver {
                 verdict = 4;
             } else if (areas.isEmpty()) {
                 verdict = 3;
+            } else if (rotpa.module.game.Hotspot.isPassive(n.vtable.hotspot)) {
+                verdict = 6;
             } else if (n.vtable.onFocus != null && (n.vtable.controlType == rotpa.core.graph.ControlTypes.TAB
                     || n.vtable.selected != null)) {
                 // Landing on it changes the selection (a tab opens, an empire is chosen):
@@ -328,7 +331,7 @@ final class DevDriver {
                 }
             }
             counts[verdict]++;
-            if (verdict != 0 && verdict != 5) {
+            if (verdict != 0 && verdict != 5 && verdict != 6) {
                 sb.append(names[verdict]).append("  ").append(n.id).append("  ")
                         .append(String.valueOf(rotpa.core.graph.GraphAnnouncer.composeFull(n)).replace(NL, ' '))
                         .append(NL);
@@ -356,7 +359,7 @@ final class DevDriver {
                 rotpa.contracts.ModLog.error("hover audit: onFocus failed for " + n.id, t);
             }
         }
-        if (rotpa.module.game.Mouse.hovers() == before) {
+        if (rotpa.module.game.Mouse.hovers() == before && !rotpa.module.game.Hotspot.isPassive(n.vtable.hotspot)) {
             rotpa.module.game.Mouse.hoverAt(n.vtable.hotspot);
         }
     }

@@ -22,15 +22,33 @@ public final class Hotspot {
     public final Component owner;
     private final Supplier<Rectangle> area;
     private final List<Supplier<? extends Shape>> extra;
+    /**
+     * Landing on it does not rest the mouse there (the map cursor's cell: a
+     * hovered star would change the side panel, which only Enter does;
+     * owner, 2026-11-30). The area is still where the control is drawn.
+     */
+    public final boolean passive;
 
     public Hotspot(Component owner, Supplier<Rectangle> area) {
-        this(owner, area, Collections.<Supplier<? extends Shape>>emptyList());
+        this(owner, area, Collections.<Supplier<? extends Shape>>emptyList(), false);
     }
 
-    private Hotspot(Component owner, Supplier<Rectangle> area, List<Supplier<? extends Shape>> extra) {
+    private Hotspot(Component owner, Supplier<Rectangle> area, List<Supplier<? extends Shape>> extra,
+            boolean passive) {
         this.owner = owner;
         this.area = area;
         this.extra = extra;
+        this.passive = passive;
+    }
+
+    /** This hotspot, but the default hover leaves it alone (see {@link #passive}). */
+    public Hotspot passive() {
+        return new Hotspot(owner, area, extra, true);
+    }
+
+    /** Whether a node's hotspot is a passive one. */
+    public static boolean isPassive(Object hotspot) {
+        return hotspot instanceof Hotspot && ((Hotspot) hotspot).passive;
     }
 
     /** This hotspot also claiming the areas given (shapes of the same owner, read live; null = none). */
@@ -38,7 +56,7 @@ public final class Hotspot {
     public final Hotspot with(Supplier<? extends Shape>... more) {
         List<Supplier<? extends Shape>> all = new ArrayList<Supplier<? extends Shape>>(extra);
         Collections.addAll(all, more);
-        return new Hotspot(owner, area, all);
+        return new Hotspot(owner, area, all, passive);
     }
 
     /** The main area in the coordinates of target (the frame's root pane), or null when not drawn. */

@@ -17,8 +17,9 @@ import rotpa.core.map.MapFrame;
 /**
  * What sighted onlookers see of the map cursor: the main map scrolls so the
  * cursor cell stays on screen (only when it would leave the view), the cell is
- * outlined, and the game's own hover follows the cursor, so its side panel
- * shows what the cell's lead object would show under the mouse. The mod's
+ * outlined. The game's hover does not follow the cursor (only Enter changes
+ * the side panel), except while targeting an order, where it previews the
+ * order to the star under the cursor. The mod's
  * cell size also sets the game's zoom to a comparable view (owner ruling: the
  * game's zoom only declutters; speech ignores it).
  */
@@ -103,11 +104,19 @@ final class MapView {
 
     /**
      * The game's hover, as a mouse resting on the cell's lead object would set
-     * it (null clears it): the side panel follows, and a fleet being sent
-     * previews the star under it. Through the game's own hover path, with the
+     * it (null clears it), only while targeting: a fleet being sent previews
+     * the star under it. Otherwise it only clears the hover. Through the game's own hover path, with the
      * mouse-position check bypassed (the real pointer is elsewhere).
      */
     static void hover(Sprite lead) {
+        // The cursor never hovers what it is on (owner, 2026-11-30): the side
+        // panel changes only on Enter. Except while targeting an order, where
+        // the hover is the game's own preview of the order to the star under
+        // the cursor (its route and ETA; owner, 2026-11-30).
+        GalaxyMap gm = GalaxyMap.current();
+        if (gm == null || gm.targeting() == null) {
+            lead = null;
+        }
         MapHost host = MapHosts.shown();
         if (host != null) {
             host.hover(lead);

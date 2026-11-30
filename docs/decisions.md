@@ -26,7 +26,7 @@ These are settled: don't ask about them again. `plan.md` holds the design detail
 - Surveyor radius: default 10 ly, steps of 5, from 5 to 30.
 - Range is spoken only on transitions ("out of range", "in range"). Travel turns are spoken only in targeting mode.
 - While targeting, the map's (or the combat grid's) label becomes the instruction, e.g. "Select destination for <fleet>". The same applies to combat weapon and move targeting.
-- Visuals: the map scrolls to keep the cursor cell on screen, and an outline is drawn on the cursor cell. When focus moves, the game's hover is mirrored with a synthetic mouse-move.
+- Visuals: the map scrolls to keep the cursor cell on screen, and an outline is drawn on the cursor cell. When focus moves onto a control, the game's hover is mirrored with a synthetic mouse-move, but not on the map: moving the map cursor (or the cell picker's choices) never hovers what it is on, so the side panel changes only on Enter (selecting), on the main map, the Systems screen and the Fleets screen (owner, 2026-11-30). Exception, also the owner's ruling (2026-11-30): while targeting an order, the cursor keeps hovering the star under it, which is the game's own preview of the order (route and ETA).
 
 ## Actions and controls
 - Every action of every selectable entity is in its action list, with no exception, including actions the game only offers as a hotkey, right-click or modifier-click.

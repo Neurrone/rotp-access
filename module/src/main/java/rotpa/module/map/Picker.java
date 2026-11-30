@@ -109,7 +109,7 @@ public final class Picker extends AccessScreen {
                 }
                 int r = Math.max(rotp.ui.BasePanel.s5, (int) p.scale(p.parent().systemClickRadius()));
                 return new java.awt.Rectangle(p.mapX(t.gameX()) - r, p.mapY(t.gameY()) - r, 2 * r, 2 * r);
-            });
+            }).passive(); // a choice is not hovered: only choosing it changes the side panel
             b.addItem(ControlId.structural(CompositeKey.of("pick", t.key())), vt);
         }
     }

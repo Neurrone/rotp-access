@@ -254,7 +254,8 @@ public final class GalaxyMap {
                 followPending = false;
             }
         };
-        vt.hotspot = new rotpa.module.game.Hotspot(GameMap.mapPanel(), this::cursorRect);
+        // Passive: landing on the map does not hover the cell (only Enter changes the side panel).
+        vt.hotspot = new rotpa.module.game.Hotspot(GameMap.mapPanel(), this::cursorRect).passive();
         return vt;
     }
 

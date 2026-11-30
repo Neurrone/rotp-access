@@ -45,4 +45,4 @@ These work on every in-game screen. On the main menu and setup screens the keys 
 
 ## What sighted players see
 
-When you move focus, the mod moves the game's hover highlight to the same control, as the mouse would. Lists and tables scroll so the focused row is on screen, and the map scrolls to keep the cursor in view with an outline around the cursor cell. Someone watching the screen sees what you are on. The mouse pointer itself is not moved.
+When you move focus, the mod moves the game's hover highlight to the same control, as the mouse would. Lists and tables scroll so the focused row is on screen, and the map scrolls to keep the cursor in view with an outline around the cursor cell. Someone watching the screen sees what you are on. The mouse pointer itself is not moved. On the map, moving the cursor does not change the side panel: it keeps showing what you selected until you press `Enter` on something else. While you choose a destination for an order, the game previews the route and arrival time to the star under the cursor.

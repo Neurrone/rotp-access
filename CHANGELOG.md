@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Moving the map cursor no longer changes the side panel, on the galaxy map, the Systems screen and the Fleets screen: it keeps showing your selection until you press `Enter`. While choosing a destination for an order, the game still previews the route and arrival time to the star under the cursor.
 - Systems screen: the scanner's first category is the current tab (Explore, Expand, Exploit, Exterminate), with one subcategory per kind of star the tab marks, as the game draws its markers in the current year or turn display ("Expand, Colonizable now. Cursa"). The map section is named after the tab, "Galactic map: Expand". Where the game's alert text does not explain a marker (Expand and Exploit in the year display) the alert says what the marker means ("System Alert: Rich resources"), and a space monster's alert is read as a sentence instead of a raw game key.
 - Empire colours: the lime colour is named "lime" (it was read as a placeholder).
 - After the display mode is changed without restarting, the game shows its turn prompts (diplomatic messages, new technology, research choice, colonize, ground battle, GNN, council) as a blank screen. These are now still read and answered with their usual keys, and the mod says once that the game is not drawing them and that a restart applies the display mode.
