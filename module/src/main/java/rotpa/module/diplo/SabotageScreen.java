@@ -241,9 +241,23 @@ final class SabotageScreen extends NoticeScreen {
             vt.announcements.add(new rotpa.core.graph.NodeAnnouncement(
                     () -> ui().systemToDisplay() == sys ? Loc.get("ui", "state.selected") : null, true,
                     rotpa.core.graph.AnnouncementKinds.SELECTED));
+            // The star on the sabotage map, as far out as the game takes a click on it
+            // (StarSystem.isSelectableAt).
+            vt.hotspot = new rotpa.module.game.Hotspot(map(), () -> {
+                rotp.ui.main.GalaxyMapPanel m = map();
+                if (m == null) {
+                    return null;
+                }
+                int r = Math.max(rotp.ui.BasePanel.s2, (int) m.scale(m.parent().systemClickRadius()));
+                return new java.awt.Rectangle(m.mapX(sys.x()) - r, m.mapY(sys.y()) - r, 2 * r, 2 * r);
+            });
             b.addItem(ControlId.referenced(sys, CompositeKey.of("sab", "sys", sys.id)), vt);
         }
         b.popContext();
+    }
+
+    private rotp.ui.main.GalaxyMapPanel map() {
+        return ui() == null ? null : Reflect.get(ui(), "map");
     }
 
     private int sysId() {
