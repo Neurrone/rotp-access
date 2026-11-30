@@ -127,9 +127,45 @@ final class SystemsScreen extends MapHostScreen {
         SystemsUI ui = ui();
         StarSystem sys = (StarSystem) ref;
         String label = ui.systemLabel2(sys);
+        label = label == null ? null : label.trim().replaceAll("\s{2,}", " "); // the game pads its label with spaces
         SystemView sv = rotp.model.empires.Empire.thePlayer().sv.view(sys.id);
-        String alert = ui.alertDescription(sv);
+        // The tab's cross on the star (SystemsUI.alertColor), its colour being its
+        // meaning, said as a word with the game's alert text; no cross, no alert
+        // (the text is otherwise only in the side panel of the selected system).
+        java.awt.Color cross = ui.alertColor(sv);
+        String alert = null;
+        if (cross != null) {
+            String text = ui.alertDescription(sv);
+            String colour = crossColour(cross);
+            alert = text == null || text.isEmpty() ? Loc.get("ui", "empire.systems.cross", "colour", colour)
+                    : Loc.get("ui", "empire.systems.cross_alert", "colour", colour, "alert", text);
+        }
         return W.join(label, alert);
+    }
+
+    // MainUI's alert colours by name.
+    private static String crossColour(java.awt.Color c) {
+        int rgb = c.getRGB() & 0xffffff;
+        String key;
+        if (rgb == (rotp.ui.main.MainUI.greenAlertC.getRGB() & 0xffffff)) {
+            key = "color.green";
+        } else if (rgb == (rotp.ui.main.MainUI.redAlertC.getRGB() & 0xffffff)) {
+            key = "color.red";
+        } else if (rgb == (rotp.ui.main.MainUI.yellowAlertC.getRGB() & 0xffffff)) {
+            key = "color.yellow";
+        } else if (rgb == (rotp.ui.main.MainUI.blueAlertC.getRGB() & 0xffffff)) {
+            key = "color.blue";
+        } else if (rgb == (rotp.ui.main.MainUI.limeAlertC.getRGB() & 0xffffff)) {
+            key = "color.lime";
+        } else if (rgb == (rotp.ui.main.MainUI.orangeAlertC.getRGB() & 0xffffff)) {
+            key = "color.orange";
+        } else if (rgb == (rotp.ui.main.MainUI.purpleAlertC.getRGB() & 0xffffff)) {
+            key = "color.purple";
+        } else {
+            rotpa.contracts.ModLog.error("systems: an alert colour with no name " + c, null);
+            return String.format("#%06x", rgb);
+        }
+        return Loc.get("ui", key);
     }
 
     // ---- the panels ----

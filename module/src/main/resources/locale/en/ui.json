@@ -783,6 +783,8 @@
   "setup.previous": "previous",
   "setup.default": "default",
   "setup.choose_file": "choose a file",
+  "empire.systems.cross": "{colour} cross",
+  "empire.systems.cross_alert": "{colour} cross: {alert}",
   "color.red": "red",
   "color.green": "green",
   "color.yellow": "yellow",
