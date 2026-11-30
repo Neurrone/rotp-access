@@ -132,3 +132,7 @@ These are settled: don't ask about them again. `plan.md` holds the design detail
 - / says the selection's coordinates; the selected thing in a cell readout ends with "selected".
 - Each colony info pane (Population, Factories, Shield, Bases, Production) is a group: its value and an "Urgent" check box (the title's click), listed while the colony is governed.
 - The on-demand advisor is read only while the game draws it; "Advisor off" only when switched off.
+
+## Systems screen scanner (owner, 2026-11-30)
+- On the Systems screen the scanner's first category is the current tab, named as the game labels it, with one subcategory per kind of highlight (alert marker). Membership follows what the game draws in the current display mode (Expand and Exploit mark differently in the year and turn displays); a marker the mod cannot explain is logged and listed under "Other alerts". Expand's three "after research" variants are one subcategory, and Exploit's "below full capacity" bands are one subcategory, lowest production first.
+- The map's stop label there names the tab: "Galactic map: Explore".

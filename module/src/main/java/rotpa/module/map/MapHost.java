@@ -39,4 +39,12 @@ public interface MapHost {
 
     /** What this host's map adds to the glance of a thing (a system's tab label), or null. */
     String extra(Object ref);
+
+    /**
+     * The scanner category this host's map puts first (the Systems screen's
+     * current tab and its highlighted stars), or null for none.
+     */
+    default rotpa.core.map.ScannerCategory scannerCategory() {
+        return null;
+    }
 }

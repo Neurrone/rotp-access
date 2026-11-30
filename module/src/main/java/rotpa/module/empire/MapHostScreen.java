@@ -54,6 +54,11 @@ abstract class MapHostScreen extends GameScreen implements MapHost {
         return (IMapHandler) panel();
     }
 
+    /** The map stop's label: "Galactic map" (a screen with views names the current one). */
+    String stopLabel() {
+        return Loc.get("ui", "map.stop");
+    }
+
     /** The screen's title and state, said when it opens. */
     abstract String title();
 
@@ -98,7 +103,7 @@ abstract class MapHostScreen extends GameScreen implements MapHost {
         b.beginStop(MAP);
         // The screen's name was said in this tick: the landing says just the cell.
         b.addItem(rotpa.core.graph.ControlId.structural(rotpa.core.graph.CompositeKey.of(key(), "galactic-map")),
-                map.mapNode(() -> namedTick == map.ticks()));
+                map.mapNode(() -> namedTick == map.ticks(), this::stopLabel));
         buildPanels(b);
     }
 

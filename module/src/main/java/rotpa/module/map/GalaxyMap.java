@@ -218,6 +218,12 @@ public final class GalaxyMap {
      * the landing leaves out the stop's own name.
      */
     public NodeVtable mapNode(java.util.function.BooleanSupplier justNamed) {
+        return mapNode(justNamed, () -> Loc.get("ui", "map.stop"));
+    }
+
+    /** As {@link #mapNode(java.util.function.BooleanSupplier)}, with the stop's own label (a host's view). */
+    public NodeVtable mapNode(java.util.function.BooleanSupplier justNamed,
+            java.util.function.Supplier<String> stopLabel) {
         NodeVtable vt = new NodeVtable();
         vt.controlType = ControlTypes.TEXT;
         List<NodeAnnouncement> parts = new ArrayList<NodeAnnouncement>();
@@ -228,7 +234,7 @@ public final class GalaxyMap {
             if (targeting != null) {
                 return targeting.instruction();
             }
-            return justNamed.getAsBoolean() ? null : Loc.get("ui", "map.stop");
+            return justNamed.getAsBoolean() ? null : stopLabel.get();
         }, AnnouncementKinds.LABEL));
         parts.add(NodeAnnouncement.kinded(() -> {
             if (GameSession.performingTurn()) {
@@ -802,6 +808,11 @@ public final class GalaxyMap {
     private Scanner.Query query() {
         MapMemory m = mem();
         List<ScannerCategory> tax = Taxonomy.build(targeting);
+        ScannerCategory hostCat = targeting == null ? MapHosts.category() : null;
+        if (hostCat != null) {
+            tax = new ArrayList<ScannerCategory>(tax);
+            tax.add(0, hostCat); // the host's view first (the Systems screen's tab)
+        }
         if (findQuery != null) {
             ScannerCategory results = ScannerSearch.category(tax, findQuery, e -> Glance.name((Thing) e),
                     () -> Loc.get("ui", "find.category", "query", findQuery));

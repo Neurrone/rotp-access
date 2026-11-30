@@ -135,13 +135,68 @@ final class SystemsScreen extends MapHostScreen {
         // alert (the text is otherwise only in the side panel of the selected system).
         String alert = null;
         if (ui.alertColor(sv) != null) {
-            String text = ui.alertDescription(sv);
+            String text = alertText(ui, sv, SystemAlerts.of(ui, tabIndex(ui), sv));
             alert = text == null || text.isEmpty() ? W.t("SYSTEMS_ALERT")
                     : Loc.get("ui", "empire.systems.alert", "label", W.t("SYSTEMS_ALERT"), "alert", text);
         }
         return W.join(label, alert);
     }
 
+
+    /**
+     * What the marker means: the game's alert text, except where it does not
+     * explain the marker (the year display on Expand and Exploit, whose text
+     * still follows the turn display's logic, or no text): then the marker's
+     * kind in words.
+     */
+    static String alertText(SystemsUI ui, SystemView sv, SystemAlerts.Kind k) {
+        boolean known = k != null && k != SystemAlerts.Kind.OTHER;
+        int tab = tabIndex(ui);
+        if (known && SystemAlerts.yearMode(ui) && (tab == SystemAlerts.EXPAND || tab == SystemAlerts.EXPLOIT)) {
+            return k.text();
+        }
+        String text = plainKeys(ui.alertDescription(sv));
+        return (text == null || text.trim().isEmpty()) && known ? k.text() : text;
+    }
+
+    private static final java.util.regex.Pattern MONSTER_KEY = java.util.regex.Pattern
+            .compile("SYSTEMS_STATUS_SPACE([A-Z]+)");
+
+    /**
+     * The game's monster event status comes as a raw key
+     * ("SYSTEMS_STATUS_SPACEAMOEBA": its key lacks the underscore its label
+     * has): said with the label it means, or plainly when there is none.
+     */
+    static String plainKeys(String text) {
+        if (text == null) {
+            return null;
+        }
+        java.util.regex.Matcher m = MONSTER_KEY.matcher(text);
+        StringBuffer out = new StringBuffer();
+        while (m.find()) {
+            String key = "SYSTEMS_STATUS_SPACE_" + m.group(1);
+            String label = W.t(key);
+            if (label == null || label.equals(key)) {
+                label = Loc.get("ui", "empire.systems.monster");
+            }
+            m.appendReplacement(out, java.util.regex.Matcher.quoteReplacement(label));
+        }
+        m.appendTail(out);
+        return out.toString();
+    }
+
+    @Override
+    public rotpa.core.map.ScannerCategory scannerCategory() {
+        final SystemsUI ui = ui();
+        final int tab = tabIndex(ui);
+        return SystemAlerts.category(ui, tab, TABS[tab], () -> W.t(TAB_LABELS[tab]));
+    }
+
+    @Override
+    String stopLabel() {
+        return Loc.get("ui", "empire.systems.map_stop", "map", Loc.get("ui", "map.stop"), "tab",
+                W.t(TAB_LABELS[tabIndex(ui())]));
+    }
 
     // ---- the panels ----
 
@@ -196,7 +251,7 @@ final class SystemsScreen extends MapHostScreen {
             if (sys == null) {
                 return "";
             }
-            String desc = ui.alertDescription(rotp.model.empires.Empire.thePlayer().sv.view(sys.id));
+            String desc = plainKeys(ui.alertDescription(rotp.model.empires.Empire.thePlayer().sv.view(sys.id)));
             return Loc.get("ui", "diplo.pair", "label", W.t("SYSTEMS_ALERT"), "value",
                     desc == null ? W.t("SYSTEMS_NO_ALERTS") : desc);
         }, flags, () -> flags == null ? null : new Rectangle(0, 0, flags.getWidth(), Math.max(0, flags.getHeight() - 100))));

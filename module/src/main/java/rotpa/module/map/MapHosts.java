@@ -52,4 +52,23 @@ public final class MapHosts {
             return null;
         }
     }
+
+    /** The showing host's own first scanner category, or null. */
+    static rotpa.core.map.ScannerCategory category() {
+        MapHost h = shown();
+        if (h == null) {
+            return null;
+        }
+        try {
+            return h.scannerCategory();
+        } catch (Throwable t) {
+            ModLog.error("map host scanner category failed", t);
+            return null;
+        }
+    }
+
+    /** The star system a scanner entity stands for, or null (for hosts' category filters). */
+    public static rotp.model.galaxy.StarSystem system(rotpa.core.map.MapEntity e) {
+        return e instanceof Thing ? ((Thing) e).system() : null;
+    }
 }
