@@ -6,7 +6,7 @@
 
   "screen.main_menu": "Main menu",
   "screen.help_overlay": "Help",
-  "help_overlay.next": "Next",
+  "help_overlay.next_page": "Next page, page {page} of {pages}",
   "help_overlay.close": "Close help",
 
   "diplo.pair": "{label}: {value}",

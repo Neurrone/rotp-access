@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Help bubbles (the game's help and info panels, such as a tech's info on the research screen) are in the UI buffer line by line, as the game draws them. "Next" is offered only where the help has another page, as "Next page, page 1 of 2"; elsewhere it only closed the help.
 - `Enter` on a map cell offers only what the screen lets you select: on the Systems map a star with a fleet beside it is selected at once (the game takes only stars there); on the Fleets map only what the open pane takes. The picker opens only when two or more can be selected; when none can, you hear why.
 - Map toolbar display settings (star display, ship display, flight paths, circular grid, starry background and ranges): on the Fleets screen, whose map takes the right button for box selection, `Backslash` is no longer offered as "previous value" (the game ignores the right click there too); `Enter` and `Delete` still work. `Delete` on a setting already at its default, or `Backslash` where it changes nothing, now says the value instead of nothing.
 - Fleets screen: Set Rally Points, Deploy Fleets and Send Transports choose their destination on the map in targeting mode: the map says what to choose, the scanner opens on the valid destinations sorted by travel time, each valid star says its travel turns, `Space` previews, `Enter` takes only a star the game accepts and says why otherwise, then focus goes to Start Rallies or Deploy Fleets (transports open their dialog). `Escape` on the map backs out of the open panel, as its Cancel button does.

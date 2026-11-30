@@ -97,7 +97,10 @@ public final class HelpOverlayScreen extends AccessScreen {
             final Object spec = specs.get(i);
             NodeVtable vt = new NodeVtable();
             vt.controlType = ControlTypes.TEXT;
-            vt.announcements = Arrays.asList(NodeAnnouncement.kinded(() -> text(spec), AnnouncementKinds.LABEL));
+            // Spoken whole; the buffer has it line by line, as the bubble draws it.
+            vt.announcements = Arrays.asList(
+                    NodeAnnouncement.kinded(() -> text(spec), AnnouncementKinds.LABEL).spokenOnly());
+            vt.details = () -> lines(spec);
             if (spec instanceof HelpUI.HelpSpec) {
                 // Where the game paints the bubble (HelpSpec: x, y to xe, ye).
                 final HelpUI.HelpSpec bubble = (HelpUI.HelpSpec) spec;
@@ -110,18 +113,55 @@ public final class HelpOverlayScreen extends AccessScreen {
         if (parent == null) {
             return;
         }
-        NodeVtable next = new NodeVtable();
-        next.controlType = ControlTypes.BUTTON;
-        next.announcements = Arrays.asList(NodeAnnouncement.kinded(() -> Loc.get("ui", "help_overlay.next"),
-                AnnouncementKinds.LABEL));
-        next.onActivate = parent::advanceHelp;
-        b.addItem(ControlId.structural(CompositeKey.of("help-overlay", "next")), next);
+        // Next only where it shows another page (the panel's advanceHelp steps
+        // helpFrame up to its last page); elsewhere it does what Close does,
+        // or nothing (helpFrame 0: the hot keys, an info panel).
+        final int[] page = pages(parent);
+        if (page != null && page[0] > 0 && page[0] < page[1]) {
+            NodeVtable next = new NodeVtable();
+            next.controlType = ControlTypes.BUTTON;
+            next.announcements = Arrays.asList(NodeAnnouncement.kinded(() -> {
+                int[] now = pages(parent);
+                return Loc.get("ui", "help_overlay.next_page", "page", now == null ? 0 : now[0],
+                        "pages", now == null ? 0 : now[1]);
+            }, AnnouncementKinds.LABEL));
+            next.onActivate = parent::advanceHelp;
+            b.addItem(ControlId.structural(CompositeKey.of("help-overlay", "next")), next);
+        }
         NodeVtable close = new NodeVtable();
         close.controlType = ControlTypes.BUTTON;
         close.announcements = Arrays.asList(NodeAnnouncement.kinded(() -> Loc.get("ui", "help_overlay.close"),
                 AnnouncementKinds.LABEL));
         close.onActivate = parent::cancelHelp;
         b.addItem(ControlId.structural(CompositeKey.of("help-overlay", "close")), close);
+    }
+
+    // The panel's help page and its page count, where its help has pages
+    // (advanceHelp in MainUI, PlanetsUI, FleetUI, DesignUI, RacesUI); null elsewhere.
+    private static int[] pages(BasePanel parent) {
+        Integer frame = Reflect.get(parent, "helpFrame");
+        if (frame == null) {
+            return null;
+        }
+        String type = parent.getClass().getSimpleName();
+        int last;
+        switch (type) {
+            case "MainUI":
+                Integer n = Reflect.get(parent, "numHelpFrames");
+                last = n == null ? 0 : n;
+                break;
+            case "PlanetsUI":
+            case "FleetUI":
+            case "RacesUI":
+                last = 2;
+                break;
+            case "DesignUI":
+                last = 4;
+                break;
+            default:
+                return null; // its advanceHelp only closes the help
+        }
+        return new int[] {frame, last};
     }
 
     public static List<Object> specs(HelpUI h) {
@@ -131,6 +171,26 @@ public final class HelpOverlayScreen extends AccessScreen {
 
     // The bubble's text as its editor pane shows it (the document's text, not
     // its HTML source with the stylesheet).
+    // The bubble's lines as it draws them: the document's own line breaks
+    // (its <br>, paragraphs, the rule under the title), each line cleaned.
+    public static List<String> lines(Object spec) {
+        List<String> out = new ArrayList<String>();
+        JEditorPane pane = Reflect.get(spec, "guideBox");
+        if (pane == null) {
+            return out;
+        }
+        // The HTML, not the document's text: the document turns <br> into a space.
+        // Raw line breaks in the HTML source are only spaces, as HTML draws them.
+        String html = pane.getText().replaceAll("\\s*\\R\\s*", " ");
+        for (String line : rotpa.core.text.HtmlLines.lines(html)) {
+            String clean = TextFilter.clean(line).trim();
+            if (!clean.isEmpty()) {
+                out.add(clean);
+            }
+        }
+        return out;
+    }
+
     public static String text(Object spec) {
         JEditorPane pane = Reflect.get(spec, "guideBox");
         if (pane == null) {
