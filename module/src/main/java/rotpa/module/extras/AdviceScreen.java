@@ -90,10 +90,12 @@ final class AdviceScreen extends AccessScreen {
         final MainUI main = (MainUI) RotPUI.instance().selectedPanel();
         final AdvisorOKSprite ok = Reflect.get(o, "okButton");
         final Rectangle bounds = Reflect.get(o, "bounds");
-        NodeVtable t = GameControls.text(AdviceScreen::title);
+        // The box, named by its title as the game draws it ("Mrrshan Advisor"): the message, then Dismiss.
+        b.beginStop("advice");
+        b.pushContext(CompositeKey.of("advice", "box"), AdviceScreen::title);
+        NodeVtable t = GameControls.text(AdviceScreen::message);
         t.hotspot = new Hotspot(main.map(), () -> bounds == null ? null : new Rectangle(bounds));
-        b.addItem(ControlId.structural(CompositeKey.of("advice", "title")), t);
-        b.addItem(ControlId.structural(CompositeKey.of("advice", "text")), GameControls.text(AdviceScreen::message));
+        b.addItem(ControlId.structural(CompositeKey.of("advice", "text")), t);
         NodeVtable button = GameControls.button(() -> GameText.t("MAIN_ADVISOR_BUTTON_OK"), null, null);
         if (ok != null) {
             button.hotspot = new Hotspot(main.map(), () -> ok.getBox() == null ? null : new Rectangle(ok.getBox()));
@@ -103,6 +105,7 @@ final class AdviceScreen extends AccessScreen {
         }
         ControlId id = ControlId.structural(CompositeKey.of("advice", "ok"));
         b.addItem(id, button);
+        b.popContext();
         b.setStart(id);
         // The advice takes no clicks from the map (consumesClicks false): the
         // side panel, the map's control sprites and the button bar stay live.
