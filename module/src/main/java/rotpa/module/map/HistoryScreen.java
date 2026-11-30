@@ -3,6 +3,7 @@ package rotpa.module.map;
 import java.awt.Component;
 import java.awt.Rectangle;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
@@ -100,7 +101,16 @@ public final class HistoryScreen extends AccessScreen {
         if (h == null) {
             return null;
         }
+        namedAt = System.nanoTime();
         return Loc.get("ui", "map.then", "first", title(h), "then", turnText(h));
+    }
+
+    // When the screen's name was last said: a map landing right after it
+    // leaves out the stop's own name, as on the galactic map.
+    private long namedAt;
+
+    private boolean justNamed() {
+        return System.nanoTime() - namedAt < 200_000_000L;
     }
 
     private static String title(HistoryUI h) {
@@ -207,17 +217,17 @@ public final class HistoryScreen extends AccessScreen {
         final Component buttons = Reflect.get(h, "buttonsPanel");
         final GalaxyMapPanel mapPanel = HistoryMap.mapPanel(h);
 
-        b.beginStop("map");
-        NodeVtable cursor = new NodeVtable();
-        cursor.controlType = ControlTypes.TEXT;
-        cursor.announcements = new ArrayList<NodeAnnouncement>(Collections.singletonList(
-                NodeAnnouncement.kinded(() -> map.glance(h), AnnouncementKinds.LABEL)));
-        cursor.details = () -> Collections.singletonList(Loc.get("ui", "history.map_hint"));
-        if (mapPanel != null) {
-            cursor.hotspot = GameControls.spot(mapPanel);
-        }
-        b.addItem(MAP, cursor);
-        b.setStart(MAP);
+        // The same places as on the galactic map's ring (owner, 2026-11-30): the
+        // bar along the bottom (its buttons, then the turn bar under them), the
+        // toolbar (the zoom buttons at the top left), the map, then the empire
+        // list on the right. Focus starts on the map.
+        b.beginStop("buttons");
+        button(b, h, buttons, "back", () -> stripArrows(GameText.t("HISTORY_BACK")), "prevTurnBox",
+                () -> HistoryMap.turn(h) > 0);
+        button(b, h, buttons, "play", () -> playLabel(h), "playBox", null);
+        button(b, h, buttons, "forward", () -> stripArrows(GameText.t("HISTORY_FORWARD")), "nextTurnBox",
+                () -> HistoryMap.turn(h) < HistoryMap.maxTurn(h));
+        button(b, h, buttons, "exit", () -> stripArrows(GameText.t("HISTORY_EXIT")), "exitBox", null);
 
         b.beginStop("turn");
         NodeVtable slider = new NodeVtable();
@@ -231,15 +241,24 @@ public final class HistoryScreen extends AccessScreen {
         slider.hotspot = boxSpot(buttons, "sliderBox");
         b.addItem(SLIDER, slider);
 
-        b.beginStop("buttons");
-        button(b, h, buttons, "back", () -> stripArrows(GameText.t("HISTORY_BACK")), "prevTurnBox",
-                () -> HistoryMap.turn(h) > 0);
-        button(b, h, buttons, "play", () -> playLabel(h), "playBox", null);
-        button(b, h, buttons, "forward", () -> stripArrows(GameText.t("HISTORY_FORWARD")), "nextTurnBox",
-                () -> HistoryMap.turn(h) < HistoryMap.maxTurn(h));
-        button(b, h, buttons, "exit", () -> stripArrows(GameText.t("HISTORY_EXIT")), "exitBox", null);
+        b.beginStop("toolbar");
+        b.pushContext(Loc.get("ui", "map.controls"));
         zoom(b, h, mapPanel, 1, "history.zoom_in");
         zoom(b, h, mapPanel, 0, "history.zoom_out");
+        b.popContext();
+        b.beginStop("map");
+        NodeVtable cursor = new NodeVtable();
+        cursor.controlType = ControlTypes.TEXT;
+        cursor.announcements = new ArrayList<NodeAnnouncement>(Arrays.asList(
+                NodeAnnouncement.kinded(() -> justNamed() ? null : Loc.get("ui", "map.stop"),
+                        AnnouncementKinds.LABEL),
+                NodeAnnouncement.kinded(() -> map.glance(h), AnnouncementKinds.VALUE)));
+        cursor.details = () -> Collections.singletonList(Loc.get("ui", "history.map_hint"));
+        if (mapPanel != null) {
+            cursor.hotspot = GameControls.spot(mapPanel);
+        }
+        b.addItem(MAP, cursor);
+        b.setStart(MAP);
 
         b.beginStop("empires");
         b.pushContext(GameText.t("HISTORY_EMPIRE"));
