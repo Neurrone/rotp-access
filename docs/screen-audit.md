@@ -576,3 +576,42 @@ Psilon quick game, turn 1, dev port 8771, advisor on. Each result checked with `
 | Find vs arrows | Map side panel, advisor on: Find "220" and Up/Down onto Factories both read "Factories, 220", then the advisor's Factories help; the UI buffer holds the same lines either way. |
 
 Not yet audited: hover on landing on every other screen (the default now hovers every control with a hotspot; checked only where listed above).
+
+## Hover on landing: turn screens and the rest (day 2, continued), 2026-11-30
+
+g5-turn81 save (turns 81 to 93), then HotSeat-LastSafe. `/hoveraudit` counts are OK / NO-HOVER / OUTSIDE / NOT-DRAWN / NO-HOTSPOT. A control left as NO-HOTSPOT is one the game does not draw: it takes a click anywhere or a hotkey. Situations were staged with `/eval`: RotPUI's `select*Panel` on a thread of its own when the game waits on them, `mainUI().show*` for the map overlays, `GalacticCouncil.convene()` with `suspendNextTurn` set, `randomlyStealATech`, a `SabotageMission`, fleets made with `ships.buildShips`, and a `Transport` with its troop techs set by reflection.
+
+**Blank DiplomaticMessageUI with no access screen.** The cause: the display mode had been changed (Windowed to Borderless in `devgame/Remnants.cfg`) and the game was not restarted. RotPUI puts its dialog panels in its layout by the display mode it started with, but shows them by the current one. So the panel was selected but never drawn: the game showed an empty dialog frame, `isShowing()` was false, and no screen took it. Fix 2eddb70: such a panel is treated as showing (`GameScreen.stranded`), since RotPUI still passes keys to its selected panel. The player is told once that the game is not drawing it and that a restart applies the display mode. Tested in Borderless without a restart: the research choice and a diplomatic audience were read and answered (screenshot: blank frame).
+
+| Screen | Before | After | Fixed (commit) | Screenshot check |
+|---|---|---|---|---|
+| Diplomatic message (offer, audience menus, treaty, aid, war, reply) | 6/0/0/0/0 | same | already clean | Trade offer: reply 1 highlighted; reply "not a fair one" |
+| Discovered tech | 0/0/0/0/4 | 3/0/0/0/1 | lines by DrawnText (9b6800d) | tech name at its drawn box (878,150) |
+| Stolen tech, frame an empire (DiscoverTechUI modes) | 3/0/0/0/1, 4/0/0/0/0 | same | | frame buttons as drawn |
+| Research choice (SelectNewTechUI) | 2/0/0/0/2 | 4/0/0/0/0 | question and note (9189305) | box title and note |
+| GNN (story, ranking) | 2/0/0/0/1, 5/0/0/0/1 | same | Continue is a click anywhere | story box |
+| Colony naming (ColonizePlanetUI) | 0/0/0/0/2 | 2/0/0/0/0 | title, click-to-skip note (19ebabb) | title and note; name field and OK |
+| Ground battle | 1/0/0/0/6 | 7/0/0/0/0 | title, landing line, counts, each side's gear found under its own count (577b2cd) | landing and result |
+| Galactic council (announce, summary, vote, result, adjourn) | 5/0/0/1/0 | 6..11, clean | "Turn  89" drawn with two spaces: DrawnText squeezes white space (a61c88f); the result's Continue on its note (77674bc) | vote page, Guanar highlighted |
+| Espionage mission (steal tech) | 10/0/0/0/0 | same | | category buttons |
+| Sabotage (orders, result) | 12/0/0/0/1, 1/0/0/0/1 | 13/0/0/0/0, 2/0/0/0/0 | target star on the sabotage map (e41fd61); result Continue on its note (bb2612c) | map and orders; result |
+| Combat prompt | 6/0/0/0/4 | 9/0/0/0/1 | summary on the header, planet lines inside the box (ec1107d) | prompt; Fleet information is the H key |
+| Tactical combat | 85/2/0/1/0 | 87/0/0/1/0 | an action hovers its numbered tab on the stack's cell; hovering the button itself moved the game to the cell under it and the buttons went (7559b1d) | "2 - Retreat" highlighted; Move here is drawn only over an empty cell |
+| Combat results | 2/0/0/0/5 | 7/0/0/0/0 | lines by DrawnText (83ae6a1) | results page |
+| Ships constructed, systems scouted, allocate systems, bombard prompt and result, bombarded notice, colonize prompt | ships 1/0/0/0/4, others clean | all clean | overlay text lines by DrawnText, the overlay's draw being the latest (42a418a) | Alkes found in the box, not on the map label behind it |
+| Colony view | 7/0/0/0/0 | same | | |
+| Governor options (window) | 44/0/0/0/0 | same | | |
+| Transfer Funds | 28/0/0/5/1 | 33/0/0/0/1 | five text lines (483eb38); Help is Ctrl+F1 only | dialog |
+| Fleets, Send Transports mode | 29/0/0/2/0 | 31/0/0/0/0 | pane title, grey Deploy by its label (fe81b64) | Send Transports pane |
+| Map picker | 0/0/0/0/2 | 3/0/0/0/0 | star click area, a fleet's selectBox (02f31d8) | |
+| Mass transports | 50/0/0/0/0 | same | | table and buttons |
+| Manage Diplomats | 8/0/0/1/0 | 9/0/0/0/0 | "Both diplomats recalled" in its row (c2382b1) | dialog |
+| Manage Spies, empire colour | 9 and 18 clean | same | colour 11 read "color.lime": named (c75309c) | |
+| Design rename | 2/0/0/0/1 | 3/0/0/0/0 | the text field (ba091b0) | |
+| Game over | 7/0/0/0/0 once its buttons fade in | same | | Military Win page |
+| Hot seat privacy pane | 3/0/0/0/0 | same | | |
+
+Notes:
+- `/drawn` and DrawnText start empty after a module reload. Text the game painted once into an image (the colony-naming title, `ColonizePlanetUI.init`) is found only after the screen is opened again. The audits above were run after a repaint or a reopen.
+- Staging leaves artefacts that are not gaps: a dialog shown outside a turn has nothing to select the map after it closes, so the panel stays selected with no screen until `selectMainPanel`.
+- Not reached this pass: the hot-seat council, colonize and bombard covers, the error dialogs, DNA workshop, name editor, restart picker, race intro and hot-seat setup (front-end screens with focus audits in group 1, but no hover audit). The help overlay did not open from the map's Help in the hot-seat game.
