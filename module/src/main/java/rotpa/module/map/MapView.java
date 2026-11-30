@@ -7,6 +7,7 @@ import java.awt.Graphics2D;
 import java.awt.Stroke;
 
 import rotp.model.galaxy.Location;
+import rotp.ui.RotPUI;
 import rotp.ui.main.GalaxyMapPanel;
 import rotp.ui.main.MainUI;
 import rotp.ui.main.SpriteDisplayPanel;
@@ -126,7 +127,11 @@ final class MapView {
         if (main == null) {
             return;
         }
-        if (main.hoveringSprite() == lead) {
+        // The game's last hovered sprite, not hoveringSprite(): when the side
+        // panel consumes the hover (the fleet panel previewing a destination)
+        // hoveringSprite() stays null, and comparing with it would skip the
+        // unhover that clears the panel's tentative destination and route.
+        if (main.lastHoveringSprite() == lead) {
             return;
         }
         main.hoveringOverSprite(lead, true);
@@ -137,6 +142,27 @@ final class MapView {
             }
             main.hoveringSprite(null);
         }
+        main.repaint();
+    }
+
+    /**
+     * Ends a targeting preview on the main map, shown or not (targeting can end
+     * because another screen opened): the game's own unhover, as the mouse
+     * leaving the star does, so the fleet panel drops its tentative
+     * destination, its ETA line and the route it draws.
+     */
+    static void endPreview() {
+        RotPUI ui = RotPUI.instance();
+        MainUI main = ui == null ? null : ui.mainUI();
+        if (main == null || main.lastHoveringSprite() == null) {
+            return;
+        }
+        main.hoveringOverSprite(null, true);
+        GalaxyMapPanel map = main.map();
+        if (map != null) {
+            map.clearHoverSprite();
+        }
+        main.hoveringSprite(null);
         main.repaint();
     }
 

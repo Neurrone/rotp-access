@@ -1165,8 +1165,10 @@ public final class GalaxyMap {
             return;
         }
         targeting = null;
+        // The preview's hover is undone through the game's own unhover even
+        // when the main map is no longer shown (a screen change ended targeting).
+        MapView.endPreview();
         if (GameMap.mainUI() != null) {
-            MapView.hover(null);
             MapView.clearHover();
         }
         lastInRange = rangeHere();
