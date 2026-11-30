@@ -827,7 +827,7 @@ final class FleetsScreen extends MapHostScreen {
             NodeVtable chain = GameControls.check(() -> W.t("MAIN_RALLY_CHAIN"), () -> ui().chainRally());
             W.painted(chain, pane, () -> W.field(pane, "chainRallyBox"), null);
             b.addItem(W.id("fleets", "sa.chain"), chain);
-            countLine(b, pane, "sa.rallies", () -> {
+            countLine(b, pane, "sa.rallies", "stopRalliesBox", () -> {
                 int n = 0;
                 for (StarSystem s : ui().filteredSystems) {
                     if (Empire.thePlayer().sv.hasRallyPoint(s.id)) {
@@ -838,7 +838,7 @@ final class FleetsScreen extends MapHostScreen {
             });
             button(b, "sa.stop_rallies", pane, "stopRalliesBox", () -> W.t("FLEETS_STOP_RALLIES"), this::rallies);
         } else if (ui.showingTransportPanel()) {
-            countLine(b, pane, "sa.transports_desc", () -> {
+            countLine(b, pane, "sa.transports_desc", "stopTransportsBox", () -> {
                 int n = 0;
                 for (StarSystem s : ui().filteredSystems) {
                     if (Empire.thePlayer().sv.hasActiveTransport(s.id)) {
@@ -853,16 +853,30 @@ final class FleetsScreen extends MapHostScreen {
             b.addItem(W.id("fleets", "sa.spend_desc"), W.line(() -> {
                 int n = ui().filteredSystems.size();
                 return n == 0 ? W.t("FLEETS_ADJUST_SPENDING_SELECT") : W.t("FLEETS_ADJUST_SPENDING_DESC", n);
-            }, pane, () -> null));
+            }, pane, () -> {
+                // drawShipSpendingHeader: the band along the pane's foot.
+                int band = rotp.ui.RotPUI.scaledSize(70);
+                return new java.awt.Rectangle(0, Math.max(0, pane.getHeight() - band), pane.getWidth(),
+                        Math.min(band, pane.getHeight()));
+            }));
         }
     }
 
-    private void countLine(GraphBuilder b, Component pane, String key, Supplier<String> text) {
+    // A count the game draws (wrapped, with no shape of its own) just above the button it goes with.
+    private void countLine(GraphBuilder b, Component pane, String key, String button, Supplier<String> text) {
         if (text.get() != null) {
             b.addItem(W.id("fleets", key), W.line(() -> {
                 String t = text.get();
                 return t == null ? "" : t;
-            }, pane, () -> null));
+            }, pane, () -> {
+                Shape box = W.field(pane, button);
+                if (!GameControls.painted(box)) {
+                    return null;
+                }
+                int bottom = box.getBounds().y;
+                int top = Math.max(0, bottom - rotp.ui.RotPUI.scaledSize(40));
+                return new java.awt.Rectangle(0, top, pane.getWidth(), bottom - top);
+            }));
         }
     }
 
@@ -882,7 +896,7 @@ final class FleetsScreen extends MapHostScreen {
         b.beginStop("fleets.action");
         b.pushContext(W.t(paneTitle(Reflect.get(ui, "currentPane"))));
         if (undeploy != null) {
-            countLine(b, undeploy, "undeploy.desc", () -> {
+            countLine(b, undeploy, "undeploy.desc", "stopBox", () -> {
                 int n = 0;
                 for (ShipFleet fl : ui().filteredFleets) {
                     if (fl.canUndeploy()) {
@@ -899,12 +913,25 @@ final class FleetsScreen extends MapHostScreen {
         if (head != null) {
             b.addItem(W.id("fleets", "head.desc"), W.line(() -> W.t(desc), head));
             // The target box is drawn empty until a target is picked.
-            if (ui.targetSystem != null) {
-                b.addItem(W.id("fleets", "target"), W.line(() -> {
-                    StarSystem t = ui().targetSystem;
-                    return t == null ? "" : Loc.get("ui", "empire.fleets.target", "name",
-                            String.join(", ", ColonyPanes.planetLines(t, false, transHead != null)));
-                }, head.getParent()));
+            // The system the pane shows (systemViewToDisplay: the hovered star while
+            // targeting previews it, else the target); drawn empty with neither.
+            if (ui.targetSystem != null || ui.hoverSystem != null) {
+                NodeVtable tvt = W.line(() -> {
+                    FleetUI u = ui();
+                    StarSystem shown = u.hoverSystem != null ? u.hoverSystem : u.targetSystem;
+                    if (shown == null) {
+                        return "";
+                    }
+                    String lines = String.join(", ", ColonyPanes.planetLines(shown, false, transHead != null));
+                    return shown == u.targetSystem ? Loc.get("ui", "empire.fleets.target", "name", lines) : lines;
+                }, head.getParent());
+                Component graphic = showing(data, "SystemGraphicPane");
+                if (graphic != null) {
+                    // Its picture (star and planet: the game's details on hover).
+                    tvt.hotspot = GameControls.spot(graphic, () -> W.field(graphic, "planetCircle"),
+                            () -> W.field(graphic, "starCircle"));
+                }
+                b.addItem(W.id("fleets", "target"), tvt);
             }
         }
         Component foot = deployFoot != null ? deployFoot : rallyFoot != null ? rallyFoot : transFoot;

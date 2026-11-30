@@ -124,6 +124,15 @@ final class Coverage {
             return r != null && r.selectedEmpire() != null && r.selectedEmpire().isPlayer();
         };
         java.util.function.BooleanSupplier otherShown = () -> !playerShown.getAsBoolean();
+        // The Fleets screen's deploy, rally and transport panes show no system
+        // (SystemGraphicPane.paintComponent draws stars only) until a star is
+        // hovered or targeted; the star and planet circles keep their last bounds.
+        java.util.function.BooleanSupplier fleetsNoSystem = () -> {
+            rotp.ui.fleets.FleetUI f = rotp.ui.fleets.FleetUI.instance;
+            return f != null && f.isShowing() && f.hoverSystem == null && f.targetSystem == null;
+        };
+        HIDDEN_WHEN.put("SystemGraphicPane.starCircle", fleetsNoSystem);
+        HIDDEN_WHEN.put("SystemGraphicPane.planetCircle", fleetsNoSystem);
         // The spy count arrows belong to the other empire's spy orders (drawAISpyOrders).
         for (String f : new String[] {"spyMaxIncr", "spyMaxDecr", "maxSpyBox", "spyMissionBox", "missionIncr",
                 "missionDecr"}) {
