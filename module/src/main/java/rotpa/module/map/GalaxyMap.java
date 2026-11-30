@@ -248,6 +248,10 @@ public final class GalaxyMap {
             }
             return justNamed.getAsBoolean() ? null : stopLabel.get();
         }, AnnouncementKinds.LABEL));
+        // The stop's name orients a landing but says nothing about the cell: not
+        // in the buffer. While targeting the label is the instruction, which is
+        // (the node is rebuilt each render, so this follows targeting).
+        parts.get(parts.size() - 1).spokenOnly = targeting == null;
         parts.add(NodeAnnouncement.kinded(() -> {
             if (GameSession.performingTurn()) {
                 return null;
