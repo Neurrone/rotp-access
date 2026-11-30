@@ -34,6 +34,14 @@ public final class Mouse {
         }
     }
 
+    // Synthetic hovers sent so far: a landing that sent none of its own gets the default one.
+    private static long hovers;
+
+    /** Synthetic hovers sent so far (RotpaModule tells whether a landing hovered by itself). */
+    public static long hovers() {
+        return hovers;
+    }
+
     // The component the last synthetic hover went to.
     private static java.lang.ref.WeakReference<Component> lastHovered;
 
@@ -54,6 +62,7 @@ public final class Mouse {
                     0, false, MouseEvent.NOBUTTON));
         }
         lastHovered = new java.lang.ref.WeakReference<Component>(c);
+        hovers++;
         c.dispatchEvent(new MouseEvent(c, MouseEvent.MOUSE_MOVED, System.currentTimeMillis(), 0, p.x, p.y, 0,
                 false, MouseEvent.NOBUTTON));
     }

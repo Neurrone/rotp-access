@@ -149,18 +149,27 @@ public class RotpaModule implements ModModule {
     private void tickHover() {
         rotpa.core.graph.GraphNode n = nav.focusedNode();
         rotpa.core.graph.ControlId id = n == null ? null : n.id;
+        long hovers = rotpa.module.game.Mouse.hovers();
+        boolean hoveredItself = hovers != hoversSeen; // its onFocus hovered (a sprite, a pane's title)
+        hoversSeen = hovers;
         if (id == null || id.equals(hoverFocus)) {
             hoverFocus = id;
             return;
         }
         hoverFocus = id;
-        if (n.vtable.onFocus != null) {
+        if (hoveredItself) {
             return;
         }
-        if (!rotpa.module.game.Mouse.hoverAt(n.vtable.hotspot)) {
+        // An onFocus that only scrolls (a tech card revealed) still gets the hover.
+        if (rotpa.module.game.Mouse.hoverAt(n.vtable.hotspot)) {
+            hoversSeen = rotpa.module.game.Mouse.hovers();
+        } else if (n.vtable.onFocus == null) {
             rotpa.module.game.Mouse.leave();
         }
     }
+
+    // Mouse.hovers() at the end of the last tick.
+    private long hoversSeen;
 
     private void tickMap() {
         try {
