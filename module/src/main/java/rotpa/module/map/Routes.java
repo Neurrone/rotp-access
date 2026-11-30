@@ -136,7 +136,7 @@ final class Routes {
     }
 
     private static void add(List<Route> out, Route r) {
-        if (r == null || Math.hypot(r.dest().x() - r.x0(), r.dest().y() - r.y0()) < 0.05) {
+        if (r == null || r.travel() < 0.05) {
             return; // none, or a line from a star to itself (nothing drawn)
         }
         for (Route o : out) {
@@ -228,8 +228,18 @@ final class Routes {
             boolean end = in(minX, maxX, minY, maxY, x1, y1);
             double[] span = clip(minX, maxX, minY, maxY, r.x0(), r.y0(), x1, y1);
             double len = Math.hypot(x1 - r.x0(), y1 - r.y0());
+            if (span != null && len > 0) {
+                // The line drawn from a fleet's icon beside its star, up to
+                // where it passes the star, is the fleet still at the star (the
+                // route start's cell), not a stretch of the route.
+                double tShip = ((r.sx() - r.x0()) * (x1 - r.x0()) + (r.sy() - r.y0()) * (y1 - r.y0())) / (len * len);
+                span[0] = Math.max(span[0], Math.min(1, Math.max(0, tShip)));
+                if (span[0] > span[1]) {
+                    span = null;
+                }
+            }
             if (!start && !end && (span == null || (span[1] - span[0]) * len < GRAZE * (maxX - minX))) {
-                continue; // the line only grazes a corner: on screen it runs beside this cell
+                continue; // a corner graze, or the line beside the star it leaves
             }
             if (start && end) {
                 parts.add(Loc.get("ui", "route.both", "name", r.name()));
