@@ -155,6 +155,10 @@ final class Glance {
             extra = starLabels((StarSystem) t.ref());
         }
         String base = baseLine(t);
+        if (t.ref() != null && t.ref() == GalaxyMap.selectionObject()) {
+            // The thing the game has selected (its side panel's subject; the map draws its box).
+            base = Loc.get("ui", "map.selected", "line", base);
+        }
         return extra == null || extra.isEmpty() ? base : base + ". " + extra;
     }
 

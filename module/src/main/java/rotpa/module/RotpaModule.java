@@ -167,6 +167,23 @@ public class RotpaModule implements ModModule {
     // music and sound effects go too. SoundManager's own runtime switch, not
     // the player's saved sound options. The music is stopped first: once
     // sound is disabled, stopAmbience does nothing.
+    // Dev verb /mute (body "off" or "on"): a muted launch made audible for the
+    // owner to test in, without a restart; "on" mutes it again.
+    private String mute(String arg) {
+        boolean on = !"off".equalsIgnoreCase(arg == null ? "" : arg.trim());
+        host.speech().setMuted(on);
+        rotp.util.sound.SoundManager sound = rotp.util.sound.SoundManager.current();
+        if (on) {
+            muteGameSound();
+        } else {
+            // Effects play at once; the music starts with the next screen's own ambience.
+            rotpa.module.game.Reflect.set(sound, "soundsDisabled", false);
+            ModLog.info("speech and game sound unmuted (dev /mute off)");
+            host.speech().speak(Loc.get("ui", "mod.on"), true);
+        }
+        return on ? "muted: speech and game sound" : "unmuted: speech and game sound";
+    }
+
     private static void muteGameSound() {
         rotp.util.sound.SoundManager sound = rotp.util.sound.SoundManager.current();
         sound.stopAmbience();
@@ -292,6 +309,8 @@ public class RotpaModule implements ModModule {
                     return Coverage.report(nav);
                 case "buffers":
                     return buffers.devDump();
+                case "mute":
+                    return mute(arg);
                 case "nav":
                     if (arg == null) {
                         return "body: a NavAction";

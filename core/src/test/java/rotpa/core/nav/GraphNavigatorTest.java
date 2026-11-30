@@ -412,6 +412,44 @@ class GraphNavigatorTest {
     }
 
     @Test
+    void aScreenThatKeepsStateComesBackWhereItWasLeft() {
+        // The galaxy map: another screen (Tech) replaces it, so it is inactive,
+        // not just covered; back on the map, focus is where the player left it.
+        Capture cap = new Capture();
+        GraphNavigator nav = new GraphNavigator(cap.pipeline);
+        ScreenManager mgr = new ScreenManager(nav, cap.pipeline);
+        ListScreen map = new ListScreen("map", "tech icon") {
+            @Override
+            public boolean keepsStateWhileInactive() {
+                return true;
+            }
+        };
+        ListScreen other = new ListScreen("o1", "o2") {
+            @Override
+            public String key() {
+                return "other";
+            }
+        };
+        other.active = false;
+        mgr.register(map);
+        mgr.register(other);
+        mgr.tick();
+        nav.onAction(NavAction.DOWN); // tech icon
+
+        map.active = false;
+        other.active = true;
+        mgr.tick();
+        assertEquals(other, mgr.current());
+
+        other.active = false;
+        map.active = true;
+        cap.lines.clear();
+        mgr.tick();
+        assertEquals(map, mgr.current());
+        assertTrue(cap.lines.contains("tech icon"), "expected the tech icon again in " + cap.lines);
+    }
+
+    @Test
     void screenWhoseOccasionChangesReopens() {
         // One screen reading two decisions in a row (a blessing pick, then a
         // curse pick): the second is a new screen to the player.

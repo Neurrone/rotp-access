@@ -30,6 +30,7 @@ public final class Buffers {
     private final BufferManager manager = new BufferManager();
     private final List<Buffer> focusFed = new ArrayList<Buffer>();
     private ControlId homed;
+    private Object homedSubject;
     public final BufferControls controls;
 
     Buffers(final GraphNavigator nav, final EventLog events, SpeechPipeline speech) {
@@ -95,13 +96,17 @@ public final class Buffers {
         speech.speak(line != null ? line : Loc.get("ui", "buffer.none"), true);
     }
 
-    /** Per frame: a focus change (by key or by the game moving things) re-homes review. */
+    /** Per frame: a focus or subject change (by key or by the game moving things) re-homes review. */
     void tick() {
         ControlId id = nav.focusedId();
-        if (id == null ? homed == null : id.equals(homed)) {
+        // The subject too: one control can concern something else in place
+        // (the galactic map's node concerns the cursor's cell).
+        Object subject = nav.focusedSubject();
+        if (java.util.Objects.equals(id, homed) && java.util.Objects.equals(subject, homedSubject)) {
             return;
         }
         homed = id;
+        homedSubject = subject;
         for (Buffer buffer : focusFed) {
             buffer.reset();
         }

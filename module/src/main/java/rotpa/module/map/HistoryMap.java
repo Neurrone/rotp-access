@@ -250,7 +250,15 @@ public final class HistoryMap {
             case NOTHING:
                 speech.speak(Sweep.nothingText(dir, fromName), true);
                 return;
-            case AT_FIRST:
+            case CANCELLED:
+                speech.speak(Sweep.endedText(), true);
+                return;
+            case RETURNED:
+                east = r.anchorEast();
+                north = r.anchorNorth();
+                backSet = false;
+                speech.speak(join(Sweep.endedText(), landed(h)), true);
+                return;
             case AT_LAST:
                 speech.speak(Loc.get("ui", "map.sweep.step", "position", Sweep.stepText(r), "glance", glance(h)), true);
                 return;

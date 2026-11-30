@@ -38,6 +38,15 @@ public abstract class AccessScreen {
         return null;
     }
 
+    /**
+     * Keep this screen's cursor state while it is inactive, so it comes back
+     * where the player left it (the galaxy map, after a screen opened from
+     * it closes). Default false: an inactive screen starts fresh next time.
+     */
+    public boolean keepsStateWhileInactive() {
+        return false;
+    }
+
     /** Stack order among simultaneously-active screens; highest wins. */
     public int layer() {
         return 0;

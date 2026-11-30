@@ -32,11 +32,13 @@ import rotpa.core.loc.Loc;
  * ({@link Outcome#AT_LAST}, spoken as a step: "7 of 7"; owner ruling
  * 2026-11-29: an unlimited fan's last stop is already the farthest, so a new
  * fan from it would find nothing).</li>
- * <li>Opposite heading: back one stop; at the first stop the cursor stays
- * ({@link Outcome#AT_FIRST}).</li>
- * <li>Perpendicular heading, or a press while the cursor is not on the
- * sweep's stop: the old sweep ends ({@link Result#endedPrevious}) and a new
- * one starts from the cursor.</li>
+ * <li>Opposite heading: back one stop; from the first stop, back to the
+ * anchor, which ends the sweep ({@link Outcome#RETURNED}; owner,
+ * 2026-11-30).</li>
+ * <li>Perpendicular heading while on the sweep's stop: the sweep ends and the
+ * cursor stays ({@link Outcome#CANCELLED}; owner, 2026-11-30).</li>
+ * <li>A press while the cursor is not on the sweep's stop: the old sweep ends
+ * ({@link Result#endedPrevious}) and a new one starts from the cursor.</li>
  * <li>An empty fan: no move, no new sweep, an active sweep is kept
  * ({@link Outcome#NOTHING}).</li>
  * </ul>
@@ -53,8 +55,10 @@ public final class Sweep {
         STEPPED,
         /** Forward pressed at the last stop: the cursor did not move, the sweep stays. */
         AT_LAST,
-        /** Back pressed at the first stop: the cursor did not move. */
-        AT_FIRST,
+        /** Back pressed at the first stop: the sweep ended; the cursor goes back to the anchor. */
+        RETURNED,
+        /** A perpendicular heading during a sweep: the sweep ended; the cursor did not move. */
+        CANCELLED,
         /** The fan is empty: the cursor did not move. */
         NOTHING,
     }
@@ -68,8 +72,9 @@ public final class Sweep {
 
     /**
      * What a press did. {@code stop} is where the cursor now is (null for
-     * NOTHING; the current stop for AT_FIRST); {@code index} is 0-based within
-     * {@code count} stops. {@code endedPrevious} is true when an active sweep
+     * NOTHING, RETURNED and CANCELLED); {@code index} is 0-based within
+     * {@code count} stops. RETURNED and CANCELLED carry no stop (the
+     * anchor is in {@code anchorEast}/{@code anchorNorth}). {@code endedPrevious} is true when an active sweep
      * ended because this press started another.
      */
     public record Result(Outcome outcome, Heading heading, boolean endedPrevious, Stop stop, int index, int count,
@@ -147,10 +152,18 @@ public final class Sweep {
             boolean found = at >= 0 && at < stops.size() && sameCell(stops.get(at), current);
             int back = found ? at - 1 : at;
             if (back < 0 || stops.isEmpty()) {
-                return new Result(Outcome.AT_FIRST, heading, false, current, 0, stops.size(),
-                        anchorEast, anchorNorth);
+                Result r = new Result(Outcome.RETURNED, heading, true, null, 0, stops.size(), anchorEast,
+                        anchorNorth);
+                end();
+                return r;
             }
             return land(Outcome.STEPPED, false, stops, Math.min(back, stops.size() - 1));
+        }
+        if (onStop) {
+            // Perpendicular: the sweep ends where it is.
+            Result r = new Result(Outcome.CANCELLED, heading, true, null, index, 0, anchorEast, anchorNorth);
+            end();
+            return r;
         }
         return start(Outcome.STARTED, active, h, cursorEast, cursorNorth, size, map, include);
     }
@@ -321,7 +334,7 @@ public final class Sweep {
                 "entities", entitiesText(r.count()));
     }
 
-    /** Position within the sweep: "2 of 7" (the shared "position" key); also at either end. */
+    /** Position within the sweep: "2 of 7" (the shared "position" key); also at the last stop. */
     public static String stepText(Result r) {
         return Loc.get(Compass.TABLE, "position", "index", r.index() + 1, "count", r.count());
     }

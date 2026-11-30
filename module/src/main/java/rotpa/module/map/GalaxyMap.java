@@ -6,6 +6,7 @@ import rotpa.core.map.ScannerSearch;
 
 import java.awt.Graphics;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.function.Function;
 import java.util.function.Predicate;
@@ -36,6 +37,10 @@ import rotpa.core.map.Scanner;
 import rotpa.core.map.ScannerCursor;
 import rotpa.core.map.Surveyor;
 import rotpa.core.map.Sweep;
+import rotpa.core.graph.AnnouncementKinds;
+import rotpa.core.graph.ControlTypes;
+import rotpa.core.graph.NodeAnnouncement;
+import rotpa.core.graph.NodeVtable;
 import rotpa.core.nav.GraphNavigator;
 import rotpa.module.game.GameText;
 import rotpa.module.settings.Events;
@@ -170,10 +175,13 @@ public final class GalaxyMap {
             endTargeting();
             speech.speak(Loc.get("ui", "target.ended"), false);
         }
-        // Back on the map: where the cursor is. Not while a turn is being
-        // processed (owner ruling 2026-11-29: the map shown between a prompt
-        // and a battle is a transition, not read); said once the turn is done.
-        if (active && !wasActive) {
+        ticks++;
+        screen.sync();
+        // Back on the map, the galactic map's landing reads the cursor. Not
+        // while a turn is being processed (owner ruling 2026-11-29: the map
+        // shown between a prompt and a battle is a transition, not read, and
+        // the landing is silent then); said once the turn is done.
+        if (active && GameSession.performingTurn()) {
             glancePending = true;
         }
         if (!active) {
@@ -186,6 +194,82 @@ public final class GalaxyMap {
     }
 
     private boolean glancePending;
+    private long ticks;
+
+    /** Pump ticks seen (MapScreen tells a landing in the tick its name was said). */
+    long ticks() {
+        return ticks;
+    }
+
+    /**
+     * The galactic map's node (MapScreen's map stop): "Galactic map" (while
+     * targeting, the instruction instead) and the cursor's cell, read on
+     * landing as a cursor move reads it (scrolled into view, the game's hover,
+     * a range or nebula change since the cell was last read). Its buffer
+     * lines are the cell's things, one per line, then the coordinates.
+     */
+    NodeVtable mapNode() {
+        NodeVtable vt = new NodeVtable();
+        vt.controlType = ControlTypes.TEXT;
+        List<NodeAnnouncement> parts = new ArrayList<NodeAnnouncement>();
+        parts.add(NodeAnnouncement.kinded(() -> {
+            if (GameSession.performingTurn()) {
+                return null;
+            }
+            if (targeting != null) {
+                return targeting.instruction();
+            }
+            return screen.justNamed() ? null : Loc.get("ui", "map.stop");
+        }, AnnouncementKinds.LABEL));
+        parts.add(NodeAnnouncement.kinded(() -> {
+            if (GameSession.performingTurn()) {
+                return null;
+            }
+            String t = landing;
+            landing = null;
+            return t != null ? t : cellGlance();
+        }, AnnouncementKinds.VALUE));
+        vt.announcements = parts;
+        vt.details = this::cellLines;
+        MapMemory cell = mem();
+        vt.subject = Arrays.asList("cell", cell.east, cell.north, cell.size); // the buffer starts over on a move
+        vt.onFocus = () -> {
+            if (!GameSession.performingTurn() && mapShown()) {
+                landing = landed();
+                followPending = false;
+            }
+        };
+        vt.hotspot = new rotpa.module.game.Hotspot(GameMap.mainUI() == null ? null : GameMap.mainUI().map(),
+                this::cursorRect);
+        return vt;
+    }
+
+    // What the landing read (landed(), taken once by the readout).
+    private String landing;
+
+    // The cursor cell on the main map, in its own coordinates.
+    private java.awt.Rectangle cursorRect() {
+        rotp.ui.main.GalaxyMapPanel p = GameMap.mainUI() == null ? null : GameMap.mainUI().map();
+        if (p == null) {
+            return null;
+        }
+        MapMemory m = mem();
+        float[] box = GameMap.box(GameMap.frame(), m.east, m.north, m.size);
+        int x0 = p.mapX(box[0]);
+        int y0 = p.mapY(box[1]);
+        return new java.awt.Rectangle(x0, y0, Math.max(6, p.mapX(box[2]) - x0), Math.max(6, p.mapY(box[3]) - y0));
+    }
+
+    // The cell's things for the review buffer: one line each, then its coordinates.
+    private List<String> cellLines() {
+        MapMemory m = mem();
+        List<String> out = new ArrayList<String>();
+        for (Thing t : Glance.sorted(GameMap.index().in(m.east, m.north, m.size))) {
+            out.add(Glance.line(t));
+        }
+        out.add(Glance.coords(m.east, m.north));
+        return out;
+    }
 
     private void newGame(Object g) {
         game = g;
@@ -233,6 +317,7 @@ public final class GalaxyMap {
             return;
         }
         IMappedObject o = (IMappedObject) s;
+        String ended = endSweep(); // the cursor leaves the sweep's stop
         if (screen.examining()) {
             // The panel shows and reads the new selection; the cursor moves there
             // at once, silently, and its cell (with any range or nebula change) is
@@ -246,7 +331,7 @@ public final class GalaxyMap {
         MapFrame f = GameMap.frame();
         jumpTo(GameMap.cellEast(f, o.x()), GameMap.cellNorth(f, o.y()), true);
         // landed(): a range or nebula change from the cell before is said here too (owner ruling).
-        speech.speak(landed(), true);
+        speech.speak(join(ended, landed()), true);
     }
 
     /** The mod changed the selection itself: no follow announcement. */
@@ -294,7 +379,8 @@ public final class GalaxyMap {
         return glanceHere();
     }
 
-    String glanceHere() {
+    // The cell alone, without the targeting instruction (the map node's label says that).
+    private String cellGlance() {
         MapMemory m = mem();
         // Targeting's travel turns go before the coordinates, which end every cell (owner ruling).
         List<String> extra = new ArrayList<String>();
@@ -302,7 +388,11 @@ public final class GalaxyMap {
         if (target != null) {
             extra.add(target);
         }
-        String glance = Glance.cell(GameMap.index(), m.east, m.north, m.size, extra);
+        return Glance.cell(GameMap.index(), m.east, m.north, m.size, extra);
+    }
+
+    String glanceHere() {
+        String glance = cellGlance();
         if (targeting != null) {
             // The map's label while targeting: the instruction, whenever focus comes back to the map.
             glance = Loc.get("ui", "map.then", "first", targeting.instruction(), "then", glance);
@@ -430,9 +520,19 @@ public final class GalaxyMap {
             case NOTHING:
                 speech.speak(Sweep.nothingText(h, fromName), true);
                 return;
-            case AT_FIRST:
+            case CANCELLED:
+                // A perpendicular Shift+arrow ends the sweep where it is (owner, 2026-11-30).
+                speech.speak(Sweep.endedText(), true);
+                return;
+            case RETURNED:
+                // Back past the first stop: the anchor, and the sweep is over (owner, 2026-11-30).
+                m.east = r.anchorEast();
+                m.north = r.anchorNorth();
+                backSet = false;
+                speech.speak(join(Sweep.endedText(), landed()), true);
+                return;
             case AT_LAST:
-                // Owner ruling: either end stays put and speaks as a step does.
+                // Owner ruling: the last stop stays put and speaks as a step does.
                 speech.speak(Loc.get("ui", "map.sweep.step", "position", Sweep.stepText(r),
                         "glance", glanceHere()), true);
                 return;
@@ -583,8 +683,11 @@ public final class GalaxyMap {
         }
         MapMemory m = mem();
         MapFrame f = GameMap.frame();
-        String where = Compass.offsets(GameMap.cellEast(f, o.x()) - m.east, GameMap.cellNorth(f, o.y()) - m.north);
-        speech.speak(Loc.get("ui", "map.selection", "name", selectionName(), "offset", where), true);
+        int e = GameMap.cellEast(f, o.x());
+        int n = GameMap.cellNorth(f, o.y());
+        String where = Compass.offsets(e - m.east, n - m.north);
+        speech.speak(Loc.get("ui", "map.selection", "name", selectionName(), "coords", Glance.coords(e, n),
+                "offset", where), true);
     }
 
     /** Ctrl+/: the cursor to the selection. */
@@ -991,31 +1094,18 @@ public final class GalaxyMap {
             return;
         }
         if (targeting != null) {
-            // Tab while targeting: back to the side panel (the ship counts), still targeting.
+            // Tab while targeting: on to the side panel (the ship counts), still targeting.
             MapView.hover(null);
-            MapView.clearHover();
-            nav.blur();
-            screen.examine(true);
-            return;
-        }
-        if (selectionObject() == null && !Examine.orderSprite() && alerts.count() == 0) {
-            speech.speak(Loc.get("ui", "map.selection.none"), ended == null);
-            return;
         }
         MapView.clearHover();
-        nav.blur();
-        screen.examine(true);
+        // The next stop round the ring (the side panel when there is a selection).
+        nav.onAction(rotpa.core.nav.NavAction.NEXT_STOP);
+        screen.sync();
     }
 
-    /** Shift+Tab / Escape in the side panel: back to the cursor. */
+    /** Escape off the map (a panel, a bar, the alerts): back to the cursor, its landing reads the cell. */
     void leaveExamine() {
         screen.examine(false);
-        nav.blur();
-        // The cursor followed a selection the game made while the panel was open:
-        // its cell is read as a move (range and nebula compared with the cell before).
-        String here = followPending ? landed() : glanceHere();
-        followPending = false;
-        speech.speak(Loc.get("ui", "map.then", "first", Loc.get("ui", "map.back_to_map"), "then", here), true);
     }
 
     // The game changed the selection while the panel was open (followSelection).
@@ -1032,13 +1122,15 @@ public final class GalaxyMap {
         endSweep();
         targeting = t;
         t.syncPanel();
-        screen.examine(false);
-        nav.blur();
         lastInRange = rangeHere();
         lastInNebula = nebulaHere();
         scanner.open(Taxonomy.VALID, query());
         MapView.hover(leadHere());
-        speech.speak(glanceHere(), true);
+        if (screen.examining()) {
+            screen.examine(false); // the landing reads the instruction and the cell
+        } else {
+            speech.speak(glanceHere(), true);
+        }
     }
 
     private Sprite leadHere() {
@@ -1068,11 +1160,11 @@ public final class GalaxyMap {
         if (t != null && t.fromColony) {
             Examine.cancelOrder(); // the transport or rally panel closes: back to the colony
         }
-        screen.examine(true);
-        nav.blur();
         speech.speak(Loc.get("ui", "target.cancelled"), true);
         if (t != null && t.returnTo != null) {
-            nav.focusNode(t.returnTo, true);
+            screen.examineAt(t.returnTo);
+        } else {
+            screen.examine(true);
         }
     }
 
@@ -1142,9 +1234,7 @@ public final class GalaxyMap {
         events.say(Events.RESULT, join(ended, r.text()), true);
         if (r.panel()) {
             // The order goes on in its panel: the transports' population, then Send.
-            screen.examine(true);
-            nav.blur();
-            nav.focusNode(Orders.AMOUNT, false);
+            screen.examineAt(Orders.AMOUNT);
         }
     }
 
@@ -1153,9 +1243,16 @@ public final class GalaxyMap {
         if (o == null) {
             return;
         }
-        if (screen.examining()) {
+        if (screen.examining() && mapShown()) {
+            // The cursor moves first; the map's landing reads where it landed.
+            String ended = endSweep();
+            MapFrame f = GameMap.frame();
+            jumpTo(GameMap.cellEast(f, o.x()), GameMap.cellNorth(f, o.y()), true);
+            if (ended != null) {
+                speech.speak(ended, true);
+            }
             screen.examine(false);
-            nav.blur();
+            return;
         }
         jumpToObject(o);
     }

@@ -62,7 +62,13 @@ public final class MapChrome {
     private MapChrome() {
     }
 
-    /** The map's control sprites the handler draws now, as one stop. */
+    /**
+     * The map's control sprites the handler draws now, as one stop (the
+     * toolbar along the map's left edge), in four regions the player jumps
+     * between with Alt+Up/Down: settings and help, the map display, status
+     * notices, research and treasury (owner, 2026-11-30). Within a region, in
+     * the order they stand on screen.
+     */
     public static void controls(GraphBuilder b, final GalaxyMapPanel map, Object prefix) {
         if (map == null || !map.isShowing()) {
             return;
@@ -91,26 +97,56 @@ public final class MapChrome {
             return ra.y != rc.y ? Integer.compare(ra.y, rc.y) : Integer.compare(ra.x, rc.x);
         });
         boolean begun = false;
-        int n = 0;
-        for (final Sprite s : sprites) {
-            if (!handler.shouldDrawSprite(s) || !shown(map, s)) {
-                continue;
+        for (String region : REGIONS) {
+            boolean opened = false;
+            for (final Sprite s : sprites) {
+                if (!region.equals(region(s)) || !handler.shouldDrawSprite(s) || !shown(map, s)) {
+                    continue;
+                }
+                NodeVtable vt = node(map, s);
+                if (vt == null) {
+                    continue;
+                }
+                if (!begun) {
+                    b.beginStop(CompositeKey.of(prefix, "map-controls"));
+                    b.pushContext(Loc.get("ui", "map.controls"));
+                    begun = true;
+                }
+                if (!opened) {
+                    b.pushContext(CompositeKey.of(prefix, "map-controls", region),
+                            () -> Loc.get("ui", "map.controls." + region));
+                    opened = true;
+                }
+                // Keyed by the sprite itself (the game keeps one per control), so an
+                // icon appearing or going leaves the others' focus memory intact.
+                b.addItem(ControlId.structural(CompositeKey.of(prefix, "map-control",
+                        s.getClass().getSimpleName(), System.identityHashCode(s))), vt);
             }
-            NodeVtable vt = node(map, s);
-            if (vt == null) {
-                continue;
+            if (opened) {
+                b.popContext();
             }
-            if (!begun) {
-                b.beginStop(CompositeKey.of(prefix, "map-controls"));
-                b.pushContext(Loc.get("ui", "map.controls"));
-                begun = true;
-            }
-            b.addItem(ControlId.structural(CompositeKey.of(prefix, "map-control", n++, s.getClass().getSimpleName())),
-                    vt);
         }
         if (begun) {
             b.popContext();
         }
+    }
+
+    // The toolbar's regions, in reading order (ui.json "map.controls.<region>").
+    private static final String[] REGIONS = {"settings", "display", "status", "research"};
+
+    private static String region(Sprite s) {
+        if (s instanceof RulesWidgetSprite || s instanceof SettingsWidgetSprite || s instanceof HelpSprite) {
+            return "settings";
+        }
+        if (s instanceof TechStatusSprite || s instanceof TreasurySprite) {
+            return "research";
+        }
+        if (s instanceof CleanWidgetSprite || s instanceof AFewMoreTurnsSprite
+                || s instanceof rotp.ui.sprites.SpyReportSprite || s instanceof YearDisplaySprite
+                || s == rotp.ui.game.IAdvisor.EXIT_BOX) {
+            return "status";
+        }
+        return "display"; // zoom and the display toggles (range, grid, flight paths, ships, names)
     }
 
     // Sprites the game draws but only in some states.
@@ -338,6 +374,7 @@ public final class MapChrome {
             return;
         }
         b.beginStop("main-buttons");
+        b.pushContext(Loc.get("ui", "map.buttons"));
         for (int i = 0; i < Math.min(keys.length, boxes.length); i++) {
             final String key = keys[i];
             final AdviceBox box = boxes[i];
@@ -349,6 +386,7 @@ public final class MapChrome {
             b.addItem(ControlId.structural("main-button:next"),
                     barButton(panel, MapChrome::nextTurnLabel, next, "MAIN_NAVIGATION_NEXT_TURN_HELP"));
         }
+        b.popContext();
     }
 
     private static NodeVtable barButton(final java.awt.Component panel, Supplier<String> label, final AdviceBox box,

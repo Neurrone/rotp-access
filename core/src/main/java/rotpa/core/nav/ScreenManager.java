@@ -12,7 +12,8 @@ import rotpa.contracts.speech.SpeechPipeline;
  * Poll-and-diff screen stack: every frame, resolve which registered screens
  * are active against live game state, attach the navigator to the top one
  * (highest layer; later registration breaks ties), and let it ensure focus. A
- * screen that leaves the active set entirely drops its cursor state; a
+ * screen that leaves the active set entirely drops its cursor state (unless
+ * it {@link AccessScreen#keepsStateWhileInactive keeps it}); a
  * covered-but-active screen keeps it and restores in place.
  */
 public final class ScreenManager {
@@ -55,7 +56,7 @@ public final class ScreenManager {
 
         // Screens that left the active set drop their cursor state.
         for (AccessScreen s : previouslyActive) {
-            if (!active.contains(s)) {
+            if (!active.contains(s) && !s.keepsStateWhileInactive()) {
                 nav.screenClosed(s);
             }
         }

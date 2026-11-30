@@ -47,16 +47,6 @@ final class Examine {
     private Examine() {
     }
 
-    static void build(GraphBuilder b, GalaxyMap map) {
-        panel(b, map);
-        map.alerts.build(b);
-        MainUI main = GameMap.mainUI();
-        if (main != null) {
-            MapChrome.controls(b, main.map(), "main");
-            MapChrome.buttons(b, main);
-        }
-    }
-
     /** The side panel of the selection (its card and action list). */
     static void panel(GraphBuilder b, GalaxyMap map) {
         MainUI main = GameMap.mainUI();

@@ -135,12 +135,15 @@ class SweepTest {
         assertEquals(Outcome.STEPPED, r.outcome());
         assertEquals("a", r.stop().lead().key());
 
+        // Back from the first stop: to the anchor, and the sweep ends.
         r = s.press(Heading.SOUTH, 0, 2, 1, m);
-        assertEquals(Outcome.AT_FIRST, r.outcome());
+        assertEquals(Outcome.RETURNED, r.outcome());
         assertFalse(r.moved());
-        assertEquals("a", r.stop().lead().key());
-        assertTrue(s.active());
-        assertEquals("1 of 3", Sweep.stepText(r));
+        assertTrue(r.endedPrevious());
+        assertNull(r.stop());
+        assertEquals(0, r.anchorEast());
+        assertEquals(0, r.anchorNorth());
+        assertFalse(s.active());
     }
 
     @Test
@@ -236,20 +239,21 @@ class SweepTest {
     }
 
     @Test
-    void perpendicularEndsAndStartsAnother() {
+    void perpendicularEndsWithoutMoving() {
         MapIndex m = MapWords.index(MapWords.at("a", 0, 3), MapWords.at("e", 5, 3));
         Sweep s = new Sweep();
         s.press(Heading.NORTH, 0, 0, 1, m);
         Result r = s.press(Heading.EAST, 0, 3, 1, m);
-        assertEquals(Outcome.STARTED, r.outcome());
+        assertEquals(Outcome.CANCELLED, r.outcome());
         assertTrue(r.endedPrevious());
-        assertEquals("e", r.stop().lead().key());
-        assertEquals(Heading.EAST, s.heading());
-        // An empty perpendicular fan keeps the sweep.
-        r = s.press(Heading.NORTH, 5, 3, 1, m);
-        assertEquals(Outcome.NOTHING, r.outcome());
+        assertFalse(r.moved());
+        assertNull(r.stop());
+        assertFalse(s.active());
+        // The next press starts afresh from the cursor.
+        r = s.press(Heading.EAST, 0, 3, 1, m);
+        assertEquals(Outcome.STARTED, r.outcome());
         assertFalse(r.endedPrevious());
-        assertEquals(Heading.EAST, s.heading());
+        assertEquals("e", r.stop().lead().key());
     }
 
     @Test
