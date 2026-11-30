@@ -216,7 +216,17 @@ final class Routes {
         if (parts.isEmpty()) {
             return null;
         }
-        return Loc.get("ui", parts.size() == 1 ? "route.one" : "route.many", "routes", String.join("; ", parts));
+        // Lines that read the same (several fleets of one name to one star) are said once, with their count.
+        java.util.Map<String, Integer> counts = new java.util.LinkedHashMap<String, Integer>();
+        for (String p : parts) {
+            counts.merge(p, 1, Integer::sum);
+        }
+        List<String> said = new ArrayList<String>();
+        for (java.util.Map.Entry<String, Integer> e : counts.entrySet()) {
+            said.add(e.getValue() == 1 ? e.getKey()
+                    : Loc.get("ui", "route.repeated", "line", e.getKey(), "count", e.getValue()));
+        }
+        return Loc.get("ui", parts.size() == 1 ? "route.one" : "route.many", "routes", String.join("; ", said));
     }
 
     // The cell's own half-open square (its west and south edges in, as cells hold things).

@@ -1047,6 +1047,7 @@
   "route.start": "{name}, route start",
   "route.end": "{name}, route end",
   "route.both": "{name}, route start and end",
+  "route.repeated": "{line}, {count} lines",
   "target.passes.star": "{name}, {distance} ly off the route",
   "target.passes.unexplored": "{star}, unexplored",
   "action.move": "Move",
