@@ -220,17 +220,20 @@ final class FleetsScreen extends MapHostScreen {
             b.beginStop("fleets.systems");
             b.pushContext(W.t("FLEETS_SELECT_SYSTEMS"));
             b.addItem(W.id("fleets", "sys.count"), W.line(() -> W.t("FLEETS_SYSTEMS_SELECTED",
-                    ui().filteredSystems.size()), sysQuery, () -> null));
+                    ui().filteredSystems.size()), sysQuery, above(sysQuery, () -> W.field(sysQuery, "selectAllBox"))));
             button(b, "sys.select_all", sysQuery, "selectAllBox", () -> W.t("FLEETS_SELECT_ALL"),
                     () -> W.t("FLEETS_SYSTEMS_SELECTED", ui().filteredSystems.size()));
             button(b, "sys.deselect_all", sysQuery, "deselectAllBox", () -> W.t("FLEETS_DESELECT_ALL"),
                     () -> W.t("FLEETS_SYSTEMS_SELECTED", ui().filteredSystems.size()));
-            b.addItem(W.id("fleets", "sys.filter_by"), W.line(() -> W.t("FLEETS_FILTER_BY"), sysQuery, () -> null));
+            b.addItem(W.id("fleets", "sys.filter_by"), W.line(() -> W.t("FLEETS_FILTER_BY"), sysQuery,
+                    between(sysQuery, () -> W.field(sysQuery, "selectAllBox"), () -> W.field(ui.resourceFilter, "checkBox"))));
             filter(b, "f.resource", sysQuery, ui.resourceFilter, true);
             filter(b, "f.rally", sysQuery, ui.rallyPointFilter, true);
             filter(b, "f.stargate", sysQuery, ui.stargateFilter, true);
             filter(b, "f.transports", sysQuery, ui.transportsFilter, true);
-            b.addItem(W.id("fleets", "sys.cons"), W.line(() -> W.t("FLEETS_CONSTRUCTING_DESIGN"), sysQuery, () -> null));
+            b.addItem(W.id("fleets", "sys.cons"), W.line(() -> W.t("FLEETS_CONSTRUCTING_DESIGN"), sysQuery,
+                    between(sysQuery, () -> W.field(ui.transportsFilter, "checkBox"),
+                            () -> W.field(ui.systemDesignFilters[0], "checkBox"))));
             for (int i = 0; i < ui.systemDesignFilters.length; i++) {
                 filter(b, "f.sysdesign." + i, sysQuery, ui.systemDesignFilters[i], true);
             }
@@ -244,14 +247,17 @@ final class FleetsScreen extends MapHostScreen {
             b.beginStop("fleets.fleets");
             b.pushContext(W.t("FLEETS_SELECT_FLEETS"));
             b.addItem(W.id("fleets", "fl.count"), W.line(() -> W.t("FLEETS_FLEETS_SELECTED",
-                    ui().filteredFleets.size()), fleetQuery, () -> null));
+                    ui().filteredFleets.size()), fleetQuery, above(fleetQuery, () -> W.field(fleetQuery, "selectAllBox"))));
             button(b, "fl.select_all", fleetQuery, "selectAllBox", () -> W.t("FLEETS_SELECT_ALL"),
                     () -> W.t("FLEETS_FLEETS_SELECTED", ui().filteredFleets.size()));
             button(b, "fl.deselect_all", fleetQuery, "deselectAllBox", () -> W.t("FLEETS_DESELECT_ALL"),
                     () -> W.t("FLEETS_FLEETS_SELECTED", ui().filteredFleets.size()));
-            b.addItem(W.id("fleets", "fl.filter_by"), W.line(() -> W.t("FLEETS_FILTER_BY"), fleetQuery, () -> null));
+            b.addItem(W.id("fleets", "fl.filter_by"), W.line(() -> W.t("FLEETS_FILTER_BY"), fleetQuery,
+                    between(fleetQuery, () -> W.field(fleetQuery, "selectAllBox"), () -> W.field(ui.inTransitFilter, "checkBox"))));
             filter(b, "f.orders", fleetQuery, ui.inTransitFilter, false);
-            b.addItem(W.id("fleets", "fl.cons"), W.line(() -> W.t("FLEETS_INCLUDES_SHIP_TYPE"), fleetQuery, () -> null));
+            b.addItem(W.id("fleets", "fl.cons"), W.line(() -> W.t("FLEETS_INCLUDES_SHIP_TYPE"), fleetQuery,
+                    between(fleetQuery, () -> W.field(ui.inTransitFilter, "checkBox"),
+                            () -> W.field(ui.fleetDesignFilters[0], "checkBox"))));
             for (int i = 0; i < ui.fleetDesignFilters.length; i++) {
                 filter(b, "f.fldesign." + i, fleetQuery, ui.fleetDesignFilters[i], false);
             }
@@ -562,5 +568,36 @@ final class FleetsScreen extends MapHostScreen {
 
     static List<String> list(String... s) {
         return Arrays.asList(s);
+    }
+
+    // Text the query panes draw with no shape of their own (the selected
+    // count, "Filter by:", the design headings): the band of the pane between
+    // the shapes drawn just above and just below it.
+    private static java.util.function.Supplier<java.awt.Shape> between(Component pane,
+            java.util.function.Supplier<? extends java.awt.Shape> above,
+            java.util.function.Supplier<? extends java.awt.Shape> below) {
+        return () -> {
+            java.awt.Shape a = above.get();
+            java.awt.Shape c = below.get();
+            if (pane == null || a == null || c == null) {
+                return null;
+            }
+            int top = a.getBounds().y + a.getBounds().height;
+            int bottom = c.getBounds().y;
+            return bottom > top ? new java.awt.Rectangle(0, top, pane.getWidth(), bottom - top) : null;
+        };
+    }
+
+    // The line drawn just above a shape: a band of its height over it.
+    private static java.util.function.Supplier<java.awt.Shape> above(Component pane,
+            java.util.function.Supplier<? extends java.awt.Shape> below) {
+        return () -> {
+            java.awt.Shape c = below.get();
+            if (pane == null || c == null) {
+                return null;
+            }
+            java.awt.Rectangle r = c.getBounds();
+            return new java.awt.Rectangle(0, Math.max(0, r.y - r.height), pane.getWidth(), r.height);
+        };
     }
 }

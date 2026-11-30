@@ -395,7 +395,13 @@ final class DesignScreen extends GameScreen {
 
     private void buildDesign(GraphBuilder b, final ShipDesign des) {
         final boolean editable = !des.active();
-        b.addItem(ControlId.structural("design.title"), GameControls.text(this::designTitle));
+        // Drawn at the top of the summary box (DesignUI drawSummaryInfo, its combatStatsArea).
+        NodeVtable title = GameControls.text(this::designTitle);
+        title.hotspot = GameControls.spot(config(), () -> {
+            java.awt.Rectangle box = Reflect.get(ui(), "combatStatsArea"); // DesignUI's, in configPanel's coordinates
+            return box == null ? null : new java.awt.Rectangle(box.x, box.y, box.width, config().scaled(45));
+        });
+        b.addItem(ControlId.structural("design.title"), title);
 
         // Size
         b.addItem(ControlId.structural("design.size"), part("size", () -> GameText.t("SHIP_DESIGN_SIZE_LABEL"),

@@ -53,12 +53,19 @@ final class RacesStatusTab {
         Empire emp = screen.selected();
         Empire pl = Game.player();
         b.setRegion("st-head");
-        Decl.line(b, "st-title", () -> pl.replaceTokens(Game.t("RACES_STATUS_THE_EMPIRE"), "alien"));
-        Decl.line(b, "st-vs", () -> Game.t("RACES_STATUS_VS"));
+        // Where RacesStatusUI.paintPlayerData / paintAIData draw them: the player's
+        // title and "vs." along the top, the other title right-aligned under its emblem.
+        header(b, "st-title", () -> pl.replaceTokens(Game.t("RACES_STATUS_THE_EMPIRE"), "alien"),
+                p -> new java.awt.Rectangle(p.scaled(160), p.scaled(30), p.scaled(370), p.scaled(50)));
+        header(b, "st-vs", () -> Game.t("RACES_STATUS_VS"),
+                p -> new java.awt.Rectangle(p.scaled(160), p.scaled(40), p.getWidth() - p.scaled(380), p.scaled(50)));
+        java.util.function.Function<BasePanel, java.awt.Rectangle> right = p -> new java.awt.Rectangle(
+                p.getWidth() - p.scaled(160) - p.scaled(370), p.scaled(85), p.scaled(370), p.scaled(40));
         if (emp.isPlayer()) {
-            Decl.line(b, "st-known", () -> Game.t("RACES_STATUS_KNOWN_EMPIRES", Game.player().contacts().size()));
+            header(b, "st-known", () -> Game.t("RACES_STATUS_KNOWN_EMPIRES", Game.player().contacts().size()), right);
         } else {
-            Decl.line(b, "st-ai",() -> screen.selected().replaceTokens(Game.t("RACES_STATUS_THE_EMPIRE"), "alien"));
+            header(b, "st-ai", () -> screen.selected().replaceTokens(Game.t("RACES_STATUS_THE_EMPIRE"), "alien"),
+                    right);
         }
         // Left to right as drawn: the player's history, the scale, then the
         // other empire's history (or, for the player, the value view).
@@ -85,7 +92,9 @@ final class RacesStatusTab {
         // The charts, as tables: one per category, a row per turn.
         b.beginStop("charts");
         GraphSheet sheet = new GraphSheet(b, "st-chart");
-        for (final int cat : CATS) {
+        for (int ci = 0; ci < CATS.length; ci++) {
+            final int cat = CATS[ci];
+            final int pane = ci; // its place in the game's 3 by 2 grid of charts
             boolean dual = cat == EmpireStatus.TECHNOLOGY;
             String plName = pl.raceName();
             String aiName = emp.raceName();
@@ -96,7 +105,9 @@ final class RacesStatusTab {
             int turns = GameSession.instance().galaxy().numberTurns();
             int empTurns = emp.status().lastViewTurn(pl);
             if (empTurns < 0) {
-                sheet.line(Ctl.atFields(Ctl.line(() -> Game.t("RACES_STATUS_NO_DATA")), this::panel, "fullBoxes[" + cat + "]"));
+                NodeVtable none = Ctl.line(() -> Game.t("RACES_STATUS_NO_DATA"));
+                none.hotspot = chartSpot(pane, 0);
+                sheet.line(none);
             }
             for (int i = 1; i <= turns; i++) {
                 final int turn = i;
@@ -109,16 +120,94 @@ final class RacesStatusTab {
                     cells.add(() -> value(screen.selected(), EmpireStatus.TECHNOLOGY_MAX, turn,
                             screen.selected().status().lastViewTurn(Game.player())));
                 }
-                @SuppressWarnings("unchecked")
-                Supplier<String>[] arr = cells.toArray(new Supplier[0]);
-                // The chart is drawn where the player view draws this category's
-                // ranking box (drawVsRankingsLists lays panes out as drawAllRankingsLists).
-                NodeVtable first = Ctl.atFields(Ctl.line(() -> Loc.get("ui", "races.turn", "turn", turn)),
-                        this::panel, "fullBoxes[" + cat + "]");
-                sheet.row(first, cat + "t" + turn, arr);
+                // Every cell of the row is the turn's slice of its chart, where the game plots it.
+                NodeVtable first = Ctl.line(() -> Loc.get("ui", "races.turn", "turn", turn));
+                first.hotspot = chartSpot(pane, turn);
+                List<GraphSheet.CellAt> at = new ArrayList<GraphSheet.CellAt>();
+                for (int c = 0; c < cells.size(); c++) {
+                    NodeVtable cell = Ctl.line(cells.get(c));
+                    cell.hotspot = chartSpot(pane, turn);
+                    at.add(new GraphSheet.CellAt(c + 1, cell));
+                }
+                sheet.rowAt(first, cat + "t" + turn, at);
             }
         }
         sheet.finish();
+    }
+
+    // A heading line where the status page draws it.
+    private void header(GraphBuilder b, String key, Supplier<String> text,
+            java.util.function.Function<BasePanel, java.awt.Rectangle> where) {
+        NodeVtable vt = Ctl.line(text);
+        vt.hotspot = new rotpa.module.game.Hotspot(panel(), () -> {
+            BasePanel p = panel();
+            return p == null || !p.isShowing() ? null : where.apply(p);
+        });
+        b.addItem(rotpa.core.graph.ControlId.structural(rotpa.core.graph.CompositeKey.of(key, "l")), vt);
+    }
+
+    /**
+     * Where RacesStatusUI draws a chart of the vs view (drawVsRankingsLists:
+     * a 3 by 2 grid from (s55, s170); drawHistoryPane: the plot inset s20 left
+     * and right, s50 top, s10 bottom; turn i plotted at startX +
+     * displayW * i / turns, no more than s20 after the turn before). Turn 0:
+     * the whole plot; otherwise that turn's slice, halfway to its neighbours.
+     */
+    private rotpa.module.game.Hotspot chartSpot(final int pane, final int turn) {
+        return new rotpa.module.game.Hotspot(panel(), () -> {
+            BasePanel p = panel();
+            if (p == null || !p.isShowing()) {
+                return null;
+            }
+            int x = p.scaled(55);
+            int y = p.scaled(170);
+            int w = p.getWidth() - 2 * p.scaled(55);
+            int h = p.getHeight() - y - p.scaled(10);
+            int pw = (w - p.scaled(20)) / 3;
+            int ph = h / 2;
+            int px = x + p.scaled(10) + (pane % 3) * pw;
+            int py = y + (pane / 3) * ph;
+            int x1 = px + p.scaled(20);
+            int w1 = pw - p.scaled(40);
+            int y1 = py + p.scaled(50);
+            int h1 = ph - p.scaled(60);
+            if (w1 <= 0 || h1 <= 0) {
+                return null;
+            }
+            int turns = GameSession.instance().galaxy().numberTurns();
+            if (turn <= 0 || turns <= 0) {
+                return new java.awt.Rectangle(x1, y1, w1, h1);
+            }
+            int startX = x1 + p.scaled(5);
+            int displayW = w1 - p.scaled(25) - p.scaled(5);
+            int maxStep = p.scaled(20);
+            int prev = startX;
+            int before = startX;
+            int at = startX;
+            int after = startX;
+            for (int i = 1; i <= Math.min(turns, turn + 1); i++) {
+                int pt = Math.min(startX + displayW * i / turns, prev + maxStep);
+                if (i == turn - 1) {
+                    before = pt;
+                }
+                if (i == turn) {
+                    at = pt;
+                }
+                if (i == turn + 1) {
+                    after = pt;
+                }
+                prev = pt;
+            }
+            if (turn == 1) {
+                before = startX;
+            }
+            if (turn >= turns) {
+                after = at + (at - before);
+            }
+            int left = (before + at) / 2;
+            int right = Math.max(left + 1, (at + after) / 2);
+            return new java.awt.Rectangle(left, y1, right - left, h1);
+        });
     }
 
     // A chart point: the value the game plots for that turn, if the empire's

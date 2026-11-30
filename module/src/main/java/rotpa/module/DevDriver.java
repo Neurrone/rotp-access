@@ -282,29 +282,40 @@ final class DevDriver {
         java.awt.Component root = rotp.Rotp.getFrame() == null ? null
                 : ((javax.swing.JFrame) rotp.Rotp.getFrame()).getRootPane();
         StringBuilder sb = new StringBuilder();
-        int[] counts = new int[5];
-        String[] names = {"OK", "NO-HOVER", "OUTSIDE", "NOT-DRAWN", "NO-HOTSPOT"};
+        String[] names = {"OK", "NO-HOVER", "OUTSIDE", "NOT-DRAWN", "NO-HOTSPOT", "SELECTS"};
+        int[] counts = new int[names.length];
         rotpa.core.graph.GraphNode was = nav.focusedNode();
+        java.util.List<rotpa.core.graph.GraphNode> nodes = new java.util.ArrayList<rotpa.core.graph.GraphNode>();
+        java.util.Map<rotpa.core.graph.GraphNode, java.util.List<java.awt.Rectangle>> drawn =
+                new java.util.IdentityHashMap<rotpa.core.graph.GraphNode, java.util.List<java.awt.Rectangle>>();
+        // Where each is drawn, read before any landing: the screen as the player has it.
         for (rotpa.core.graph.GraphNode n : nav.renderedNodes()) {
             if (!n.focusable || n.vtable == null) {
                 continue;
             }
-            int verdict;
+            nodes.add(n);
             Object hs = n.vtable.hotspot;
-            java.util.List<java.awt.Rectangle> areas = hs instanceof rotpa.module.game.Hotspot && root != null
-                    ? ((rotpa.module.game.Hotspot) hs).all(root) : java.util.Collections.<java.awt.Rectangle>emptyList();
-            long before = rotpa.module.game.Mouse.hovers();
-            land(n);
-            boolean hovered = rotpa.module.game.Mouse.hovers() != before;
-            if (!(hs instanceof rotpa.module.game.Hotspot)) {
+            drawn.put(n, hs instanceof rotpa.module.game.Hotspot && root != null
+                    ? ((rotpa.module.game.Hotspot) hs).all(root) : null);
+        }
+        for (rotpa.core.graph.GraphNode n : nodes) {
+            java.util.List<java.awt.Rectangle> areas = drawn.get(n);
+            int verdict;
+            if (areas == null) {
                 verdict = 4;
             } else if (areas.isEmpty()) {
                 verdict = 3;
-            } else if (!hovered) {
-                verdict = 1;
+            } else if (n.vtable.onFocus != null && (n.vtable.controlType == rotpa.core.graph.ControlTypes.TAB
+                    || n.vtable.selected != null)) {
+                // Landing on it changes the selection (a tab opens, an empire is chosen):
+                // not landed on here, so the rest is measured on the same screen.
+                verdict = 5;
             } else {
-                java.awt.Point p = rotpa.module.game.Mouse.lastHoverIn(root);
-                verdict = 2;
+                long before = rotpa.module.game.Mouse.hovers();
+                land(n);
+                java.awt.Point p = rotpa.module.game.Mouse.hovers() == before ? null
+                        : rotpa.module.game.Mouse.lastHoverIn(root);
+                verdict = p == null ? 1 : 2;
                 for (java.awt.Rectangle r : areas) {
                     if (p != null && r.contains(p)) {
                         verdict = 0;
@@ -312,7 +323,7 @@ final class DevDriver {
                 }
             }
             counts[verdict]++;
-            if (verdict != 0) {
+            if (verdict != 0 && verdict != 5) {
                 sb.append(names[verdict]).append("  ").append(n.id).append("  ")
                         .append(String.valueOf(rotpa.core.graph.GraphAnnouncer.composeFull(n)).replace(NL, ' '))
                         .append(NL);
