@@ -58,6 +58,33 @@ public final class Mouse {
                 false, MouseEvent.NOBUTTON));
     }
 
+    /**
+     * The hover of a mouse resting on a control's hotspot: at the centre of
+     * its main area, sent to the component drawn there (the deepest under
+     * that point). False when it has no drawn area now.
+     */
+    public static boolean hoverAt(Object hotspot) {
+        if (!(hotspot instanceof Hotspot)) {
+            return false;
+        }
+        Hotspot h = (Hotspot) hotspot;
+        Component owner = h.owner;
+        if (owner == null || !owner.isShowing()) {
+            return false;
+        }
+        java.awt.Rectangle r = h.in(owner);
+        if (r == null) {
+            return false;
+        }
+        Point p = center(r);
+        Component deep = javax.swing.SwingUtilities.getDeepestComponentAt(owner, p.x, p.y);
+        if (deep == null) {
+            deep = owner;
+        }
+        hover(deep, javax.swing.SwingUtilities.convertPoint(owner, p, deep));
+        return true;
+    }
+
     /** Hover there, then press, release and click the button with the modifiers held. */
     public static void click(Component c, Point p, int button, int modifiers) {
         hover(c, p);

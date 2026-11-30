@@ -60,6 +60,11 @@ public final class AdvisorWatch {
         if (target == null) {
             return;
         }
+        // A control's help is its tooltip: read when "Read tooltips
+        // automatically" is on, always in the UI buffer (shownLines).
+        if (!rotpa.core.nav.GraphNavigator.readTooltips.getAsBoolean()) {
+            return;
+        }
         AdviceBox box = target.getBox();
         // AdvisorPanel.drawAdvice: the box's top-left advice (where it has one), then its help.
         AdviceBox exit = AdvisorPanel.getButtonBox();

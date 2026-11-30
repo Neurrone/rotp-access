@@ -140,8 +140,12 @@ public class RotpaModule implements ModModule {
 
     private rotpa.core.graph.ControlId hoverFocus;
 
-    // Focus landing on a control with no hover of its own (a text line, a
-    // hotkey offered as a button): the game's last hover highlight goes.
+    // Focus landing on a control with no hover of its own: the mouse rests
+    // where the game draws it (its hotspot), as a player's mouse would, so
+    // the game shows its hover highlight and tooltip, and the on-demand
+    // advisor its help (owner, 2026-11-30: universal). A control with no
+    // drawn place (a line of the mod's, a hotkey offered as a button): the
+    // last hover goes.
     private void tickHover() {
         rotpa.core.graph.GraphNode n = nav.focusedNode();
         rotpa.core.graph.ControlId id = n == null ? null : n.id;
@@ -150,7 +154,10 @@ public class RotpaModule implements ModModule {
             return;
         }
         hoverFocus = id;
-        if (n.vtable.onFocus == null) {
+        if (n.vtable.onFocus != null) {
+            return;
+        }
+        if (!rotpa.module.game.Mouse.hoverAt(n.vtable.hotspot)) {
             rotpa.module.game.Mouse.leave();
         }
     }
