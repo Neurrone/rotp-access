@@ -152,6 +152,12 @@ final class SidePanes {
         return GameControls.click(row, s, button, modifiers, field);
     }
 
+    /** The game's hover on a shape field of the pane (the hover mirror: the advisor shows its help). */
+    static void hover(Supplier<Component> pane, String field) {
+        Component c = pane.get();
+        GameControls.hover(c, c == null ? null : Reflect.<Shape>get(c, field));
+    }
+
     /** Click a shape field of the pane with the game's own mouse handler; false (said and logged) when not drawn. */
     static boolean click(Supplier<Component> pane, String field, int button, int modifiers) {
         Component c = pane.get();

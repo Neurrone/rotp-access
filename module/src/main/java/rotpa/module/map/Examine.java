@@ -357,6 +357,8 @@ final class Examine {
         // The group says the title; the line is its value ("50, maximum 100").
         vt.announcements = Arrays.asList(new NodeAnnouncement(line, true, AnnouncementKinds.LABEL));
         vt.hotspot = SidePanes.whole(() -> SidePanes.find(pane));
+        // The pane's title, as the mouse on it: the on-demand advisor shows the pane's help.
+        vt.onFocus = () -> SidePanes.hover(() -> SidePanes.find(pane), "titleBox");
         b.addItem(cid, vt);
         urgent(b, cid, pane, urged, sys);
         b.popContext();
@@ -402,6 +404,7 @@ final class Examine {
             SidePanes.click(() -> SidePanes.find(pane), "titleBox", 1, 0);
         };
         vt.hotspot = SidePanes.spot(() -> SidePanes.find(pane), "titleBox");
+        vt.onFocus = () -> SidePanes.hover(() -> SidePanes.find(pane), "titleBox");
         b.addItem(ControlId.structural(CompositeKey.of(of, "urgent")), vt);
     }
 
@@ -465,6 +468,7 @@ final class Examine {
             c.governIfNeeded();
             repaint();
         };
+        bases.onFocus = () -> SidePanes.hover(() -> SidePanes.find("EmpireBasesPane"), "titleBox");
         b.addItem(id("col", "bases"), bases);
         urgent(b, id("col", "bases"), "EmpireBasesPane", Colony::govUrgeBases, sys);
         b.popContext();

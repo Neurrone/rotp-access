@@ -36,7 +36,13 @@ public final class Buffers {
     Buffers(final GraphNavigator nav, final EventLog events, SpeechPipeline speech) {
         this.nav = nav;
         this.controls = new BufferControls(manager, speech);
-        addFocusFed(CONTROL, () -> NodeLines.lines(nav.focusedNode()));
+        // The control's own lines, then what the on-demand advisor shows for it
+        // (spoken as it appears; kept here to review while the game shows it).
+        addFocusFed(CONTROL, () -> {
+            List<String> lines = new ArrayList<String>(NodeLines.lines(nav.focusedNode()));
+            lines.addAll(rotpa.module.extras.AdvisorWatch.shownLines());
+            return lines;
+        });
         add(LOG, events::lines).followLatest = true;
     }
 

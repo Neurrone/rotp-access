@@ -18,7 +18,7 @@ import rotpa.module.game.Reflect;
  * on, then each element's help as the hover reaches it, queued after the
  * focus readout. Its OK button (and the key that opened it) turns it off.
  */
-final class AdvisorWatch {
+public final class AdvisorWatch {
     // The player has the advisor switched on (AdvisorPanel.isAdvising).
     private boolean wasAdvising;
     // The game draws it now: its welcome has been said for this showing.
@@ -72,6 +72,45 @@ final class AdvisorWatch {
             sayKey(box.getTopLefteHelpKey());
         }
         say(IAdvisor.ADVISOR.helpText(target, box));
+    }
+
+    /**
+     * The help the advisor draws now for the hovered element (its top-left
+     * advice, then its help), as lines; empty while it is off, hidden or has
+     * nothing hovered. The UI buffer adds them after the focused control's
+     * own lines, so what the advisor says can be reviewed.
+     */
+    public static java.util.List<String> shownLines() {
+        java.util.List<String> out = new java.util.ArrayList<String>();
+        if (!AdvisorPanel.isAdvising() || !drawn()) {
+            return out;
+        }
+        IAdvice target = Reflect.get(IAdvisor.A, "target");
+        if (target == null) {
+            return out;
+        }
+        AdviceBox box = target.getBox();
+        AdviceBox exit = AdvisorPanel.getButtonBox();
+        String key = target == IAdvisor.EXIT_BOX || box == exit ? (exit == null ? null : exit.getTopLefteHelpKey())
+                : box == null ? null : box.getTopLefteHelpKey();
+        if (key != null && !key.isEmpty()) {
+            lines(IAdvisor.ADVISOR.text(key), out);
+        }
+        lines(target == IAdvisor.EXIT_BOX || box == exit ? IAdvisor.ADVISOR.helpText(null, null)
+                : IAdvisor.ADVISOR.helpText(target, box), out);
+        return out;
+    }
+
+    private static void lines(String html, java.util.List<String> out) {
+        if (html == null) {
+            return;
+        }
+        for (String line : rotpa.core.text.HtmlLines.lines(html)) {
+            String t = GameControls.clean(line).trim();
+            if (!t.isEmpty() && !"null".equals(t)) {
+                out.add(t);
+            }
+        }
     }
 
     // AdvisorPanel.paintComponent / paintOverMap: not on hold, with an avatar,
