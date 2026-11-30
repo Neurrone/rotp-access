@@ -152,3 +152,4 @@ These are settled: don't ask about them again. `plan.md` holds the design detail
 - Fleets screen: Escape on the map also backs out of the Adjust Ship Spending pane (as its Cancel), like the rally, deploy and transport panes (owner, 2026-11-30).
 - Fleets screen: Deploy Fleets drawn grey (no fleets selected) is read as unavailable, but Enter still does what the game does with a click and opens the empty deployment pane (owner, 2026-11-30).
 - Systems screen ring: the toolbar, then the view tabs, then the map, then the side panel, its System History, Help and Exit; the screen opens on the tabs (owner, 2026-11-30).
+- Enter on a map cell offers only what the screen's game takes on a click (MapHost.refusal: Systems takes stars; Fleets what its pane takes): one is selected at once, two or more open the picker, none says why (owner, 2026-11-30).

@@ -135,6 +135,30 @@ final class FleetsScreen extends MapHostScreen {
         return side == null || !side.isShowing() ? Integer.MAX_VALUE : side.getX();
     }
 
+    // What a click takes on this map now (FleetUI.clickSystem / clickFleet):
+    // the query pane takes your colonies and assignable fleets; the deploy
+    // pane assignable fleets and stars; the rally and transport panes stars;
+    // the spending pane nothing.
+    @Override
+    public String refusal(Sprite s) {
+        FleetUI ui = ui();
+        Empire pl = Empire.thePlayer();
+        boolean fleetsTaken = ui.showingQueryPanel() || "Deploy".equals(Reflect.get(ui, "currentPane"));
+        if (s instanceof ShipFleet && fleetsTaken) {
+            ShipFleet fl = (ShipFleet) s;
+            return pl.assignableFleets().contains(fl) ? null
+                    : Loc.get("ui", "empire.fleets.not_assignable", "name", MapText.fleetTitle(fl));
+        }
+        if (!(s instanceof StarSystem) || "Spending".equals(Reflect.get(ui, "currentPane"))) {
+            return Loc.get("ui", "state.unavailable");
+        }
+        StarSystem sys = (StarSystem) s;
+        if (ui.showingQueryPanel() && !(pl.sv.isColonized(sys.id) && pl.sv.empire(sys.id) == pl)) {
+            return Loc.get("ui", "empire.fleets.not_colony", "name", MapText.systemName(sys));
+        }
+        return null;
+    }
+
     @Override
     public void select(Sprite s) {
         FleetUI ui = ui();

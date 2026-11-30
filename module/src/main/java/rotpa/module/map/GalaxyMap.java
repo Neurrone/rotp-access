@@ -1137,13 +1137,23 @@ public final class GalaxyMap {
         }
         // (A host's order with no star in the cell: Enter selects there, as the game's click does.)
         List<Thing> here = new ArrayList<Thing>();
+        // Only what the screen's game takes on a click (a host's rules: the
+        // Systems map takes stars, the Fleets map what its pane takes).
+        MapHost host = MapHosts.shown();
+        String refused = null;
         for (Thing t : Glance.sorted(GameMap.index().in(m.east, m.north, m.size))) {
-            if (t.pointLike()) {
+            if (!t.pointLike()) {
+                continue;
+            }
+            String why = host == null || !(t.ref() instanceof Sprite) ? null : host.refusal((Sprite) t.ref());
+            if (why == null) {
                 here.add(t);
+            } else if (refused == null) {
+                refused = why;
             }
         }
         if (here.isEmpty()) {
-            speech.speak(join(ended, Loc.get("ui", "map.select.nothing")), true);
+            speech.speak(join(ended, refused != null ? refused : Loc.get("ui", "map.select.nothing")), true);
             return;
         }
         if (here.size() == 1) {

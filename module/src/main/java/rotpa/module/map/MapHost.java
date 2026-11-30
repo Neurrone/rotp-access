@@ -28,6 +28,16 @@ public interface MapHost {
     /** The game's hover, as a mouse resting on lead would set it (null clears it). */
     void hover(Sprite lead);
 
+    /**
+     * Why the game would not take this thing on a click here, or null when it
+     * would. Enter on a cell offers only what the game takes: one such thing
+     * is selected at once, two or more open the picker, none says why
+     * (owner, 2026-11-30).
+     */
+    default String refusal(Sprite s) {
+        return null;
+    }
+
     /** Enter on a thing of the cell (the picker's choice when there are several); the host speaks the result. */
     void select(Sprite s);
 

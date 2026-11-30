@@ -96,6 +96,12 @@ final class SystemsScreen extends MapHostScreen {
         return side == null || !side.isShowing() ? Integer.MAX_VALUE : side.getX();
     }
 
+    // SystemsUI.clickingOnSprite ignores ships: only stars are taken.
+    @Override
+    public String refusal(Sprite s) {
+        return s instanceof StarSystem ? null : Loc.get("ui", "empire.systems.not_selectable");
+    }
+
     @Override
     public void select(Sprite s) {
         SystemsUI ui = ui();
