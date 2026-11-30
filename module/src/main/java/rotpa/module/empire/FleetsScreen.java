@@ -758,7 +758,10 @@ final class FleetsScreen extends MapHostScreen {
         if (fleetAction != null) {
             b.beginStop("fleets.flaction");
             b.addItem(W.id("fleets", "fl.ships"), W.line(this::shipsText, fleetAction));
-            button(b, "fl.deploy", fleetAction, "deployBox", () -> W.t("FLEETS_DEPLOY_FLEETS"), this::startOrder);
+            // Drawn grey with no fleet selected, yet its click still opens the deploy pane
+            // (FleetMassQueryPanel.FleetAction): read as drawn, the click left to the game.
+            button(b, "fl.deploy", fleetAction, "deployBox", () -> W.t("FLEETS_DEPLOY_FLEETS"),
+                    () -> !ui().filteredFleets.isEmpty(), false, this::startOrder);
         }
         bottomPanels(b, ui, data);
 
@@ -1035,12 +1038,18 @@ final class FleetsScreen extends MapHostScreen {
     // A button the game always draws, greyed (and doing nothing) while live is false: listed, read as unavailable.
     private void button(GraphBuilder b, String key, Component owner, String field, Supplier<String> label,
             BooleanSupplier live, Supplier<String> then) {
+        button(b, key, owner, field, label, live, true, then);
+    }
+
+    // blocks: the game's click does nothing while greyed (said instead); else the click is still the game's.
+    private void button(GraphBuilder b, String key, Component owner, String field, Supplier<String> label,
+            BooleanSupplier live, boolean blocks, Supplier<String> then) {
         if (owner == null || !GameControls.painted(W.field(owner, field))) {
             return;
         }
         NodeVtable vt = GameControls.button(label, live, null);
         W.painted(vt, owner, () -> W.field(owner, field), () -> {
-            if (!live.getAsBoolean()) {
+            if (blocks && !live.getAsBoolean()) {
                 return;
             }
             String t = then == null ? null : then.get();
@@ -1050,7 +1059,7 @@ final class FleetsScreen extends MapHostScreen {
         });
         NodeVtable.Click click = vt.onClick;
         vt.onClick = (btn, mods) -> {
-            if (btn == 1 && !live.getAsBoolean()) {
+            if (blocks && btn == 1 && !live.getAsBoolean()) {
                 Speech.say(Loc.get("ui", "state.unavailable")); // the game's click does nothing
                 return;
             }
