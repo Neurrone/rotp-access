@@ -198,8 +198,11 @@ final class FleetsScreen extends MapHostScreen {
         }
         List<String> parts = new ArrayList<String>();
         if (ref instanceof StarSystem) {
+            // (The one the map counts as the selection says "selected" already.)
             if (ui.filteredSystems.contains(ref)) {
-                parts.add(Loc.get("ui", "state.selected"));
+                if (ref != selection()) {
+                    parts.add(Loc.get("ui", "state.selected"));
+                }
             } else if (ui.selectedSystems.contains(ref)) {
                 parts.add(Loc.get("ui", "empire.fleets.filtered_out"));
             }
@@ -212,7 +215,9 @@ final class FleetsScreen extends MapHostScreen {
             }
         } else if (ref instanceof ShipFleet) {
             if (ui.filteredFleets.contains(ref)) {
-                parts.add(Loc.get("ui", "state.selected"));
+                if (ref != selection()) {
+                    parts.add(Loc.get("ui", "state.selected"));
+                }
             } else if (ui.selectedFleets.contains(ref)) {
                 parts.add(Loc.get("ui", "empire.fleets.filtered_out"));
             }
