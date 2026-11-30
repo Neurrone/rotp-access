@@ -83,6 +83,28 @@ final class RacesDialogs {
         }
 
         // A row's control stands on that row's box and arrows (ManageSpiesUI keeps one per row).
+        /**
+         * A text the dialog draws in a row with no box of its own (a recalled
+         * diplomat's note in place of Audience): found by its text within the
+         * band of that row, given by another of the row's boxes.
+         */
+        NodeVtable inRow(NodeVtable vt, final int row, final String field,
+                final java.util.function.Supplier<String> text) {
+            vt.hotspot = rotpa.module.game.DrawnText.spot(text, () -> {
+                java.awt.Component p = pane();
+                Object arr = Reflect.get(p, field);
+                java.awt.Component root = rotpa.module.game.DrawnText.root();
+                if (p == null || root == null || !p.isShowing() || !(arr instanceof List)
+                        || row >= ((List<?>) arr).size() || !(((List<?>) arr).get(row) instanceof java.awt.Shape)) {
+                    return null;
+                }
+                java.awt.Rectangle r = ((java.awt.Shape) ((List<?>) arr).get(row)).getBounds();
+                return javax.swing.SwingUtilities.convertRectangle(p,
+                        new java.awt.Rectangle(0, r.y - 2, p.getWidth(), r.height + 4), root);
+            });
+            return vt;
+        }
+
         NodeVtable at(NodeVtable vt, final int row, final String... fields) {
             final java.awt.Component p = pane();
             vt.hotspot = new rotpa.module.game.Hotspot(p, () -> {
@@ -142,7 +164,9 @@ final class RacesDialogs {
                     b.addItem(ControlId.referenced(v, CompositeKey.of("md", "name", v.empId())),
                             scrolls(Ctl.line(v::raceName), i, list.size()));
                     b.addItem(ControlId.structural(CompositeKey.of("md", "aud", v.empId())),
-                            at(scrolls(audience(v), i, list.size()), i, "audienceBoxes"));
+                            recalledLabel(v) != null ? inRow(scrolls(audience(v), i, list.size()), i, "diploBoxes",
+                                    () -> recalledLabel(v))
+                                    : at(scrolls(audience(v), i, list.size()), i, "audienceBoxes"));
                     if (!finalWar) {
                         b.addItem(ControlId.structural(CompositeKey.of("md", "recall", v.empId())),
                                 at(scrolls(recall(v), i, list.size()), i, "diploBoxes"));
