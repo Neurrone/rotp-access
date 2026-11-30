@@ -196,8 +196,11 @@ final class SabotageScreen extends NoticeScreen {
             b.addItem(ControlId.structural("sab-result"), Ctl.line(this::result));
         }
         ControlId cont = ControlId.structural(CompositeKey.of("sab-continue", state()));
-        b.addItem(cont, Ctl.button(() -> Game.t(state() == SHOW_RESULTS ? "CLICK_CONTINUE" : "CLICK_SKIP"), null,
-                () -> Game.press(KeyEvent.VK_ESCAPE)));
+        java.util.function.Supplier<String> note = () -> Game.t(state() == SHOW_RESULTS ? "CLICK_CONTINUE" : "CLICK_SKIP");
+        rotpa.core.graph.NodeVtable go = Ctl.button(note, null, () -> Game.press(KeyEvent.VK_ESCAPE));
+        // The game's click-to-continue note at the foot (a click anywhere does it).
+        go.hotspot = rotpa.module.game.DrawnText.spot(note);
+        b.addItem(cont, go);
         b.setStart(cont);
     }
 
