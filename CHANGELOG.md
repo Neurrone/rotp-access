@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## V0.2.0
 
 - The map toolbar's "?" is named by what it does: "Advisor" while the game's "help shows the advisor" setting is on (it then toggles the on-demand advisor), otherwise "Help".
 - Help bubbles (the game's help and info panels, such as a tech's info on the research screen) are in the UI buffer line by line, as the game draws them. "Next" is offered only where the help has another page, as "Next page, page 1 of 2"; elsewhere it only closed the help.
