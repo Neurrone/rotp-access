@@ -430,6 +430,7 @@
   "map.buttons": "Navigation bar",
   "map.stop": "Galactic map",
   "map.help_sprite": "Help",
+  "map.help_sprite.advisor": "Advisor",
   "map.help_sprite.hotkeys": "list the hot keys",
   "map.clean.locked": "also clean locked colonies",
   "map.capital.none": "No capital",

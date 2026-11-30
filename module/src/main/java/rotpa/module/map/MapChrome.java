@@ -302,7 +302,10 @@ public final class MapChrome {
             };
         }
         if (s instanceof HelpSprite) {
-            return () -> Loc.get("ui", "map.help_sprite");
+            // Named by what its click does (HelpSprite.click): with the game's
+            // "help shows the advisor" setting on, it toggles the advisor.
+            return () -> Loc.get("ui", rotp.ui.game.AdvisorPanel.helpShowAdvisor.get() ? "map.help_sprite.advisor"
+                    : "map.help_sprite");
         }
         if (s == rotp.ui.game.IAdvisor.EXIT_BOX) {
             return () -> GameText.t("ON_DEMAND_ADVISOR_BUTTON_OK");
