@@ -3,6 +3,7 @@
 ## Unreleased
 
 - The galaxy map's sections now go round in screen order with `Tab` and `Shift+Tab`: the navigation bar, the toolbar, the galactic map, the side panel, the alerts. The map is a real stop named "Galactic map", so `Shift+Tab` from the side panel goes back to it; `Escape` anywhere else also returns to it.
+- The Fleets and Systems screens work the same way: their map is a "Galactic map" section, the toolbar comes just before it, Systems' view tabs before the toolbar, and the screen's panels after it; `Escape` in a panel returns to the map. Opening Fleets lands on Select Fleets, opening Systems on the system panel.
 - The toolbar on the map's left edge is in four groups, reached with `Alt+Up` and `Alt+Down`: map display, settings and help, status, research and treasury. The bottom bar is called the navigation bar.
 - Coming back to the map from a screen opened from it (a research field, a toolbar setting) puts focus back where it was. Every screen now keeps its focus while something covers it, such as Transfer Funds over the Colonies screen; a screen you left and open again starts at its top.
 - On the map, `Ctrl+Up` and `Ctrl+Down` review the cursor's cell, one thing per line, then its coordinates.

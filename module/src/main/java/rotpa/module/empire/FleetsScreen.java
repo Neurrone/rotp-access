@@ -200,6 +200,13 @@ final class FleetsScreen extends MapHostScreen {
 
     // ---- the panels ----
 
+    // Entering the screen lands on its Select Fleets panel (owner, 2026-11-30);
+    // Tab and Shift+Tab go round in screen order from there.
+    @Override
+    public Object initialFocusStop() {
+        return "fleets.fleets";
+    }
+
     @Override
     public void buildPanels(GraphBuilder b) {
         FleetUI ui = ui();

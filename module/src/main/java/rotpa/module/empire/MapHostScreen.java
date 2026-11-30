@@ -11,7 +11,6 @@ import rotpa.core.graph.GraphBuilder;
 import rotpa.core.loc.Loc;
 import rotpa.core.nav.GraphNavigator;
 import rotpa.core.nav.KeyOffer;
-import rotpa.module.Speech;
 import rotpa.module.game.GameKeys;
 import rotpa.module.game.GameText;
 import rotpa.module.map.GalaxyMap;
@@ -21,15 +20,19 @@ import rotpa.module.screens.GameScreen;
 
 /**
  * A management screen built round the galaxy map (Fleets, Systems): the map
- * cursor works over its map (it is a {@link MapHost}), and Tab goes into its
- * panels as Tab on the main map examines the selection. In the panels the
- * screen's controls are a graph; Shift+Tab or Escape go back to the cursor,
- * and Escape on the cursor is the game's (it leaves the screen).
+ * cursor works over its map (it is a {@link MapHost}). Its Tab stops go
+ * round in screen order: the toolbar on the map's left edge, the galactic
+ * map (one node, as on the main map: while it has focus the cursor keys are
+ * the map's; focus starts there), then the screen's panels and buttons
+ * (owner, 2026-11-30). Escape anywhere off the map comes
+ * back to it; Escape on the map is the game's (it leaves the screen).
  */
 abstract class MapHostScreen extends GameScreen implements MapHost {
+    static final String MAP = "map";
+
     protected final GraphNavigator nav;
     protected final GalaxyMap map;
-    private boolean inPanels;
+    private long namedTick = -1;
 
     MapHostScreen(Class<? extends BasePanel> type, GraphNavigator nav, GalaxyMap map) {
         super(type);
@@ -38,38 +41,41 @@ abstract class MapHostScreen extends GameScreen implements MapHost {
         MapHosts.register(this);
     }
 
+    /** Focus is off the map (in a panel or the map controls). */
     boolean inPanels() {
-        return inPanels;
+        if (nav.screen() != this) {
+            return false;
+        }
+        rotpa.core.graph.GraphNode n = nav.focusedNode();
+        return n != null && !MAP.equals(n.stopKey);
     }
 
     IMapHandler handler() {
         return (IMapHandler) panel();
     }
 
-    /** The screen's title and state, said when it opens and before the cursor's glance. */
+    /** The screen's title and state, said when it opens. */
     abstract String title();
 
-    /** The panels' graph (Tab from the cursor). */
+    /** Bars that switch the screen's view (the Systems tabs): the stops before the toolbar. */
+    void buildBars(GraphBuilder b) {
+    }
+
+    /** The panels' graph (the stops after the map). */
     abstract void buildPanels(GraphBuilder b);
 
     /** The game's hot-key help label for this screen (its *_HELP_HK). */
     abstract String hotKeysLabel();
 
     @Override
-    public boolean isActive() {
-        boolean active = super.isActive();
-        if (!active) {
-            inPanels = false;
-        }
-        return active;
+    public String screenName() {
+        namedTick = map.ticks();
+        return title();
     }
 
     @Override
-    public String screenName() {
-        if (inPanels) {
-            return title();
-        }
-        return Loc.get("ui", "empire.map_title", "title", title(), "glance", map.cursorGlance());
+    public Object initialFocusStop() {
+        return MAP;
     }
 
     @Override
@@ -79,20 +85,26 @@ abstract class MapHostScreen extends GameScreen implements MapHost {
 
     @Override
     public boolean holdsNavKeys() {
-        return inPanels;
+        return inPanels();
     }
 
     @Override
     public void build(GraphBuilder b) {
-        if (inPanels) {
-            buildPanels(b);
-            rotpa.module.map.MapChrome.controls(b, mapPanel(), key());
-        }
+        // The same places as on the galactic map's ring: bars that switch the
+        // view first, the toolbar down the map's left edge just before the
+        // map, then the panels on the right (the screen's own buttons last).
+        buildBars(b);
+        rotpa.module.map.MapChrome.controls(b, mapPanel(), key());
+        b.beginStop(MAP);
+        // The screen's name was said in this tick: the landing says just the cell.
+        b.addItem(rotpa.core.graph.ControlId.structural(rotpa.core.graph.CompositeKey.of(key(), "galactic-map")),
+                map.mapNode(() -> namedTick == map.ticks()));
+        buildPanels(b);
     }
 
     @Override
     public boolean onCancel() {
-        if (inPanels) {
+        if (inPanels()) {
             leavePanels();
             return true;
         }
@@ -100,10 +112,7 @@ abstract class MapHostScreen extends GameScreen implements MapHost {
     }
 
     void leavePanels() {
-        inPanels = false;
-        nav.blur();
-        Speech.say(Loc.get("ui", "map.then", "first", Loc.get("ui", "map.back_to_map"), "then",
-                map.cursorGlance()));
+        nav.focusStop(MAP); // the map's landing reads the cell
     }
 
     // ---- MapHost ----
@@ -115,7 +124,7 @@ abstract class MapHostScreen extends GameScreen implements MapHost {
 
     @Override
     public boolean cursorActive() {
-        return nav.screen() == this && !inPanels;
+        return nav.screen() == this && !inPanels();
     }
 
     @Override
@@ -141,15 +150,14 @@ abstract class MapHostScreen extends GameScreen implements MapHost {
     @Override
     public void examine() {
         hover(null);
-        nav.blur();
-        inPanels = true;
+        nav.onAction(rotpa.core.nav.NavAction.NEXT_STOP); // Tab from the map: the next stop
     }
 
     /** The game's own hot keys on this screen (its help text), minus those the cursor takes over. */
     @Override
     public List<KeyOffer> keys() {
         List<KeyOffer> out = new ArrayList<KeyOffer>();
-        if (inPanels) {
+        if (inPanels()) {
             return out;
         }
         String help = GameText.t(hotKeysLabel());

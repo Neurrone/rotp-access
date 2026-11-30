@@ -197,7 +197,7 @@ public final class GalaxyMap {
     private long ticks;
 
     /** Pump ticks seen (MapScreen tells a landing in the tick its name was said). */
-    long ticks() {
+    public long ticks() {
         return ticks;
     }
 
@@ -209,6 +209,15 @@ public final class GalaxyMap {
      * lines are the cell's things, one per line, then the coordinates.
      */
     NodeVtable mapNode() {
+        return mapNode(screen::justNamed);
+    }
+
+    /**
+     * The galactic map's node on any screen whose map the cursor drives (the
+     * main map, a MapHost's); justNamed: the screen's name was just said, so
+     * the landing leaves out the stop's own name.
+     */
+    public NodeVtable mapNode(java.util.function.BooleanSupplier justNamed) {
         NodeVtable vt = new NodeVtable();
         vt.controlType = ControlTypes.TEXT;
         List<NodeAnnouncement> parts = new ArrayList<NodeAnnouncement>();
@@ -219,7 +228,7 @@ public final class GalaxyMap {
             if (targeting != null) {
                 return targeting.instruction();
             }
-            return screen.justNamed() ? null : Loc.get("ui", "map.stop");
+            return justNamed.getAsBoolean() ? null : Loc.get("ui", "map.stop");
         }, AnnouncementKinds.LABEL));
         parts.add(NodeAnnouncement.kinded(() -> {
             if (GameSession.performingTurn()) {
@@ -234,13 +243,12 @@ public final class GalaxyMap {
         MapMemory cell = mem();
         vt.subject = Arrays.asList("cell", cell.east, cell.north, cell.size); // the buffer starts over on a move
         vt.onFocus = () -> {
-            if (!GameSession.performingTurn() && mapShown()) {
+            if (!GameSession.performingTurn() && (mapShown() || hostShown())) {
                 landing = landed();
                 followPending = false;
             }
         };
-        vt.hotspot = new rotpa.module.game.Hotspot(GameMap.mainUI() == null ? null : GameMap.mainUI().map(),
-                this::cursorRect);
+        vt.hotspot = new rotpa.module.game.Hotspot(GameMap.mapPanel(), this::cursorRect);
         return vt;
     }
 
@@ -249,7 +257,7 @@ public final class GalaxyMap {
 
     // The cursor cell on the main map, in its own coordinates.
     private java.awt.Rectangle cursorRect() {
-        rotp.ui.main.GalaxyMapPanel p = GameMap.mainUI() == null ? null : GameMap.mainUI().map();
+        rotp.ui.main.GalaxyMapPanel p = GameMap.mapPanel(); // the map the cursor is on
         if (p == null) {
             return null;
         }

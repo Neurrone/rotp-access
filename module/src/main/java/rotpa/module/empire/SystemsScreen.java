@@ -134,13 +134,18 @@ final class SystemsScreen extends MapHostScreen {
 
     // ---- the panels ----
 
+
+    // Entering the screen lands on its own panel, the system shown (owner,
+    // 2026-11-30); Tab and Shift+Tab go round in screen order from there.
     @Override
     public Object initialFocusStop() {
         return "systems.panel";
     }
 
+    // The view tabs along the top: before the toolbar, as the galactic map's
+    // navigation bar is (owner, 2026-11-30: the same places in every ring).
     @Override
-    void buildPanels(GraphBuilder b) {
+    void buildBars(GraphBuilder b) {
         final SystemsUI ui = ui();
         b.beginStop("systems.tabs");
         b.startRow("systems.tabs");
@@ -149,7 +154,11 @@ final class SystemsScreen extends MapHostScreen {
             b.addItem(W.id("systems", "tab", i), tabNode(ui, titlePanel, i));
         }
         b.endRow();
+    }
 
+    @Override
+    void buildPanels(GraphBuilder b) {
+        final SystemsUI ui = ui();
         b.beginStop("systems.panel");
         BasePanel info = Reflect.get(ui, "displayPanel");
         Component graphic = Reflect.get(info, "graphicPane");
@@ -202,6 +211,7 @@ final class SystemsScreen extends MapHostScreen {
         historyLines(b, ui, history);
 
         b.beginStop("systems.screen");
+        BasePanel titlePanel = Reflect.get(ui, "titlePanel");
         b.addItem(W.id("systems", "help"), W.hints(W.painted(GameControls.button(() -> Loc.get("ui", "races.help"),
                 null, null), titlePanel, () -> W.field(titlePanel, "helpBox"), null),
                 () -> Hints.of().add("hint.backslash", Loc.get("ui", "races.hotkeys")).lines()));
