@@ -4,6 +4,7 @@ import java.awt.geom.Rectangle2D;
 import java.util.ArrayList;
 import java.util.List;
 
+import rotp.model.Sprite;
 import rotp.model.empires.Empire;
 import rotp.model.galaxy.Ship;
 import rotp.model.galaxy.ShipFleet;
@@ -35,8 +36,21 @@ final class Routes {
     private Routes() {
     }
 
-    /** One drawn line: from a point (game coordinates) to a star. */
-    record Route(String name, float x0, float y0, StarSystem dest) {
+    /**
+     * One drawn line: from (x0, y0), where the game draws its start, to a
+     * star (game coordinates). (sx, sy): where the route starts in the game,
+     * the ship's own position, in the cell the map places the ship; it
+     * differs from the drawn start for a fleet drawn beside its star.
+     */
+    record Route(String name, float x0, float y0, StarSystem dest, float sx, float sy) {
+        Route(String name, float x0, float y0, StarSystem dest) {
+            this(name, x0, y0, dest, x0, y0);
+        }
+
+        /** The distance the route covers in the game. */
+        double travel() {
+            return Math.hypot(dest.x() - sx, dest.y() - sy);
+        }
     }
 
     /** Every line the map draws now (as its last paint did, minus the debug view). */
@@ -165,8 +179,25 @@ final class Routes {
         } else {
             return null;
         }
+        // FlightPathSprite.drawShipPath starts the line at the ship's icon
+        // (centerMapX/Y). A fleet that orbits, leaves or rallies is drawn
+        // beside its star (ShipFleet.mapX/mapY), so its line starts there; a
+        // ship in transit is drawn at its position, which its icon covers.
+        float x0 = sh.x();
+        float y0 = sh.y();
+        GalaxyMapPanel map = GameMap.mapPanel();
+        if (map != null && !sh.inTransit() && sh instanceof Sprite) {
+            Float gx = Reflect.call(map, "objX", new Class<?>[] {int.class}, ((Sprite) sh).centerMapX(map));
+            Float gy = Reflect.call(map, "objY", new Class<?>[] {int.class}, ((Sprite) sh).centerMapY(map));
+            if (gx != null && gy != null) {
+                x0 = gx;
+                y0 = gy;
+            } else {
+                ModLog.error("routes: cannot place the start of " + name + "'s line as drawn; using its position", null);
+            }
+        }
         return new Route(Loc.get("ui", "route.fleet", "fleet", name, "dest", Glance.systemName(dest)),
-                sh.x(), sh.y(), dest);
+                x0, y0, dest, sh.x(), sh.y());
     }
 
     /**
@@ -186,17 +217,20 @@ final class Routes {
         double minY = Math.min(box[1], box[3]);
         double maxY = Math.max(box[1], box[3]);
         Rectangle2D cell = new Rectangle2D.Double(minX, minY, maxX - minX, maxY - minY);
-        double cx = f.gameX(east);
-        double cy = f.gameY(north);
         List<String> parts = new ArrayList<String>();
         for (Route r : routes) {
             double x1 = r.dest().x();
             double y1 = r.dest().y();
-            if (!cell.intersectsLine(r.x0(), r.y0(), x1, y1) && !cell.contains(r.x0(), r.y0())) {
+            boolean start = in(minX, maxX, minY, maxY, r.sx(), r.sy());
+            if (!start && !cell.intersectsLine(r.x0(), r.y0(), x1, y1) && !cell.contains(r.x0(), r.y0())) {
                 continue;
             }
-            boolean start = in(minX, maxX, minY, maxY, r.x0(), r.y0());
             boolean end = in(minX, maxX, minY, maxY, x1, y1);
+            double[] span = clip(minX, maxX, minY, maxY, r.x0(), r.y0(), x1, y1);
+            double len = Math.hypot(x1 - r.x0(), y1 - r.y0());
+            if (!start && !end && (span == null || (span[1] - span[0]) * len < GRAZE * (maxX - minX))) {
+                continue; // the line only grazes a corner: on screen it runs beside this cell
+            }
             if (start && end) {
                 parts.add(Loc.get("ui", "route.both", "name", r.name()));
             } else if (start) {
@@ -204,13 +238,14 @@ final class Routes {
             } else if (end) {
                 parts.add(Loc.get("ui", "route.end", "name", r.name()));
             } else {
-                double dx = x1 - r.x0();
-                double dy = y1 - r.y0();
-                double len = Math.hypot(dx, dy);
-                double t = len <= 0 ? 0 : ((cx - r.x0()) * dx + (cy - r.y0()) * dy) / (len * len);
-                t = Math.max(0, Math.min(1, t));
-                parts.add(Loc.get("ui", "route.along", "name", r.name(), "along", oneDecimal(t * len),
-                        "togo", oneDecimal((1 - t) * len)));
+                // The middle of the stretch of line inside the cell.
+                double t = (span[0] + span[1]) / 2;
+                // Distances as the game travels them: from the ship's position,
+                // though the line may be drawn from its icon beside the star.
+                double togo = (1 - t) * len;
+                double along = Math.max(0, r.travel() - togo);
+                parts.add(Loc.get("ui", "route.along", "name", r.name(), "along", oneDecimal(along),
+                        "togo", oneDecimal(togo)));
             }
         }
         if (parts.isEmpty()) {
@@ -227,6 +262,35 @@ final class Routes {
                     : Loc.get("ui", "route.repeated", "line", e.getKey(), "count", e.getValue()));
         }
         return Loc.get("ui", parts.size() == 1 ? "route.one" : "route.many", "routes", String.join("; ", said));
+    }
+
+    // A line crossing less of a cell than this share of its width grazes it.
+    private static final double GRAZE = 0.1;
+
+    // Liang-Barsky: the part [t0, t1] of the segment inside the box, or null.
+    private static double[] clip(double minX, double maxX, double minY, double maxY, double x0, double y0, double x1,
+            double y1) {
+        double t0 = 0;
+        double t1 = 1;
+        double dx = x1 - x0;
+        double dy = y1 - y0;
+        double[] p = {-dx, dx, -dy, dy};
+        double[] q = {x0 - minX, maxX - x0, y0 - minY, maxY - y0};
+        for (int i = 0; i < 4; i++) {
+            if (p[i] == 0) {
+                if (q[i] < 0) {
+                    return null;
+                }
+            } else {
+                double t = q[i] / p[i];
+                if (p[i] < 0) {
+                    t0 = Math.max(t0, t);
+                } else {
+                    t1 = Math.min(t1, t);
+                }
+            }
+        }
+        return t0 <= t1 ? new double[] {t0, t1} : null;
     }
 
     // The cell's own half-open square (its west and south edges in, as cells hold things).
