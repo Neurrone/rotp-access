@@ -208,8 +208,7 @@ final class SystemsScreen extends MapHostScreen {
         return "systems.tabs";
     }
 
-    // The view tabs along the top: before the toolbar, as the galactic map's
-    // navigation bar is (owner, 2026-11-30: the same places in every ring).
+    // The view tabs along the top: after the toolbar, just before the map (owner, 2026-11-30).
     @Override
     void buildBars(GraphBuilder b) {
         final SystemsUI ui = ui();

@@ -35,7 +35,7 @@ The Systems screen, the game's `S` key on the map, is a map too, with the same k
 - Its tabs, Explore, Expand, Exploit and Exterminate, change what each star adds to its description: the label the game draws under the star and its alert.
 - The scanner's first category is the current tab: its subcategories are the kinds of star the tab marks with an alert cross, in the current year or turn display (the game's `Y` key switches it, and Expand and Exploit mark differently in each). For example on Expand: event at your system, colonizable but guarded, colonizable now, colonizable after research, no planet. Switching tabs switches the category.
 - `Enter` on a star selects it, and the side panel shows it. Moving the cursor does not change the side panel.
-- `Tab` goes to the tabs and the panel: the system's name and planet, flag, alert, notes and history.
+- Opening the screen lands on its tabs. `Tab` and `Shift+Tab` go round: the toolbar on the map's left edge, the tabs, the map ("Galactic map: Explore" and so on), the side panel (the system's name and planet, flag, alert and notes), its System History (the system's events by turn, as text), then Help and Exit.
 
 ## Your colony on the map
 

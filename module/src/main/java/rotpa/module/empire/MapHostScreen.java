@@ -66,7 +66,7 @@ abstract class MapHostScreen extends GameScreen implements MapHost {
     /** The screen's title and state, said when it opens. */
     abstract String title();
 
-    /** Bars that switch the screen's view (the Systems tabs): the stops before the toolbar. */
+    /** Bars that switch the screen's view (the Systems tabs): the stops between the toolbar and the map. */
     void buildBars(GraphBuilder b) {
     }
 
@@ -99,11 +99,11 @@ abstract class MapHostScreen extends GameScreen implements MapHost {
 
     @Override
     public void build(GraphBuilder b) {
-        // The same places as on the galactic map's ring: bars that switch the
-        // view first, the toolbar down the map's left edge just before the
-        // map, then the panels on the right (the screen's own buttons last).
-        buildBars(b);
+        // The toolbar down the map's left edge, then bars that switch the view
+        // (the Systems tabs), then the map, then the panels on the right (the
+        // screen's own buttons last) (owner, 2026-11-30).
         rotpa.module.map.MapChrome.controls(b, mapPanel(), key());
+        buildBars(b);
         b.beginStop(MAP);
         // The screen's name was said in this tick: the landing says just the cell.
         rotpa.core.graph.NodeVtable mapVt = map.mapNode(() -> namedTick == map.ticks(), this::stopLabel);
