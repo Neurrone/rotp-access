@@ -193,7 +193,8 @@ final class Routes {
                 x0 = gx;
                 y0 = gy;
             } else {
-                ModLog.error("routes: cannot place the start of " + name + "'s line as drawn; using its position", null);
+                ModLog.error("routes: cannot place the start of " + name + "'s line as drawn; using its position",
+                        null);
             }
         }
         return new Route(Loc.get("ui", "route.fleet", "fleet", name, "dest", Glance.systemName(dest)),
