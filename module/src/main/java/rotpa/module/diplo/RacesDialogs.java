@@ -393,6 +393,9 @@ final class RacesDialogs {
                     }
                 };
             }
+            if (field != null) {
+                vt.hotspot = rotpa.module.game.GameControls.spot(field); // the game's text field itself
+            }
             b.addItem(ControlId.structural("rename-field"), vt);
             b.addItem(ControlId.structural("rename-ok"), Ctl.shapeButton(() -> Game.t("SHIP_DESIGN_RENAME_OK"),
                     pane(), () -> Reflect.get(pane(), "createButtonArea"), null));
