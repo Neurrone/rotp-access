@@ -424,11 +424,40 @@ final class ShipBattleScreen extends GameScreen {
             vt.controlType = ControlTypes.BUTTON;
             vt.announcements = Arrays.asList(NodeAnnouncement.kinded(() -> a.label(cur), AnnouncementKinds.LABEL));
             vt.onActivate = () -> choose(a);
-            // The game draws this action as a button of the hovered cell, when it is one there.
-            vt.hotspot = new rotpa.module.game.Hotspot(ui, () -> Actions.paintedBounds(ui, a));
+            // The game draws this action as a button of the hovered cell, when it is one there,
+            // with a numbered tab on that cell; the tab is where it is hovered (the button may lie
+            // over another cell, and hovering that cell would replace the buttons).
+            vt.hotspot = new rotpa.module.game.Hotspot(ui, () -> {
+                Rectangle q = Actions.quickBounds(ui, a);
+                return q != null ? q : Actions.paintedBounds(ui, a);
+            }).with(() -> Actions.paintedBounds(ui, a));
+            vt.onFocus = () -> hoverAction(ui, m, a);
             b.addItem(ControlId.structural(CompositeKey.of("combat-action", a.key())), vt);
         }
         b.popContext();
+    }
+
+    // Landing on an action: the game draws it only among the buttons of the
+    // hovered cell (its own cell for Retreat and Turn done, the cursor's cell
+    // for the targeted ones). When they are not up, that cell is hovered and
+    // painted first, so the buttons are built, then the action's tab is hovered.
+    private void hoverAction(ShipBattleUI ui, ShipCombatManager m, Actions.Action a) {
+        Rectangle q = Actions.quickBounds(ui, a);
+        if (q == null) {
+            CombatStack cur = m.currentStack();
+            int x = a.kind.targeted || cur == null ? cursorX : cur.x;
+            int y = a.kind.targeted || cur == null ? cursorY : cur.y;
+            Rectangle cell = Battle.cellBounds(ui, x, y);
+            if (cell == null) {
+                return;
+            }
+            Mouse.hover(ui, Mouse.center(cell));
+            ui.paintImmediately(0, 0, ui.getWidth(), ui.getHeight());
+            q = Actions.quickBounds(ui, a);
+        }
+        if (q != null) {
+            Mouse.hover(ui, Mouse.center(q));
+        }
     }
 
     // ---- doing things ----

@@ -247,6 +247,31 @@ final class Actions {
         return null;
     }
 
+    /**
+     * The numbered tab the game draws for the action's button on the hovered
+     * stack's own cell (ShipActionButton.quick): the place to hover it, since
+     * the button itself may lie over another cell, and hovering that cell
+     * replaces the buttons. Null when the paint built no such tab.
+     */
+    static java.awt.Rectangle quickBounds(ShipBattleUI ui, Action a) {
+        List<?> buttons = Reflect.get(ui, "shipActionButtons");
+        if (buttons == null) {
+            return null;
+        }
+        for (Object b : new ArrayList<Object>(buttons)) {
+            if (!b.getClass().getSimpleName().equals(a.kind.button)) {
+                continue;
+            }
+            Integer idx = a.kind == Kind.WEAPON ? Reflect.get(b, "index")
+                    : a.kind == Kind.SPECIAL ? Reflect.get(b, "weaponIndex") : Integer.valueOf(a.index);
+            if (idx != null && idx == a.index) {
+                java.awt.Rectangle q = Reflect.get(b, "quick");
+                return q == null || q.isEmpty() ? null : new java.awt.Rectangle(q);
+            }
+        }
+        return null;
+    }
+
     // ---- dev parity: the model's rules against the buttons the paint built ----
 
     /** What the paint built for the hovered cell: "Kind:index:usable" per button. */
