@@ -42,6 +42,18 @@ public final class Mouse {
         return hovers;
     }
 
+    // Where the last synthetic hover went, in its component's coordinates.
+    private static Point lastPoint;
+
+    /** The last synthetic hover's point in target's coordinates, or null (the dev hover audit). */
+    public static Point lastHoverIn(Component target) {
+        Component last = lastHovered == null ? null : lastHovered.get();
+        if (last == null || lastPoint == null || target == null) {
+            return null;
+        }
+        return javax.swing.SwingUtilities.convertPoint(last, lastPoint, target);
+    }
+
     // The component the last synthetic hover went to.
     private static java.lang.ref.WeakReference<Component> lastHovered;
 
@@ -62,6 +74,7 @@ public final class Mouse {
                     0, false, MouseEvent.NOBUTTON));
         }
         lastHovered = new java.lang.ref.WeakReference<Component>(c);
+        lastPoint = new Point(p);
         hovers++;
         c.dispatchEvent(new MouseEvent(c, MouseEvent.MOUSE_MOVED, System.currentTimeMillis(), 0, p.x, p.y, 0,
                 false, MouseEvent.NOBUTTON));

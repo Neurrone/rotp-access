@@ -123,6 +123,45 @@ final class SidePanes {
         });
     }
 
+    /**
+     * A hotspot on a horizontal band of a pane (top and bottom as fractions
+     * of its height): text a pane draws in one place, with no shape of its
+     * own (FleetDetailPane's title and destination line, above its ships).
+     */
+    static Hotspot band(Supplier<Component> pane, double top, double bottom) {
+        MainUI main = GameMap.mainUI();
+        final Component owner = main == null ? null : main.displayPanel();
+        return new Hotspot(owner, () -> {
+            Component c = pane.get();
+            if (c == null || owner == null || !c.isShowing()) {
+                return null;
+            }
+            int y0 = (int) (c.getHeight() * top);
+            int y1 = (int) (c.getHeight() * bottom);
+            return javax.swing.SwingUtilities.convertRectangle(c, new Rectangle(0, y0, c.getWidth(), y1 - y0),
+                    owner);
+        });
+    }
+
+    /** A hotspot on an area of a pane found live, computed from the pane (its own coordinates). */
+    static Hotspot area(Supplier<Component> pane, java.util.function.Function<Component, Rectangle> in) {
+        MainUI main = GameMap.mainUI();
+        final Component owner = main == null ? null : main.displayPanel();
+        return new Hotspot(owner, () -> {
+            Component c = pane.get();
+            Rectangle r = c == null ? null : in.apply(c);
+            if (r == null || owner == null || !c.isShowing()) {
+                return null;
+            }
+            return javax.swing.SwingUtilities.convertRectangle(c, r, owner);
+        });
+    }
+
+    /** The game's scaling of a design size (Base.scaled), for a pane's drawn layout. */
+    static int scaled(Component c, int n) {
+        return c instanceof rotp.ui.BasePanel ? ((rotp.ui.BasePanel) c).scaled(n) : n;
+    }
+
     /** A hotspot on a whole pane found live. */
     static Hotspot whole(Supplier<Component> pane) {
         MainUI main = GameMap.mainUI();

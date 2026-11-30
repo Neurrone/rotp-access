@@ -275,20 +275,36 @@ final class Examine {
         shipyard(b, sys);
     }
 
+    // A cell of the alien colony grid (AlienSystemPanel.DetailPane.paintComponent:
+    // rows end at topH-s37+ and topH-s12 with topH = s90; columns split at w/2).
+    private static rotpa.module.game.Hotspot alienCell(final int col, final int row) {
+        return SidePanes.area(() -> SidePanes.find("DetailBasePane", x -> true), c -> {
+            int top = SidePanes.scaled(c, 40) + row * SidePanes.scaled(c, 25);
+            int h = SidePanes.scaled(c, 25);
+            int w = c.getWidth() / 2;
+            return new java.awt.Rectangle(col * w, top, w, h);
+        });
+    }
+
     private static void otherSystemInfo(GraphBuilder b, final StarSystem sys) {
         final Empire pl = GameMap.player();
         final SystemInfo sv = pl.sv;
         final int id = sys.id;
         if (sv.isColonized(id)) {
             // AlienSystemPanel: the spied figures, or the game's "unknown data".
+            // AlienSystemPanel.DetailPane draws them as a 2x2 grid under its title band.
             text(b, id("sys", "pop"), () -> value("MAIN_COLONY_POPULATION",
-                    sv.isSpied(id) ? String.valueOf(sv.population(id)) : GameText.t("RACES_UNKNOWN_DATA")));
+                    sv.isSpied(id) ? String.valueOf(sv.population(id)) : GameText.t("RACES_UNKNOWN_DATA")))
+                    .hotspot = alienCell(0, 0);
             text(b, id("sys", "fact"), () -> value("MAIN_COLONY_FACTORIES",
-                    sv.isSpied(id) ? String.valueOf(sv.factories(id)) : GameText.t("RACES_UNKNOWN_DATA")));
+                    sv.isSpied(id) ? String.valueOf(sv.factories(id)) : GameText.t("RACES_UNKNOWN_DATA")))
+                    .hotspot = alienCell(1, 0);
             text(b, id("sys", "shield"), () -> value("MAIN_COLONY_SHIELD",
-                    sv.isSpied(id) ? String.valueOf(sv.shieldLevel(id)) : GameText.t("RACES_UNKNOWN_DATA")));
+                    sv.isSpied(id) ? String.valueOf(sv.shieldLevel(id)) : GameText.t("RACES_UNKNOWN_DATA")))
+                    .hotspot = alienCell(0, 1);
             text(b, id("sys", "bases"), () -> value("MAIN_COLONY_BASES",
-                    sv.isSpied(id) ? String.valueOf(sv.bases(id)) : GameText.t("RACES_UNKNOWN_DATA")));
+                    sv.isSpied(id) ? String.valueOf(sv.bases(id)) : GameText.t("RACES_UNKNOWN_DATA")))
+                    .hotspot = alienCell(1, 1);
             if (sv.isSpied(id) && sv.spyReportAge(id) > 0) {
                 text(b, id("sys", "age"), () -> Loc.plural("ui", "panel.report_age", sv.spyReportAge(id)));
             }
@@ -309,9 +325,10 @@ final class Examine {
                 key = sys.starType().description();
             }
             return rotpa.module.game.GameControls.clean(GameText.t(key));
-        });
+        }).hotspot = SidePanes.band(() -> SidePanes.find("DetailBasePane", x -> true), 0.8, 1.0);
         // SystemRangePane: the distance from the nearest colony and the range it is in.
-        text(b, id("sys", "range"), () -> rangeLine(sys));
+        text(b, id("sys", "range"), () -> rangeLine(sys)).hotspot =
+                SidePanes.whole(() -> SidePanes.find("SystemRangePane"));
     }
 
     static String rangeLine(StarSystem sys) {
@@ -452,7 +469,7 @@ final class Examine {
                 SidePanes.click(() -> SidePanes.find("EmpireBasesPane"), "basesBox", 3, modifiers);
             }
         };
-        bases.hotspot = SidePanes.spot(() -> SidePanes.find("EmpireBasesPane"), "basesBox", "upArrow",
+        bases.hotspot = SidePanes.spot(() -> SidePanes.find("EmpireBasesPane"), "titleBox", "basesBox", "upArrow",
                 "downArrow");
         bases.onAdjust = (sign, large) -> {
             Colony c = sys.colony();
@@ -977,17 +994,21 @@ final class Examine {
         b.beginStop("info");
         b.pushContext(CompositeKey.of("fleet", fl), () -> Glance.fleetTitle(fl));
         // FleetGraphicPane: the title and its status lines, read top-down as drawn.
-        text(b, id("fleet", "line"), () -> Glance.fleetPanelLine(fl));
+        text(b, id("fleet", "line"), () -> Glance.fleetPanelLine(fl)).hotspot =
+                SidePanes.whole(() -> SidePanes.find("FleetGraphicPane"));
         if (hiddenFleets() > 0) {
             // The red line the graphic pane adds while other fleets overlap this one.
-            text(b, id("fleet", "swarm"), () -> GameText.t("MAIN_FLEET_SWARM"));
+            text(b, id("fleet", "swarm"), () -> GameText.t("MAIN_FLEET_SWARM")).hotspot =
+                    SidePanes.whole(() -> SidePanes.find("FleetGraphicPane"));
         }
         // FleetDetailPane: its title (deployment when it can be sent, display otherwise).
+        // Both drawn in the pane's top band, above its ships (FleetDetailPane.paintComponent).
         text(b, id("fleet", "pane"), () -> GameText.t(fl.canBeSentBy(pl) ? "MAIN_FLEET_DEPLOYMENT"
-                : "MAIN_FLEET_DISPLAY"));
+                : "MAIN_FLEET_DISPLAY")).hotspot = SidePanes.band(() -> SidePanes.find("FleetDetailPane"), 0, 0.1);
         // The pane's destination line, as it draws it (none for a fleet in orbit without a destination).
         if (!fleetDetail(fl)[0].isEmpty()) {
-            text(b, id("fleet", "eta"), () -> fleetDetail(fl)[0]);
+            text(b, id("fleet", "eta"), () -> fleetDetail(fl)[0]).hotspot =
+                    SidePanes.band(() -> SidePanes.find("FleetDetailPane"), 0.05, 0.2);
         }
         // The ships, each design's count as drawn; for an own fleet whose counts
         // can be changed they are the ship-count controls instead.

@@ -268,4 +268,80 @@ final class DevDriver {
         Object o = main.overlay();
         return o == null ? "none" : o.getClass().getSimpleName();
     }
+
+    /**
+     * Dev verb /hoveraudit: every control of the current screen landed on as
+     * the mod lands on it (its onFocus, then the default hover unless that
+     * hovered by itself), reporting where the hover went against where the
+     * game draws the control (its hotspot). Lines: OK, NO-HOVER (drawn but
+     * nothing hovered), OUTSIDE (hovered outside every area it claims),
+     * NOT-DRAWN (a hotspot with nothing drawn now), NO-HOTSPOT (no place on
+     * screen). Focus is landed on again where it was at the end.
+     */
+    static String hoverAudit(rotpa.core.nav.GraphNavigator nav) {
+        java.awt.Component root = rotp.Rotp.getFrame() == null ? null
+                : ((javax.swing.JFrame) rotp.Rotp.getFrame()).getRootPane();
+        StringBuilder sb = new StringBuilder();
+        int[] counts = new int[5];
+        String[] names = {"OK", "NO-HOVER", "OUTSIDE", "NOT-DRAWN", "NO-HOTSPOT"};
+        rotpa.core.graph.GraphNode was = nav.focusedNode();
+        for (rotpa.core.graph.GraphNode n : nav.renderedNodes()) {
+            if (!n.focusable || n.vtable == null) {
+                continue;
+            }
+            int verdict;
+            Object hs = n.vtable.hotspot;
+            java.util.List<java.awt.Rectangle> areas = hs instanceof rotpa.module.game.Hotspot && root != null
+                    ? ((rotpa.module.game.Hotspot) hs).all(root) : java.util.Collections.<java.awt.Rectangle>emptyList();
+            long before = rotpa.module.game.Mouse.hovers();
+            land(n);
+            boolean hovered = rotpa.module.game.Mouse.hovers() != before;
+            if (!(hs instanceof rotpa.module.game.Hotspot)) {
+                verdict = 4;
+            } else if (areas.isEmpty()) {
+                verdict = 3;
+            } else if (!hovered) {
+                verdict = 1;
+            } else {
+                java.awt.Point p = rotpa.module.game.Mouse.lastHoverIn(root);
+                verdict = 2;
+                for (java.awt.Rectangle r : areas) {
+                    if (p != null && r.contains(p)) {
+                        verdict = 0;
+                    }
+                }
+            }
+            counts[verdict]++;
+            if (verdict != 0) {
+                sb.append(names[verdict]).append("  ").append(n.id).append("  ")
+                        .append(String.valueOf(rotpa.core.graph.GraphAnnouncer.composeFull(n)).replace(NL, ' '))
+                        .append(NL);
+            }
+        }
+        if (was != null) {
+            land(was);
+        }
+        StringBuilder head = new StringBuilder("screen ").append(nav.screen() == null ? "none" : nav.screen().key());
+        for (int i = 0; i < names.length; i++) {
+            head.append("  ").append(names[i]).append(' ').append(counts[i]);
+        }
+        return head.append(NL).append(sb).toString();
+    }
+
+    private static final char NL = (char) 10;
+
+    // A landing's hover as the mod makes it (RotpaModule.tickHover).
+    private static void land(rotpa.core.graph.GraphNode n) {
+        long before = rotpa.module.game.Mouse.hovers();
+        if (n.vtable.onFocus != null) {
+            try {
+                n.vtable.onFocus.run();
+            } catch (Throwable t) {
+                rotpa.contracts.ModLog.error("hover audit: onFocus failed for " + n.id, t);
+            }
+        }
+        if (rotpa.module.game.Mouse.hovers() == before) {
+            rotpa.module.game.Mouse.hoverAt(n.vtable.hotspot);
+        }
+    }
 }

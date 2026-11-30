@@ -327,6 +327,8 @@ public class RotpaModule implements ModModule {
                     return buffers.devDump();
                 case "mute":
                     return mute(arg);
+                case "hoveraudit":
+                    return DevDriver.hoverAudit(nav);
                 case "nav":
                     if (arg == null) {
                         return "body: a NavAction";
