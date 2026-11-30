@@ -80,6 +80,7 @@ public final class Scanner {
             if (q.taxonomy().get(c).id().equals(categoryId)) {
                 ScannerTable t = table(q);
                 cursor.point(c, t.firstHolding(c), 0, t);
+                this.categoryId = categoryId;
                 cursor.landed(null);
                 cursor.disarm();
                 return true;
@@ -91,17 +92,31 @@ public final class Scanner {
     /** Forgets the position and disarms: another game, or the mod torn down. */
     public void forget() {
         cursor.forget();
+        categoryId = null;
     }
 
     private enum Move {
         NONE, CATEGORY, SUBCATEGORY, ITEM
     }
 
+    // The id of the category the cursor was last in: a taxonomy that gained or
+    // lost a category before it (a screen's own first category) finds it again.
+    private Object categoryId;
+
     private Result press(Move move, int delta, Query q) {
         ScannerTable table = table(q);
+        if (categoryId != null) {
+            for (int c = 0; c < q.taxonomy().size(); c++) {
+                if (q.taxonomy().get(c).id().equals(categoryId)) {
+                    cursor.seatCategory(c, table);
+                    break;
+                }
+            }
+        }
         ScannerCursor.Answer answer;
-        if (cursor.arm() || move == Move.NONE) {
-            answer = cursor.hold(table);
+        boolean arming = cursor.arm();
+        if (arming || move == Move.NONE) {
+            answer = arming ? cursor.holdOrFirst(table) : cursor.hold(table);
             List<Item> items = scope(q, cursor.category(), cursor.subcategory());
             cursor.reseat(table, keys(items));
             if (move == Move.NONE && answer == ScannerCursor.Answer.SCOPE) {
@@ -134,6 +149,7 @@ public final class Scanner {
     private Result finish(ScannerCursor.Answer answer, Query q, List<Item> items) {
         cursor.landed(keys(items));
         ScannerCategory cat = cursor.category() < q.taxonomy().size() ? q.taxonomy().get(cursor.category()) : null;
+        categoryId = cat == null ? null : cat.id();
         ScannerCategory.Sub sub = cat != null && cursor.subcategory() < cat.subcategories().size()
                 ? cat.subcategories().get(cursor.subcategory()) : null;
         Item item = cursor.index() < items.size() ? items.get(cursor.index()) : null;

@@ -219,6 +219,35 @@ class ScannerTest {
     }
 
     @Test
+    void firstPressSkipsAnEmptyScopeAndCategoriesAreFoundById() {
+        Scanner s = new Scanner();
+        MapIndex m = galaxy();
+        // A screen's own category first, whose first subcategory is empty.
+        List<ScannerCategory> withTab = new ArrayList<ScannerCategory>();
+        withTab.add(ScannerCategory.of("tab", () -> "Tab", List.of(sub("tab.none", 0, "nothing"),
+                sub("tab.colonies", 1, "colony"))));
+        withTab.addAll(taxonomy());
+        Scanner.Result r = s.category(1, new Scanner.Query(withTab, m, 0, 0));
+        assertEquals(Answer.SCOPE, r.answer());
+        assertEquals("tab.colonies", r.subcategory().id());
+        r = s.category(1, new Scanner.Query(withTab, m, 0, 0));
+        assertEquals("systems", r.category().id());
+        // The tab's category goes (back to the main map): still in Systems.
+        r = s.item(1, q(m, 0, 0));
+        assertEquals("systems", r.category().id());
+        r = s.category(1, q(m, 0, 0));
+        assertEquals("fleets", r.category().id());
+        // A fresh scanner whose first scope and category are empty moves on to one that holds something.
+        Scanner fresh = new Scanner();
+        List<ScannerCategory> emptyFirst = new ArrayList<ScannerCategory>();
+        emptyFirst.add(ScannerCategory.of("tab", () -> "Tab", List.of(sub("tab.none", 0, "nothing"))));
+        emptyFirst.addAll(taxonomy());
+        r = fresh.current(new Scanner.Query(emptyFirst, m, 0, 0));
+        assertEquals(Answer.INSTANCE, r.answer());
+        assertEquals("systems", r.category().id());
+    }
+
+    @Test
     void scopeEmptiedUnderTheCursor() {
         Scanner s = new Scanner();
         s.current(q(galaxy(), 0, 0));

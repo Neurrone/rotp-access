@@ -81,6 +81,41 @@ public final class ScannerCursor {
     }
 
     /**
+     * Where the cursor is, for the arming press, but never an empty scope
+     * while something can be scanned: the first subcategory of its category
+     * that holds something, else the next category that does (a taxonomy
+     * that changed under it, such as a screen's own first category).
+     */
+    public Answer holdOrFirst(ScannerTable counts) {
+        Answer a = hold(counts);
+        if (a != Answer.EMPTY || counts == null || counts.categories() == 0) {
+            return a;
+        }
+        if (counts.holds(category)) {
+            subcategory = counts.firstHolding(category);
+            index = 0;
+            remember(counts);
+            return Answer.SCOPE;
+        }
+        return cycleCategory(1, counts);
+    }
+
+    /**
+     * Puts the cursor in another category (the one it was in, found again by
+     * id at another place), at its remembered or first holding subcategory.
+     */
+    public void seatCategory(int cat, ScannerTable counts) {
+        settle(counts);
+        if (cat < 0 || counts == null || cat >= counts.categories() || cat == category) {
+            return;
+        }
+        category = cat;
+        subcategory = remembered(counts, cat);
+        index = 0;
+        remember(counts);
+    }
+
+    /**
      * The next category with anything in it, wrapping. A category opens at the
      * subcategory it was last left in while that still holds something, else
      * its first that does.
