@@ -65,7 +65,7 @@ public final class MapChrome {
     /**
      * The map's control sprites the handler draws now, as one stop (the
      * toolbar along the map's left edge), in four regions the player jumps
-     * between with Alt+Up/Down: settings and help, the map display, status
+     * between with Alt+Up/Down: the map display, settings and help, status
      * notices, research and treasury (owner, 2026-11-30). Within a region, in
      * the order they stand on screen.
      */
@@ -132,7 +132,7 @@ public final class MapChrome {
     }
 
     // The toolbar's regions, in reading order (ui.json "map.controls.<region>").
-    private static final String[] REGIONS = {"settings", "display", "status", "research"};
+    private static final String[] REGIONS = {"display", "settings", "status", "research"};
 
     private static String region(Sprite s) {
         if (s instanceof RulesWidgetSprite || s instanceof SettingsWidgetSprite || s instanceof HelpSprite) {

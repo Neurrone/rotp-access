@@ -345,46 +345,64 @@ final class Examine {
         return Loc.get("ui", "panel.value_of", "label", GameText.t(labelKey), "value", value, "max", max);
     }
 
-    // An info pane's title click (EmpireDataPane.urgeToggle): urge the governor on that value.
-    private static void urgeable(GraphBuilder b, ControlId cid, String pane, Supplier<String> line,
+    // An info pane (Population, Factories, Shield, Bases, Production) as a
+    // group named by its title: its value, then its "Urgent" check box, the
+    // title's click (EmpireDataPane.urgeToggle) that urges the governor on
+    // that value (the game turns an urged title magenta). Owner, 2026-11-30.
+    private static void urgeable(GraphBuilder b, ControlId cid, String pane, String titleKey, Supplier<String> line,
             final java.util.function.Predicate<Colony> urged, final StarSystem sys) {
+        b.pushContext(CompositeKey.of("pane", pane), () -> GameText.t(titleKey));
         NodeVtable vt = new NodeVtable();
         vt.controlType = ControlTypes.TEXT;
-        Supplier<String> state = () -> {
+        // The group says the title: the value alone ("50 of 100").
+        vt.announcements = Arrays.asList(new NodeAnnouncement(() -> untitled(line.get(), titleKey), true,
+                AnnouncementKinds.LABEL));
+        vt.hotspot = SidePanes.whole(() -> SidePanes.find(pane));
+        b.addItem(cid, vt);
+        urgent(b, cid, pane, urged, sys);
+        b.popContext();
+    }
+
+    // A pane's line without its title, which its group already says.
+    private static String untitled(String line, String titleKey) {
+        String title = GameText.t(titleKey) + " ";
+        return line != null && line.startsWith(title) ? line.substring(title.length()) : line;
+    }
+
+    // The pane's "Urgent" check box: its title's click. Listed while the colony
+    // is governed: only then does the game show the urge (the title's colour),
+    // and only the governor acts on it.
+    private static void urgent(GraphBuilder b, ControlId of, final String pane,
+            final java.util.function.Predicate<Colony> urged, final StarSystem sys) {
+        if (sys.colony() == null || !sys.colony().isGovernor()) {
+            return;
+        }
+        NodeVtable vt = rotpa.module.game.GameControls.check(() -> Loc.get("ui", "panel.urgent"), () -> {
             Colony c = sys.colony();
-            return c != null && urged.test(c) ? Loc.get("ui", "state.urged") : null;
-        };
-        List<String> hints = rotpa.module.game.Hints.of().add("hint.enter", Loc.get("ui", "hint.act.urge")).lines();
-        vt.announcements = Arrays.asList(new NodeAnnouncement(line, true, AnnouncementKinds.LABEL),
-                new NodeAnnouncement(state, true, AnnouncementKinds.STATE),
-                NodeAnnouncement.kinded(() -> String.join(". ", hints), rotpa.module.game.Hints.KIND));
-        vt.details = () -> hints;
-        vt.stateText = () -> {
-            Colony c = sys.colony();
-            return c == null ? "" : Loc.get("ui", urged.test(c) ? "panel.urged_on" : "panel.urged_off");
-        };
-        vt.onClick = (button, modifiers) -> {
+            return c != null && urged.test(c);
+        });
+        vt.onActivate = () -> {
             if (turnRunning()) {
                 refuseInTurn();
                 return;
             }
-            SidePanes.click(() -> SidePanes.find(pane), "titleBox", button, modifiers);
+            SidePanes.click(() -> SidePanes.find(pane), "titleBox", 1, 0);
         };
-        vt.hotspot = SidePanes.spot(() -> SidePanes.find(pane), "titleBox", "basesBox");
-        b.addItem(cid, vt);
+        vt.hotspot = SidePanes.spot(() -> SidePanes.find(pane), "titleBox");
+        b.addItem(ControlId.structural(CompositeKey.of(of, "urgent")), vt);
     }
 
     private static void colonyInfo(GraphBuilder b, final StarSystem sys) {
-        urgeable(b, id("col", "pop"), "EmpirePopPane", () -> {
+        urgeable(b, id("col", "pop"), "EmpirePopPane", "MAIN_COLONY_POPULATION", () -> {
             Colony c = sys.colony();
             return c == null ? "" : valueOf("MAIN_COLONY_POPULATION", c.displayPopulation(), (int) c.maxSize());
         }, Colony::govUrgePop, sys);
-        urgeable(b, id("col", "fact"), "EmpireFactoriesPane", () -> {
+        urgeable(b, id("col", "fact"), "EmpireFactoriesPane", "MAIN_COLONY_FACTORIES", () -> {
             Colony c = sys.colony();
             return c == null ? "" : valueOf("MAIN_COLONY_FACTORIES", (int) c.industry().factories(),
                     c.industry().maxBuildableFactories());
         }, Colony::govUrgeFactories, sys);
-        urgeable(b, id("col", "shield"), "EmpireShieldPane", () -> {
+        urgeable(b, id("col", "shield"), "EmpireShieldPane", "MAIN_COLONY_SHIELD", () -> {
             Colony c = sys.colony();
             if (c == null) {
                 return "";
@@ -394,7 +412,8 @@ final class Examine {
             }
             return valueOf("MAIN_COLONY_SHIELD", c.defense().shieldLevel(), (int) c.defense().maxShieldLevel());
         }, Colony::govUrgeShield, sys);
-        // Bases: the game's B / Shift+B and the pane's arrows set the maximum.
+        // Bases: the number the colony builds up to; the game's B / Shift+B and the pane's arrows set it.
+        b.pushContext(CompositeKey.of("pane", "EmpireBasesPane"), () -> GameText.t("MAIN_COLONY_BASES"));
         NodeVtable bases = new NodeVtable();
         bases.controlType = ControlTypes.SLIDER;
         Supplier<String> basesText = () -> {
@@ -402,17 +421,13 @@ final class Examine {
             return c == null ? "" : valueOf("MAIN_COLONY_BASES", c.defense().activeBases(), c.defense().maxBases());
         };
         List<String> basesHints = rotpa.module.game.Hints.of()
-                .add("hint.enter", Loc.get("ui", "hint.act.urge"))
                 .add("hint.backslash", Loc.get("ui", "hint.act.bases_now")).lines();
-        bases.announcements = Arrays.asList(new NodeAnnouncement(basesText, true, AnnouncementKinds.LABEL),
-                new NodeAnnouncement(() -> {
-                    Colony c = sys.colony();
-                    return c != null && c.govUrgeBases() ? Loc.get("ui", "state.urged") : null;
-                }, true, AnnouncementKinds.STATE),
+        bases.announcements = Arrays.asList(new NodeAnnouncement(() -> untitled(basesText.get(),
+                "MAIN_COLONY_BASES"), true, AnnouncementKinds.LABEL),
                 NodeAnnouncement.kinded(() -> String.join(". ", basesHints), rotpa.module.game.Hints.KIND));
         bases.details = () -> basesHints;
         bases.stateText = basesText;
-        // Enter: the title's urge toggle; Backslash: the value's right click (maximum = bases now).
+        // Backslash: the value's right click (maximum = bases now).
         bases.onClick = (button, modifiers) -> {
             if (turnRunning()) {
                 refuseInTurn();
@@ -420,15 +435,9 @@ final class Examine {
             }
             if (button == 3) {
                 SidePanes.click(() -> SidePanes.find("EmpireBasesPane"), "basesBox", 3, modifiers);
-            } else {
-                SidePanes.click(() -> SidePanes.find("EmpireBasesPane"), "titleBox", button, modifiers);
-                Colony c = sys.colony();
-                if (c != null) {
-                    Speech.say(Loc.get("ui", c.govUrgeBases() ? "panel.urged_on" : "panel.urged_off"));
-                }
             }
         };
-        bases.hotspot = SidePanes.spot(() -> SidePanes.find("EmpireBasesPane"), "titleBox", "basesBox", "upArrow",
+        bases.hotspot = SidePanes.spot(() -> SidePanes.find("EmpireBasesPane"), "basesBox", "upArrow",
                 "downArrow");
         bases.onAdjust = (sign, large) -> {
             Colony c = sys.colony();
@@ -445,7 +454,9 @@ final class Examine {
             repaint();
         };
         b.addItem(id("col", "bases"), bases);
-        urgeable(b, id("col", "prod"), "EmpireProductionPane", () -> {
+        urgent(b, id("col", "bases"), "EmpireBasesPane", Colony::govUrgeBases, sys);
+        b.popContext();
+        urgeable(b, id("col", "prod"), "EmpireProductionPane", "MAIN_COLONY_PRODUCTION", () -> {
             Colony c = sys.colony();
             // EmpireColonyInfoPane: net income (gross production).
             return c == null ? "" : Loc.get("ui", "panel.production", "label", GameText.t("MAIN_COLONY_PRODUCTION"),

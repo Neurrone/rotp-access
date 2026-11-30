@@ -243,8 +243,48 @@ final class ColonyPanes {
             if (data == null) {
                 continue;
             }
+            // A group named by the pane's title: its value, then (governed) its "Urgent"
+            // check box, the title's click (owner, 2026-11-30).
+            b.pushContext(W.id(prefix, "pane", kind), () -> {
+                String t = Reflect.call(data, "titleString");
+                return t == null ? "" : t;
+            });
             b.addItem(W.id(prefix, "info", kind), dataNode(v, data, kind.equals("EmpireBasesPane")));
+            if (governed(colonies(v))) {
+                b.addItem(W.id(prefix, "urgent", kind), urgentNode(v, data));
+            }
+            b.popContext();
         }
+    }
+
+    private static boolean governed(List<Colony> cols) {
+        for (Colony c : cols) {
+            if (c.isGovernor()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // EmpireDataPane.urgeToggle by its title's click: checked when every colony
+    // shown is urged, partly checked when some are (the game's mixed colour).
+    private static NodeVtable urgentNode(SystemViewer v, Component data) {
+        NodeVtable vt = GameControls.check(() -> Loc.get("ui", "panel.urgent"),
+                () -> Boolean.TRUE.equals(Reflect.call(data, "urged", LIST, colonies(v))));
+        vt.announcements = new ArrayList<NodeAnnouncement>(vt.announcements);
+        vt.announcements.set(1, new NodeAnnouncement(() -> {
+            Boolean u = Reflect.call(data, "urged", LIST, colonies(v));
+            return Loc.get("ui", u == null ? "state.partly_checked" : u ? "state.checked" : "state.unchecked");
+        }, true, AnnouncementKinds.VALUE));
+        Supplier<Shape> title = () -> W.field(data, "titleBox");
+        vt.onFocus = () -> W.hover(data, title.get());
+        vt.onActivate = () -> {
+            if (!W.busy()) {
+                W.click(data, title.get(), 1, 0);
+            }
+        };
+        W.at(vt, data, title);
+        return vt;
     }
 
     private static final Class<?>[] LIST = {List.class};
@@ -265,7 +305,6 @@ final class ColonyPanes {
             String v2 = Reflect.call(data, "resultString", LIST, cols);
             value = (v1 == null ? "" : v1) + (v2 == null ? "" : v2);
         }
-        String urged = urgedText(data, cols);
         String line = Loc.get("ui", "diplo.pair", "label", title == null ? "" : title, "value", value);
         if (data.getClass().getSimpleName().equals("EmpireProductionPane")) {
             // The value's green (EmpireProductionPane.data2Color): the governor's ROI trigger reached.
@@ -279,45 +318,36 @@ final class ColonyPanes {
                 line = W.join(line, Loc.get("ui", yes == cols.size() ? "empire.roi" : "empire.roi.some"));
             }
         }
-        return urged == null ? line : W.join(line, urged);
+        return line;
     }
 
-    // The title's colour when governed: urged (purple), mixed, or not.
-    private static String urgedText(Component data, List<Colony> cols) {
-        boolean governed = false;
-        for (Colony c : cols) {
-            governed |= c.isGovernor();
-        }
-        if (!governed) {
-            return null;
-        }
-        Boolean urged = Reflect.call(data, "urged", LIST, cols);
-        if (urged == null) {
-            return Loc.get("ui", "empire.urged.mixed");
-        }
-        return urged ? Loc.get("ui", "empire.urged") : null;
-    }
 
     private static NodeVtable dataNode(SystemViewer v, Component data, boolean bases) {
         NodeVtable vt = new NodeVtable();
-        vt.controlType = bases ? ControlTypes.SLIDER : ControlTypes.BUTTON;
-        Supplier<String> text = () -> dataText(data, v);
+        vt.controlType = bases ? ControlTypes.SLIDER : ControlTypes.TEXT;
+        // In its group named by the title: the value alone.
+        Supplier<String> text = () -> {
+            String line = dataText(data, v);
+            String title = Reflect.call(data, "titleString");
+            String prefix = title == null ? null : Loc.get("ui", "diplo.pair", "label", title, "value", "");
+            return prefix != null && line.startsWith(prefix) ? line.substring(prefix.length()) : line;
+        };
         vt.announcements = new ArrayList<NodeAnnouncement>(
                 Arrays.asList(new NodeAnnouncement(text, true, AnnouncementKinds.LABEL)));
         Runnable after = () -> Speech.say(text.get());
         Supplier<Shape> title = () -> W.field(data, "titleBox");
         vt.onFocus = () -> W.hover(data, title.get());
-        vt.onClick = (button, mods) -> {
-            if (W.busy()) {
-                return;
-            }
+        if (bases) {
             // The bases pane: a right click on the count resets it (incrBases(0)).
-            Shape s = bases && button == 3 ? W.field(data, "basesBox") : title.get();
-            if (W.click(data, s, button, mods)) {
-                after.run();
-            }
-        };
-        vt.onActivate = () -> vt.onClick.click(1, 0);
+            vt.onClick = (button, mods) -> {
+                if (W.busy() || button != 3) {
+                    return;
+                }
+                if (W.click(data, W.field(data, "basesBox"), button, mods)) {
+                    after.run();
+                }
+            };
+        }
         W.at(vt, data, () -> W.whole(data));
         if (bases) {
             vt.onAdjust = (sign, large) -> {
@@ -330,7 +360,7 @@ final class ColonyPanes {
                 }
             };
         }
-        Hints h = Hints.of().add("hint.enter", Loc.get("ui", "hint.act.urge"));
+        Hints h = Hints.of();
         if (bases) {
             h.add("hint.backslash", Loc.get("ui", "hint.act.bases_now"))
                     .add("hint.shift_arrows", Loc.get("ui", "empire.limit.five"));
