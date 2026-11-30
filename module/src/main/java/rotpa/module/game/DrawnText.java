@@ -49,7 +49,7 @@ public final class DrawnText {
                 || !(y instanceof Integer)) {
             return;
         }
-        String s = ((String) text).trim();
+        String s = squeeze(((String) text).trim());
         if (s.isEmpty()) {
             return;
         }
@@ -76,6 +76,22 @@ public final class DrawnText {
             }
         }
         at.add(new Entry(s, box, ++seq));
+    }
+
+    // Runs of white space as one space, as find() looks lines up ("Turn  89"
+    // is drawn with two). Allocates only when there is something to squeeze.
+    private static String squeeze(String s) {
+        boolean prevSpace = false;
+        int i = 0;
+        for (; i < s.length(); i++) {
+            char c = s.charAt(i);
+            boolean space = Character.isWhitespace(c);
+            if ((space && prevSpace) || (space && c != ' ')) {
+                break;
+            }
+            prevSpace = space;
+        }
+        return i == s.length() ? s : s.replaceAll("\\s+", " ");
     }
 
     /** The root pane boxes are in. */
