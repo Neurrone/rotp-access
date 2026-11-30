@@ -126,7 +126,7 @@ final class AllocateScreen extends GameScreen {
         buildSpending(b, ui);
         b.popContext();
         b.pushContext(CompositeKey.of("tech", "allocate"), () -> GameText.t("TECH_ALLOCATE_POINTS"));
-        b.addItem(ControlId.structural("tech.balanced"), GameControls.text(() -> GameText.t("TECH_EMPIRE_BALANCED_DESC")));
+        b.addItem(ControlId.structural("tech.balanced"), drawnText(() -> GameText.t("TECH_EMPIRE_BALANCED_DESC")));
         for (int i = 0; i < TechTree.NUM_CATEGORIES; i++) {
             b.addItem(ControlId.structural(CompositeKey.of("tech", "field", i)), field(i));
         }
@@ -136,6 +136,13 @@ final class AllocateScreen extends GameScreen {
 
         b.beginStop("summary");
         buildButtons(b, ui);
+    }
+
+    // A line of text the panel draws, placed where the game drew it.
+    private static NodeVtable drawnText(java.util.function.Supplier<String> line) {
+        NodeVtable vt = GameControls.text(line);
+        vt.hotspot = rotpa.module.game.DrawnText.spot(line);
+        return vt;
     }
 
     private static ControlId headerId(int i) {
@@ -166,7 +173,16 @@ final class AllocateScreen extends GameScreen {
             }
         };
         vt.stateText = () -> Loc.get("ui", "tech.opened", "field", TechText.field(cat));
-        vt.hotspot = GameControls.spot(ui, () -> arrayItem(ui, "catBox", i));
+        // The header's box; the open field's has none (drawOpenTechCategory zeroes
+        // it: not clickable), and then its title where the game draws it.
+        vt.hotspot = new rotpa.module.game.Hotspot(rotpa.module.game.DrawnText.root(), () -> {
+            java.awt.Shape box = arrayItem(ui, "catBox", i);
+            if (GameControls.painted(box) && ui.isShowing()) {
+                return javax.swing.SwingUtilities.convertRectangle(ui, box.getBounds(),
+                        rotpa.module.game.DrawnText.root());
+            }
+            return rotpa.module.game.DrawnText.find(TechText.field(cat));
+        });
         return vt;
     }
 
@@ -290,7 +306,10 @@ final class AllocateScreen extends GameScreen {
                         "title", GameText.t("TECH_NEXT_TIER_TITLE"), "desc", tier.unknownDesc);
                 ControlId id = ControlId.structural(CompositeKey.of("tech", "tier-text", sel, tier.number));
                 NodeVtable text = GameControls.text(() -> line);
-                text.onFocus = () -> revealColumn(columnIndex);
+                text.onFocus = () -> {
+                    revealColumn(columnIndex); // scrolls by dragging the tree
+                    GameControls.hover(ui, columnBox(columnIndex));
+                };
                 text.hotspot = new rotpa.module.game.Hotspot(ui, () -> columnBox(columnIndex));
                 b.addNode(id, text);
                 column.add(id);
@@ -524,8 +543,8 @@ final class AllocateScreen extends GameScreen {
 
     private void buildSpending(GraphBuilder b, final AllocateTechUI ui) {
         b.addItem(ControlId.structural("tech.spending_desc"),
-                GameControls.text(() -> GameText.t("TECH_EMPIRE_SPENDING_DESC")));
-        b.addItem(ControlId.structural("tech.spending"), GameControls.text(this::spending));
+                drawnText(() -> GameText.t("TECH_EMPIRE_SPENDING_DESC")));
+        b.addItem(ControlId.structural("tech.spending"), drawnText(this::spending));
 
         NodeVtable divert = GameControls.check(() -> GameText.t("TECH_EMPIRE_TECH_RESERVE_OPT"),
                 () -> TechText.player().divertColonyExcessToResearch());

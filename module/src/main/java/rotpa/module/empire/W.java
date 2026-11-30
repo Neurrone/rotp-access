@@ -54,6 +54,15 @@ final class W {
         return at(vt, owner, shape);
     }
 
+    /** A line placed later (its hotspot set by the caller). */
+    static NodeVtable line(Supplier<String> text) {
+        NodeVtable vt = new NodeVtable();
+        vt.controlType = ControlTypes.TEXT;
+        vt.announcements = new ArrayList<NodeAnnouncement>(
+                Collections.singletonList(new NodeAnnouncement(text, true, AnnouncementKinds.LABEL)));
+        return vt;
+    }
+
     /** A line drawn over the whole of a component (a panel of text). */
     static NodeVtable line(Supplier<String> text, Component owner) {
         return line(text, owner, owner == null ? () -> null : () -> whole(owner));

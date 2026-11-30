@@ -147,8 +147,9 @@ final class PlanetsScreen extends GameScreen {
             } else {
                 ColonyPanes.spending(b, "planets", viewer, (Container) W.find(pane, "EmpireColonySpendingPane"));
             }
-            b.addItem(W.id("planets", "ship.title"), W.line(() -> W.t("MAIN_COLONY_SHIPYARD_CONSTRUCTION"),
-                    W.find(pane, "ColonyShipPane"), () -> null));
+            NodeVtable shipTitle = W.line(() -> W.t("MAIN_COLONY_SHIPYARD_CONSTRUCTION"));
+            shipTitle.hotspot = rotpa.module.game.DrawnText.spot(() -> W.t("MAIN_COLONY_SHIPYARD_CONSTRUCTION"));
+            b.addItem(W.id("planets", "ship.title"), shipTitle);
             ColonyPanes.ships(b, "planets", viewer, W.find(pane, "ColonyShipPane"));
             if (!isMulti) {
                 ColonyPanes.transfer(b, "planets", W.find(pane, "ColonyTransferFunds"));

@@ -315,6 +315,11 @@ final class DevDriver {
                 land(n);
                 java.awt.Point p = rotpa.module.game.Mouse.hovers() == before ? null
                         : rotpa.module.game.Mouse.lastHoverIn(root);
+                // Where it is drawn after its landing (a landing that scrolls moves it).
+                java.util.List<java.awt.Rectangle> now = ((rotpa.module.game.Hotspot) n.vtable.hotspot).all(root);
+                if (!now.isEmpty()) {
+                    areas = now;
+                }
                 verdict = p == null ? 1 : 2;
                 for (java.awt.Rectangle r : areas) {
                     if (p != null && r.contains(p)) {

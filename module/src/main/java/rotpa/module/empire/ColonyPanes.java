@@ -891,8 +891,11 @@ final class ColonyPanes {
         if (pane == null) {
             return;
         }
-        b.addItem(W.id(prefix, "transfer.text"), W.line(() -> W.join(W.t("PLANETS_COLONY_TRANSFER_TITLE"),
-                W.t("PLANETS_COLONY_TRANSFER_DETAIL")), pane, () -> null));
+        // Title and detail drawn as text in the pane (where, found by the title).
+        NodeVtable transferText = W.line(() -> W.join(W.t("PLANETS_COLONY_TRANSFER_TITLE"),
+                W.t("PLANETS_COLONY_TRANSFER_DETAIL")));
+        transferText.hotspot = rotpa.module.game.DrawnText.spot(() -> W.t("PLANETS_COLONY_TRANSFER_TITLE"));
+        b.addItem(W.id(prefix, "transfer.text"), transferText);
         NodeVtable vt = GameControls.button(() -> W.t("PLANETS_COLONY_TRANSFER_BUTTON"), null, null);
         W.painted(vt, pane, () -> W.field(pane, "transferBox"), null);
         b.addItem(W.id(prefix, "transfer"), vt);
