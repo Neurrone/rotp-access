@@ -568,4 +568,6 @@ Psilon quick game, turn 1, dev port 8771, advisor on. Each result checked with `
 | Hover on landing | Side panel Population value: the advisor box for Population drawn (screenshot), spoken, and in the UI buffer line by line. Colonies, Annual Income: the advisor's Total Income help drawn and spoken (that pane had no hover before). |
 | Advisor visibility | Advisor on, then New Game (species, galaxy, Start): nothing of it read on the menu, setup pages or the story; the welcome read once the map showed after Begin (screenshot); leaving to the menu said nothing. |
 
-Not yet audited: hover on landing on every other screen (the default now hovers every control with a hotspot; checked only where listed above); focus return under the remaining covers (Races' Manage Spies and Diplomats, rename ship, colour panel, options, guide and help pages), which need contact with another empire or other staging.
+| Focus return under every other cover the game uses (`enableGlassPane` callers) | Contact with the Klackons staged by `/eval` (`viewForEmpire(...).embassy().setContact()` both ways). Races: Manage Spies, Manage Diplomats, the empire colour panel, a design's rename (Military tab), Help: each opened by Enter and closed by Escape, focus back on the control that opened it. Map toolbar Settings (BaseCompactOptionsUI): back on Settings. |
+
+Not yet audited: hover on landing on every other screen (the default now hovers every control with a hotspot; checked only where listed above).
