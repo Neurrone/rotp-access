@@ -160,7 +160,9 @@ final class DiscoverScreen extends GameScreen {
         List<String> lines = message();
         for (int i = 0; i < lines.size(); i++) {
             final String line = lines.get(i);
-            b.addItem(ControlId.structural(CompositeKey.of("discover", "line", i)), GameControls.text(() -> line));
+            NodeVtable vt = GameControls.text(() -> line);
+            vt.hotspot = rotpa.module.game.DrawnText.spot(() -> line);
+            b.addItem(ControlId.structural(CompositeKey.of("discover", "line", i)), vt);
         }
         b.beginStop("choices");
         switch (mode) {
