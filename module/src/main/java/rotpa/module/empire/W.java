@@ -63,6 +63,13 @@ final class W {
         return vt;
     }
 
+    /** A line with no shape of its own, placed where the game draws its text. */
+    static NodeVtable drawnLine(Supplier<String> text) {
+        NodeVtable vt = line(text);
+        vt.hotspot = rotpa.module.game.DrawnText.spot(text);
+        return vt;
+    }
+
     /** A line drawn over the whole of a component (a panel of text). */
     static NodeVtable line(Supplier<String> text, Component owner) {
         return line(text, owner, owner == null ? () -> null : () -> whole(owner));

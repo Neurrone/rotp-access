@@ -117,13 +117,12 @@ final class TransferReserveScreen extends AccessScreen {
         boolean gov = Boolean.TRUE.equals(Reflect.get(p, "hasGovernor"));
         if (gov) {
             b.beginStop("transfer.governor");
-            b.addItem(W.id("transfer", "gov.desc"), W.line(() -> W.clean(W.t("PLANETS_BUTTON_DO_CLEAR_DESC").replace("<br>", " ")), p, () -> null));
+            b.addItem(W.id("transfer", "gov.desc"), W.drawnLine(() -> W.clean(W.t("PLANETS_BUTTON_DO_CLEAR_DESC").replace("<br>", " "))));
             for (int r = 0; r < GOV_ROWS.length; r++) {
                 if (r == 0) {
-                    b.addItem(W.id("transfer", "all.desc"), W.line(() -> W.t("PLANETS_BUTTON_ALL_DESC"), p, () -> null));
+                    b.addItem(W.id("transfer", "all.desc"), W.drawnLine(() -> W.t("PLANETS_BUTTON_ALL_DESC")));
                 } else if (r == 2) {
-                    b.addItem(W.id("transfer", "list.desc"), W.line(() -> W.t("PLANETS_BUTTON_LIST_DESC"), p,
-                            () -> null));
+                    b.addItem(W.id("transfer", "list.desc"), W.drawnLine(() -> W.t("PLANETS_BUTTON_LIST_DESC")));
                 }
                 b.startRow(W.id("transfer", "row", r));
                 for (String f : GOV_ROWS[r]) {
@@ -151,9 +150,9 @@ final class TransferReserveScreen extends AccessScreen {
         }
 
         b.beginStop("transfer.amount");
-        b.addItem(W.id("transfer", "title"), W.line(() -> title(pane()), p, () -> null));
+        b.addItem(W.id("transfer", "title"), W.drawnLine(() -> title(pane())));
         b.addItem(W.id("transfer", "slider"), slider(p));
-        b.addItem(W.id("transfer", "info"), W.line(() -> info(pane()), p, () -> null));
+        b.addItem(W.id("transfer", "info"), W.drawnLine(() -> info(pane())));
 
         b.beginStop("transfer.actions");
         b.startRow(W.id("transfer", "wish"));
