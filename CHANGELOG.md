@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Fleets screen: Set Rally Points, Deploy Fleets and Send Transports choose their destination on the map in targeting mode: the map says what to choose, the scanner opens on the valid destinations sorted by travel time, each valid star says its travel turns, `Space` previews, `Enter` takes only a star the game accepts and says why otherwise, then focus goes to Start Rallies or Deploy Fleets (transports open their dialog). `Escape` on the map backs out of the open panel, as its Cancel button does.
+- Fleets screen: box select with `[` (first corner) and `]` (select the rectangle to the cursor; `Shift+]` removes it from the selection). `/` says the whole selection, `Ctrl+/` steps through the selected colonies and fleets. The scanner's first category is "Selection", and Systems has "rally points"; a colony with a rally point says where it rallies to. The selected counts keep the selected names in their review buffer.
+- Fleets screen: Set Rally Points, Send Transports and Deploy Fleets say "unavailable" when the game shows them greyed.
+- Choosing a destination: `Space` also names the stars the route passes within 3 light years of its line, in the order the route reaches them.
+- Map cells on a route line the game draws (a fleet or transports under way, a rally line, the preview of an order) say so, with how far along the route they are, or "route start" / "route end".
 - Moving the map cursor no longer changes the side panel, on the galaxy map, the Systems screen and the Fleets screen: it keeps showing your selection until you press `Enter`. While choosing a destination for an order, the game still previews the route and arrival time to the star under the cursor.
 - Cancelling a fleet's Move with `Escape`, or leaving the map while choosing its destination, no longer leaves the previewed route on the map and the Fleets screen, or "ETA to" the last star in the fleet's panel: the fleet is back as it was before Move.
 - Choosing a destination for a fleet ends when the game selects another fleet (`F9`, `F10`): the order no longer carries over to that fleet. When the game moves the selection while you choose a destination (`F2`, `F3`, `F9`, `F10`), the new selection is read without the old order's travel time.

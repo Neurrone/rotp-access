@@ -95,6 +95,19 @@ Usage hints (ES2 model): a control whose non-left clicks do something says so in
 | Shift+E | Colonizable systems |
 | Shift+D | Threat: hostile ships and how soon they can reach the cursor |
 
+**Fleets screen's map only** (owner-approved 2026-11-30; the game binds neither `[` nor `]`; rebindable, context "on the Fleets screen's map"):
+
+| Key | Action |
+|---|---|
+| [ | Mark the first corner of a box selection at the cursor ("Selection started at (2, 3)") |
+| ] | Select the colonies and fleets in the rectangle of cells from the corner to the cursor, through the game's own drag select ("Selected 3 colonies and 2 fleets: Fierias, Thuban, Mirak, Mrrshan Fleet, Mrrshan Fleet. 7 in the selection") |
+| Shift+] | Remove them from the selection ("Removed ...") |
+| / | With several selected: the whole selection ("5 selected: Fierias, Thuban, ...") |
+| Ctrl+/ | With several selected: the next selected thing on each press ("2 of 5" and the cell), wrapping |
+| Escape | A pending corner: dropped ("Selection cancelled"). A rally, deploy, transport or spending pane open: backs out of it as its Cancel button does (approved override of the game's Escape, which leaves the screen). Otherwise the game's |
+
+On the Fleets screen, Set Rally Points, Deploy Fleets and Send Transports choose their destination in targeting mode on this map (below).
+
 Action lists (inside the side panel, reached with Tab):
 - **Fleet:** Move (opens targeting), Change ship counts, Retreat / Guard, Undeploy, Info.
 - **Own colony:** Send transports, Abandon, Set / stop rally point, Flag colour, Colony view.

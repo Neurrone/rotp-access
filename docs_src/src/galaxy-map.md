@@ -19,6 +19,8 @@ Directions between two points are said as offsets, for example "4 east, 1 north"
 
 `Plus`, `Minus` and the digits are the main-row keys. The numpad keeps the game's own meanings.
 
+Cells on a route line say so: when the map draws a fleet's or transports' route, a rally line or the preview of an order through the cell, the cell ends (before its coordinates) with "On route: Mrrshan Fleet to Mirak, 1.4 ly along, 2.1 ly to go", or "route start" and "route end" at its two ends. Only lines the map draws are read, so the toolbar's flight path setting decides which fleets' routes you hear. The Fleets and Systems screens' maps do the same.
+
 When the cursor leaves your ships' range the mod says "out of range" once, and "in range" when it comes back. Nothing is said while it stays on one side.
 
 Nebulae are areas of the map, not points: when the cursor moves into one the mod says "Entering nebula", and "Leaving nebula" when it moves out, before the coordinates. When one step changes both, the range word comes first, for example "Out of Range. Entering nebula. (4, 0)". The same is said however the cursor got there: an arrow, a jump (the scanner, bookmarks, Ctrl+C, Backspace) or the game moving it to a selection. The scanner's Nebulae category finds each nebula.
@@ -99,7 +101,7 @@ Every selected fleet or colony has an action list in its side panel. It holds on
 An action that needs a destination, such as moving a fleet, sending transports or setting a rally point, starts targeting. The mod says what to choose, for example "Select destination for" and the fleet, and says it again whenever you come back to the map. Then:
 
 - Move the cursor as usual, or use the scanner, which opens on the valid destinations, sorted by travel time. Each valid star says how many turns away it is. Range words use the selected fleet's own range.
-- `Space`: preview the star at the cursor: distance, turns, slowdowns
+- `Space`: preview the star at the cursor: distance, turns, slowdowns, then the stars the route passes within 3 light years of its line, in the order it reaches them, with how far off the line each is ("Passes: Errai, 1.2 ly off the route, unexplored")
 - `Enter`: confirm. The order is read back from the game, for example the fleet's destination and arrival.
 - `Escape`: cancel and go back to the actions
 - `Tab`: back to the side panel, for example to change how many ships go

@@ -17,11 +17,16 @@ The Planets screen, the game's `C` key on the map, lists your colonies.
 
 The Fleets screen, the game's `F` key on the map, is a map with the same cursor, sweep, scanner, surveyor and bookmark keys as the [galaxy map](galaxy-map.md).
 
-- `Enter` on one of your colonies or fleets adds it to the selection, or takes it out. This replaces the game's drag-select with the mouse. If a cell holds several things, pick one from the list.
-- Each cell also says whether what is there is selected, filtered out or the target.
-- `Tab` goes to the side panels: the system and fleet selections with their filters, the mass actions, and the deploy, rally, transport and spending panels. `Tab` and `Shift+Tab` move to the next and previous panel; `Escape` returns to the map.
-- In the deploy, rally and transport panels, `Enter` on a star on the map picks it as the target.
-- Send Transports opens a dialog with one row per colony, each with its own transports slider.
+- `Enter` on one of your colonies or fleets adds it to the selection, or takes it out. If a cell holds several things, pick one from the list.
+- Box select, the game's drag-select with the mouse: `[` marks a corner at the cursor; move to the opposite corner and press `]` to select every colony and fleet of yours in the rectangle, or `Shift+]` to take them out of the selection. The mod says what changed and how many are selected. `Escape` drops a corner you marked.
+- Each cell also says whether what is there is selected, filtered out or the target, and a colony with a rally point says where it rallies to ("rallying to Thuban (-1, 2)").
+- `/` says the whole selection ("5 selected: Fierias, Thuban, ..."); `Ctrl+/` jumps to the next selected colony or fleet on each press ("2 of 5").
+- The scanner's first category is "Selection": selected colonies, then selected fleets. The Systems category also has "rally points".
+- `Tab` goes to the side panels: the system and fleet selections with their filters, the mass actions, and the deploy, rally, transport and spending panels. `Tab` and `Shift+Tab` move to the next and previous panel; `Escape` returns to the map. The "Systems Selected" and "Fleets Selected" lines keep the selected names in their review buffer.
+- Set Rally Points, Deploy Fleets and Send Transports choose their destination on the map, as [targeting](galaxy-map.md#targeting-orders) does on the galaxy map: the map says what to choose ("Select rally destination for 2 colonies"), the scanner opens on the valid destinations sorted by travel time, each valid star says its travel turns, `Space` previews and `Enter` confirms a star the game accepts (otherwise the mod says why). Then focus goes to Start Rallies or Deploy Fleets, which the game still needs; Send Transports opens its dialog with one row per colony, each with its own transports slider.
+- `Escape` on the map while one of these panels is open backs out of it, as its Cancel button does. With no panel open, `Escape` leaves the screen.
+- Buttons the game shows greyed say "unavailable": Set Rally Points and Send Transports need two colonies, Deploy Fleets a selected fleet.
+- Route lines on this map are read in the cells they cross, as on the [galaxy map](galaxy-map.md#moving-the-cursor): the previews while you choose a destination, deployed fleets' routes and rally lines.
 
 ## Systems
 

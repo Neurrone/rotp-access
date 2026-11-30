@@ -615,3 +615,29 @@ Notes:
 - `/drawn` and DrawnText start empty after a module reload. Text the game painted once into an image (the colony-naming title, `ColonizePlanetUI.init`) is found only after the screen is opened again. The audits above were run after a repaint or a reopen.
 - Staging leaves artefacts that are not gaps: a dialog shown outside a turn has nothing to select the map after it closes, so the panel stays selected with no screen until `selectMainPanel`.
 - Not reached this pass: the hot-seat council, colonize and bombard covers, the error dialogs, DNA workshop, name editor, restart picker, race intro and hot-seat setup (front-end screens with focus audits in group 1, but no hover audit). The help overlay did not open from the map's Help in the hot-seat game.
+
+## Fleets screen: targeting, selection, box select, routes (2026-11-30)
+
+Dev game on port 8771, the turn-81 save `g5-turn81.rotp` (Mrrshan, colonies Fierias (0, 0), Thuban (-1, 2), Rigilkent (0, -2)), 1427x892; the greyed buttons on a quick-start game (one colony). Each readout below was compared with a `/screenshot` of the same state and the game state read by `/eval`.
+
+| State | /coverage | /hoveraudit |
+|---|---|---|
+| Fleets, query panes (selection) | 15 areas, 0 uncovered (44 controls) | OK 43, clean |
+| Deploy pane, targeting | 8 areas, 0 uncovered | OK 28, clean |
+| Rally pane, targeting on a star (its system picture shown) | 11 areas, 0 uncovered | OK 29, clean (the rally count line was NOT-DRAWN before: the count lines now take the band the game draws them in) |
+| Transport pane, targeting | 0 uncovered | OK 31, clean |
+
+The system picture's star and planet circles keep their last bounds while a pane shows no system (SystemGraphicPane draws stars only then): Coverage hides them in that state (HIDDEN_WHEN), and when a system is shown they are the pane's system line's hotspot.
+
+Operated and confirmed:
+- Box select: `[` at Thuban (-1, 2), `]` at (0, -2): "Selected 3 colonies and 2 fleets: Fierias, Rigilkent, Thuban, Mrrshan Fleet, Mrrshan Fleet. 5 in the selection"; the screenshot showed 3 Systems Selected, 2 Fleets Selected and the three colonies circled. `[` and `Shift+]` on Rigilkent: "Removed 1 colony: Rigilkent. 4 in the selection". Escape with a corner pending: "Selection cancelled".
+- `/`: "5 selected: Fierias, Rigilkent, Thuban, Mrrshan Fleet, Mrrshan Fleet". `Ctrl+/` six times: 1 of 5 ... 5 of 5, then 1 of 5 again, each with its cell.
+- Scanner: first category "Selection, Selected colonies. Fierias, here, 1 of 3", then "Selected fleets"; Systems > rally points listed Fierias and Rigilkent after the rally. The count line's UI buffer held the selected names.
+- Rally from Fierias and Rigilkent to Thuban: Set Rally Points put focus on the map, "Select rally destination for 2 colonies, Thuban ... 3 to 5 turns. (-1, 2)"; Space "Thuban. 2 colonies, 3 to 5 turns"; the screenshot showed the game's purple preview lines and Start Rallies green. Enter: "Target: Thuban (-1, 2)", focus on Start Rallies; Enter: the game's "2 selected systems already have assigned rally points", focus on the Systems Selected line. Rigilkent then read "rallying to Thuban (-1, 2)", the purple lines matching the screenshot (/eval: rallySystem Thuban for both).
+- Deploy of the two selected fleets to Mirak: the route preview (two green lines) in the screenshot, cells "3 to 4 turns"; Enter on Errai refused: "Not a valid destination. Errai. Out of range for Mrrshan Fleet, Mrrshan Fleet" (Deploy Fleets grey in the screenshot); Enter on Mirak: "Target: Mirak (2, 2)", Deploy Fleets: "2 selected fleets already have assigned deployments.", the fleets drawn leaving for Mirak.
+- Transport from Fierias to Thuban: "Select transport destination for 1 colony", Space "Thuban. 1 colony, 3 turns. Passes: Mirak, 2.3 ly off the route", Enter opened the game's dialog (screenshot: Send Transports From: Fierias, 3 turns). Escape closed it; back on the map, targeting resumed.
+- Escape on the map in each pane: "Send Transports cancelled", "Set Rally Points cancelled", "Fleet Deployment cancelled", the query panes back with no preview line left (screenshot). From a panel, Escape first returns to the map (targeting resumed), the second backs out.
+- Greyed buttons (one colony, no fleet selected): "Set Rally Points, button, unavailable", "Send Transports, button, unavailable" (Enter says "unavailable", the game does nothing), "Deploy Fleets, button, unavailable" (its click still opens the pane, as the game's does); all three grey in the screenshot.
+- F1 on the Fleets map lists the three box-select keys.
+
+Routes (all maps): a fleet in transit to Cursa read "On route: Mrrshan Fleet to Cursa, route start" at (3, 0) and "route end" at Cursa (4, 0), the cell beside, (3, 1), nothing; deployed fleets' and rally lines on the Fleets map read along their cells ("On route: rally Rigilkent to Thuban, 1.3 ly along, 3.2 ly to go. (0, -1)"), matching the lines in the screenshots; the Move preview from Errai to Alkes ("route end" at Alkes) with nothing passed ("Alkes. 2 light years. ETA to Alkes: 3 Years"), and to Cursa ("Passes: Mirak, 2.6 ly off the route"); a transport order Fierias to Thuban read "transports Fierias to Thuban" along its cells; with the toolbar's flight paths set to Hide all, fleet routes were no longer read (rally lines, which that setting does not hide, still were).
