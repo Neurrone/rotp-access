@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Empire colours: the lime colour is named "lime" (it was read as a placeholder).
 - After the display mode is changed without restarting, the game shows its turn prompts (diplomatic messages, new technology, research choice, colonize, ground battle, GNN, council) as a blank screen. These are now still read and answered with their usual keys, and the mod says once that the game is not drawing them and that a restart applies the display mode.
 - The galaxy map's sections now go round in screen order with `Tab` and `Shift+Tab`: the navigation bar, the toolbar, the galactic map, the side panel, the alerts. The map is a real stop named "Galactic map", so `Shift+Tab` from the side panel goes back to it; `Escape` anywhere else also returns to it.
 - The Fleets and Systems screens work the same way: their map is a "Galactic map" section, the toolbar comes just before it, Systems' view tabs before the toolbar, and the screen's panels after it; `Escape` in a panel returns to the map. Opening Fleets lands on Select Fleets, opening Systems on its view tabs (Explore, Expand, Exploit, Exterminate). The History screen's map is also "Galactic map", in the same place in its ring: the bottom bar (Back, Play, Forward, Exit, then the turn bar), the zoom buttons as its toolbar, the map, then the empire list. Over the map, the game's advisor messages are named by their title ("Mrrshan Advisor") and followed by the navigation bar, toolbar and side panel in that order.
