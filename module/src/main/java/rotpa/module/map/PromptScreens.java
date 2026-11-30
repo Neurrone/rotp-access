@@ -167,7 +167,11 @@ public final class PromptScreens {
             List<String> lines = lines(o);
             for (int i = 0; i < lines.size(); i++) {
                 final String line = lines.get(i);
-                b.addItem(ControlId.structural(CompositeKey.of(key(), "line", i)), GameControls.text(() -> line));
+                NodeVtable vt = GameControls.text(() -> line);
+                // Where the overlay draws it (painted over the map, so the latest drawing
+                // of a name the map also shows is the overlay's).
+                vt.hotspot = rotpa.module.game.DrawnText.spot(() -> line);
+                b.addItem(ControlId.structural(CompositeKey.of(key(), "line", i)), vt);
             }
             b.beginStop("choices");
             choices(b, o);
