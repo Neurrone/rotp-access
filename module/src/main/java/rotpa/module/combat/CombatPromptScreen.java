@@ -116,10 +116,22 @@ final class CombatPromptScreen extends AccessScreen {
             return;
         }
         b.beginStop("forces");
-        text(b, "summary", () -> String.join(", ", summary()), this::summary);
+        // The summary is the box's header (turn, title, prompt) with the force counts under it.
+        text(b, "summary", () -> String.join(", ", summary()), this::summary,
+                new rotpa.module.game.Hotspot(mapPanel(), () -> {
+                    java.awt.Rectangle box = box(o);
+                    return box == null ? null : new java.awt.Rectangle(box.x, box.y, box.width,
+                            rotp.ui.BasePanel.s68 + rotp.ui.BasePanel.s30);
+                }));
         for (String line : planet()) {
             final String l = line;
-            text(b, "planet:" + line, () -> l, null);
+            // Found inside the prompt's box: the system's name is also drawn on the map behind it.
+            text(b, "planet:" + line, () -> l, null, rotpa.module.game.DrawnText.spot(() -> l, () -> {
+                java.awt.Rectangle box = box(o);
+                java.awt.Component map = mapPanel();
+                return box == null || map == null ? null
+                        : javax.swing.SwingUtilities.convertRectangle(map, box, rotpa.module.game.DrawnText.root());
+            }));
         }
         b.beginStop("choices");
         Empire attacker = m.results().attacker();
@@ -144,6 +156,20 @@ final class CombatPromptScreen extends AccessScreen {
         if (scouted) {
             flag(b, m, o);
         }
+    }
+
+    private static java.awt.Component mapPanel() {
+        RotPUI ui = RotPUI.instance();
+        return ui.selectedPanel() instanceof MainUI ? ((MainUI) ui.selectedPanel()).map() : null;
+    }
+
+    // The prompt's box (MapOverlayShipCombatPrompt.paintOverMap), in the map panel's coordinates.
+    private static java.awt.Rectangle box(MapOverlayShipCombatPrompt o) {
+        Integer x = Reflect.get(o, "boxX");
+        Integer y = Reflect.get(o, "boxY");
+        Integer w = Reflect.get(o, "boxW");
+        Integer h = Reflect.get(o, "boxH");
+        return x == null || y == null || w == null || h == null || w <= 0 ? null : new java.awt.Rectangle(x, y, w, h);
     }
 
     // Where the overlay drew one of its sprites, in the map panel's coordinates.
@@ -336,11 +362,13 @@ final class CombatPromptScreen extends AccessScreen {
         return out;
     }
 
-    private static void text(GraphBuilder b, String id, Supplier<String> label, Supplier<List<String>> lines) {
+    private static void text(GraphBuilder b, String id, Supplier<String> label, Supplier<List<String>> lines,
+            rotpa.module.game.Hotspot spot) {
         NodeVtable vt = new NodeVtable();
         vt.controlType = ControlTypes.TEXT;
         vt.announcements = Arrays.asList(NodeAnnouncement.kinded(label, AnnouncementKinds.LABEL));
         vt.details = lines;
+        vt.hotspot = spot;
         b.addItem(ControlId.structural(CompositeKey.of("combat-prompt", id)), vt);
     }
 
