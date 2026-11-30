@@ -294,6 +294,10 @@ public final class GalaxyMap {
         for (Thing t : Glance.sorted(GameMap.index().in(m.east, m.north, m.size))) {
             out.add(Glance.line(t));
         }
+        String routes = Routes.cellPart(m.east, m.north, m.size);
+        if (routes != null) {
+            out.add(routes);
+        }
         out.add(Glance.coords(m.east, m.north));
         return out;
     }
@@ -415,6 +419,10 @@ public final class GalaxyMap {
         if (target != null) {
             extra.add(target);
         }
+        String routes = Routes.cellPart(m.east, m.north, m.size); // the drawn lines through the cell
+        if (routes != null) {
+            extra.add(routes);
+        }
         return Glance.cell(GameMap.index(), m.east, m.north, m.size, extra);
     }
 
@@ -475,6 +483,10 @@ public final class GalaxyMap {
         String target = targetPart();
         if (target != null) {
             extra.add(target);
+        }
+        String routes = Routes.cellPart(m.east, m.north, m.size); // the drawn lines through the cell
+        if (routes != null) {
+            extra.add(routes);
         }
         Boolean range = rangeHere();
         if (range != null && lastInRange != null && !lastInRange.equals(range)) {
