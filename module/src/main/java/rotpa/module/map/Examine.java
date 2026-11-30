@@ -354,19 +354,32 @@ final class Examine {
         b.pushContext(CompositeKey.of("pane", pane), () -> GameText.t(titleKey));
         NodeVtable vt = new NodeVtable();
         vt.controlType = ControlTypes.TEXT;
-        // The group says the title: the value alone ("50 of 100").
-        vt.announcements = Arrays.asList(new NodeAnnouncement(() -> untitled(line.get(), titleKey), true,
-                AnnouncementKinds.LABEL));
+        // The group says the title; the line is its value ("50, maximum 100").
+        vt.announcements = Arrays.asList(new NodeAnnouncement(line, true, AnnouncementKinds.LABEL));
         vt.hotspot = SidePanes.whole(() -> SidePanes.find(pane));
         b.addItem(cid, vt);
         urgent(b, cid, pane, urged, sys);
         b.popContext();
     }
 
-    // A pane's line without its title, which its group already says.
-    private static String untitled(String line, String titleKey) {
-        String title = GameText.t(titleKey) + " ";
-        return line != null && line.startsWith(title) ? line.substring(title.length()) : line;
+    // An info pane's value as the game draws it ("50/100", EmpireDataPane):
+    // the value alone when it is at the most, else with the most in words,
+    // from the pane's help ("Current and maximum planet population"; for the
+    // bases, "the maximum desired").
+    private static String amount(int value, int max, String key) {
+        return value == max ? String.valueOf(value) : Loc.get("ui", key, "value", value, "max", max);
+    }
+
+    // EmpireFactoriesPane: the most allowed now, "+" while the planet can still grow.
+    private static String factories(Colony c) {
+        int now = (int) c.industry().factories();
+        int max = c.industry().maxBuildableFactories();
+        if (now == max) {
+            return String.valueOf(now);
+        }
+        String most = c.planet().currentSize() < c.planet().maxSize() ? GameText.t("MAIN_COLONY_VALUE+",
+                String.valueOf(max)) : String.valueOf(max);
+        return Loc.get("ui", "panel.amount.max", "value", now, "max", most);
     }
 
     // The pane's "Urgent" check box: its title's click. Listed while the colony
@@ -395,12 +408,11 @@ final class Examine {
     private static void colonyInfo(GraphBuilder b, final StarSystem sys) {
         urgeable(b, id("col", "pop"), "EmpirePopPane", "MAIN_COLONY_POPULATION", () -> {
             Colony c = sys.colony();
-            return c == null ? "" : valueOf("MAIN_COLONY_POPULATION", c.displayPopulation(), (int) c.maxSize());
+            return c == null ? "" : amount(c.displayPopulation(), (int) c.maxSize(), "panel.amount.max");
         }, Colony::govUrgePop, sys);
         urgeable(b, id("col", "fact"), "EmpireFactoriesPane", "MAIN_COLONY_FACTORIES", () -> {
             Colony c = sys.colony();
-            return c == null ? "" : valueOf("MAIN_COLONY_FACTORIES", (int) c.industry().factories(),
-                    c.industry().maxBuildableFactories());
+            return c == null ? "" : factories(c);
         }, Colony::govUrgeFactories, sys);
         urgeable(b, id("col", "shield"), "EmpireShieldPane", "MAIN_COLONY_SHIELD", () -> {
             Colony c = sys.colony();
@@ -408,9 +420,9 @@ final class Examine {
                 return "";
             }
             if (sys.inNebula()) {
-                return value("MAIN_COLONY_SHIELD", GameText.t("MAIN_COLONY_NO_SHIELD"));
+                return GameText.t("MAIN_COLONY_NO_SHIELD");
             }
-            return valueOf("MAIN_COLONY_SHIELD", c.defense().shieldLevel(), (int) c.defense().maxShieldLevel());
+            return amount(c.defense().shieldLevel(), (int) c.defense().maxShieldLevel(), "panel.amount.max");
         }, Colony::govUrgeShield, sys);
         // Bases: the number the colony builds up to; the game's B / Shift+B and the pane's arrows set it.
         b.pushContext(CompositeKey.of("pane", "EmpireBasesPane"), () -> GameText.t("MAIN_COLONY_BASES"));
@@ -418,12 +430,12 @@ final class Examine {
         bases.controlType = ControlTypes.SLIDER;
         Supplier<String> basesText = () -> {
             Colony c = sys.colony();
-            return c == null ? "" : valueOf("MAIN_COLONY_BASES", c.defense().activeBases(), c.defense().maxBases());
+            return c == null ? "" : amount(c.defense().activeBases(),
+                    Math.max(c.defense().activeBases(), c.defense().maxBases()), "panel.amount.desired");
         };
         List<String> basesHints = rotpa.module.game.Hints.of()
                 .add("hint.backslash", Loc.get("ui", "hint.act.bases_now")).lines();
-        bases.announcements = Arrays.asList(new NodeAnnouncement(() -> untitled(basesText.get(),
-                "MAIN_COLONY_BASES"), true, AnnouncementKinds.LABEL),
+        bases.announcements = Arrays.asList(new NodeAnnouncement(basesText, true, AnnouncementKinds.LABEL),
                 NodeAnnouncement.kinded(() -> String.join(". ", basesHints), rotpa.module.game.Hints.KIND));
         bases.details = () -> basesHints;
         bases.stateText = basesText;
@@ -459,8 +471,8 @@ final class Examine {
         urgeable(b, id("col", "prod"), "EmpireProductionPane", "MAIN_COLONY_PRODUCTION", () -> {
             Colony c = sys.colony();
             // EmpireColonyInfoPane: net income (gross production).
-            return c == null ? "" : Loc.get("ui", "panel.production", "label", GameText.t("MAIN_COLONY_PRODUCTION"),
-                    "net", (int) (c.totalIncome() + 0.01f), "gross", (int) (c.production() + 0.01f));
+            return c == null ? "" : Loc.get("ui", "panel.net_gross", "net", (int) (c.totalIncome() + 0.01f),
+                    "gross", (int) (c.production() + 0.01f));
         }, Colony::govUrgeBuildUp, sys);
     }
 

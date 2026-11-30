@@ -795,7 +795,7 @@ final class ShipBattleScreen extends GameScreen {
             return;
         }
         Speech.say(Loc.get("ui", "combat.active_at", "stack", Battle.describe(mgr(), cur),
-                "offset", Compass.offsets(cur.x - cursorX, cursorY - cur.y)));
+                "coords", Battle.position(cur.x, cur.y), "offset", Compass.offsets(cur.x - cursorX, cursorY - cur.y)));
     }
 
     /** Ctrl+/: the cursor to the active stack. */

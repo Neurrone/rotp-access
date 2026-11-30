@@ -290,6 +290,23 @@ final class ColonyPanes {
     private static final Class<?>[] LIST = {List.class};
 
     // EmpireDataPane.paintComponent: the title, then the data label or value and result.
+    // The value the pane draws ("50/100", "44  (56)") in the words of the
+    // pane's help: the most it can be ("maximum"; for the bases, "maximum
+    // desired", the target the arrows set), net and gross production.
+    private static String amount(Component data, String value, String result) {
+        String kind = data.getClass().getSimpleName();
+        if (result.startsWith("/")) {
+            String key = kind.equals("EmpireBasesPane") ? "panel.amount.desired" : "panel.amount.max";
+            return Loc.get("ui", key, "value", value, "max", result.substring(1));
+        }
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("(\\S+)\\s+\\((\\S+)\\)").matcher(value);
+        if (kind.equals("EmpireProductionPane") && m.matches()
+                && W.t("MAIN_COLONY_PRODUCTION").equals(Reflect.call(data, "titleString"))) {
+            return Loc.get("ui", "panel.net_gross", "net", m.group(1), "gross", m.group(2));
+        }
+        return value + result;
+    }
+
     static String dataText(Component data, SystemViewer v) {
         List<Colony> cols = colonies(v);
         if (cols.isEmpty()) {
@@ -303,7 +320,7 @@ final class ColonyPanes {
         } else {
             String v1 = Reflect.call(data, "valueString", LIST, cols);
             String v2 = Reflect.call(data, "resultString", LIST, cols);
-            value = (v1 == null ? "" : v1) + (v2 == null ? "" : v2);
+            value = amount(data, v1 == null ? "" : v1.trim(), v2 == null ? "" : v2.trim());
         }
         String line = Loc.get("ui", "diplo.pair", "label", title == null ? "" : title, "value", value);
         if (data.getClass().getSimpleName().equals("EmpireProductionPane")) {
@@ -355,9 +372,8 @@ final class ColonyPanes {
                     return;
                 }
                 int mods = large ? InputEvent.SHIFT_DOWN_MASK : 0;
-                if (GameControls.wheel(data, W.whole(data), -sign, mods, "bases")) {
-                    after.run();
-                }
+                // The new value is read by the readout's live part.
+                GameControls.wheel(data, W.whole(data), -sign, mods, "bases");
             };
         }
         Hints h = Hints.of();

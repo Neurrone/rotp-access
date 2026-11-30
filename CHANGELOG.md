@@ -7,8 +7,8 @@
 - Coming back to the map from a screen opened from it (a research field, a toolbar setting) puts focus back where it was.
 - On the map, `Ctrl+Up` and `Ctrl+Down` review the cursor's cell, one thing per line, then its coordinates.
 - Sweep: the opposite `Shift+arrow` at the first item returns to where the sweep started and ends it; a `Shift+arrow` at right angles ends the sweep without moving. Anything else that moves the cursor (arrows, `Alt+Home`, the game selecting something) ends it and says "Sweep ended".
-- The selected thing is said as "selected" when the cursor reads its cell. `/` also says the selection's coordinates.
-- The side panel's Population, Factories, Shield Level, Bases and Production (and the same on the Colonies screen) are each a group with the value and an "Urgent" check box, shown while the colony is governed. It replaces the old usage hint.
+- The selected thing is said as "selected" when the cursor reads its cell. `/` also says the selection's coordinates, on the map and in combat.
+- The side panel's Population, Factories, Shield Level, Bases and Production (and the same on the Colonies screen) are each a group with the value and an "Urgent" check box, shown while the colony is governed. It replaces the old usage hint. Values say what their second number is, in the words of the game's help: "50, maximum 100" for population, factories and shields; "0, maximum desired 5" for bases, the target the arrows set; "net 44, gross 56" for production.
 - The on-demand advisor is read only while the game shows it: not on the main menu or the setup pages, and not over a new game's story. Leaving a screen no longer says "Advisor off"; only turning it off does.
 
 ## V0.1.2
