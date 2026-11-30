@@ -59,6 +59,10 @@ abstract class MapHostScreen extends GameScreen implements MapHost {
         return Loc.get("ui", "map.stop");
     }
 
+    /** Focus is landing on the map (before its readout). */
+    void onMapFocus() {
+    }
+
     /** The screen's title and state, said when it opens. */
     abstract String title();
 
@@ -102,8 +106,16 @@ abstract class MapHostScreen extends GameScreen implements MapHost {
         rotpa.module.map.MapChrome.controls(b, mapPanel(), key());
         b.beginStop(MAP);
         // The screen's name was said in this tick: the landing says just the cell.
+        rotpa.core.graph.NodeVtable mapVt = map.mapNode(() -> namedTick == map.ticks(), this::stopLabel);
+        Runnable landing = mapVt.onFocus;
+        mapVt.onFocus = () -> {
+            onMapFocus(); // before the landing: a targeting it starts is in the readout
+            if (landing != null) {
+                landing.run();
+            }
+        };
         b.addItem(rotpa.core.graph.ControlId.structural(rotpa.core.graph.CompositeKey.of(key(), "galactic-map")),
-                map.mapNode(() -> namedTick == map.ticks(), this::stopLabel));
+                mapVt);
         buildPanels(b);
     }
 

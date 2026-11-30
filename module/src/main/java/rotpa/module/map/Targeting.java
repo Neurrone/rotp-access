@@ -42,7 +42,9 @@ final class Targeting {
         /** A colony's rally point (RallyPointPanel). */
         RALLY,
         /** Move the rally points aimed at a colony, and its own, to another (the game's right click). */
-        RALLY_MOVE
+        RALLY_MOVE,
+        /** A host screen's order (the Fleets screen's rally, deploy and transport panes): its rules are the host's. */
+        HOST
     }
 
     final Kind kind;
@@ -52,6 +54,8 @@ final class Targeting {
     // The fleet the order was started for (FLEET): the game selecting another
     // fleet (F9/F10, a click) ends the order rather than carrying it over.
     private final ShipFleet fleet;
+    // The host's order (HOST), else null.
+    final HostOrder order;
 
     Targeting(Kind kind, int sysId, ControlId returnTo, boolean fromColony) {
         this.kind = kind;
@@ -59,6 +63,21 @@ final class Targeting {
         this.returnTo = returnTo;
         this.fromColony = fromColony;
         this.fleet = kind == Kind.FLEET ? selectedFleet() : null;
+        this.order = null;
+    }
+
+    /** A host screen's order. */
+    Targeting(HostOrder order) {
+        this.kind = Kind.HOST;
+        this.sysId = -1;
+        this.returnTo = null;
+        this.fromColony = false;
+        this.fleet = null;
+        this.order = order;
+    }
+
+    boolean host() {
+        return kind == Kind.HOST;
     }
 
     // ---- the actor, read live ----
@@ -88,6 +107,9 @@ final class Targeting {
 
     /** Whether the order's actor is still what the game has selected (else targeting ends). */
     boolean actorPresent() {
+        if (kind == Kind.HOST) {
+            return order.present();
+        }
         MainUI main = GameMap.mainUI();
         if (main == null) {
             return false;
@@ -118,6 +140,8 @@ final class Targeting {
 
     private String instructionText() {
         switch (kind) {
+            case HOST:
+                return order.instruction();
             case FLEET:
                 ShipFleet fl = sendingFleet();
                 String name = fl == null ? "" : Glance.fleetTitle(fl) + ", " + Glance.ships(fl.numShips());
@@ -142,6 +166,8 @@ final class Targeting {
         }
         Empire pl = GameMap.player();
         switch (kind) {
+            case HOST:
+                return order.valid(sys);
             case FLEET:
                 ShipFleet sel = selectedFleet();
                 ShipFleet fl = sendingFleet();
@@ -183,6 +209,9 @@ final class Targeting {
 
     /** The scanner's sort key: travel turns, unknown last. */
     double sortKey(StarSystem sys) {
+        if (kind == Kind.HOST) {
+            return order.sortKey(sys);
+        }
         int t = turns(sys);
         return t < 0 ? Double.NaN : t;
     }
@@ -194,6 +223,8 @@ final class Targeting {
      */
     Boolean inRange(float x, float y) {
         switch (kind) {
+            case HOST:
+                return order.inRange(x, y);
             case FLEET:
                 ShipFleet fl = sendingFleet();
                 return fl == null ? null : GameMap.inRange(x, y, fl.range());
@@ -208,6 +239,10 @@ final class Targeting {
     String glancePart(StarSystem sys) {
         if (!valid(sys)) {
             return null;
+        }
+        if (kind == Kind.HOST) {
+            String t = order.turnsText(sys);
+            return t == null ? Loc.get("ui", "target.valid") : t;
         }
         int t = turns(sys);
         return t < 0 ? Loc.get("ui", "target.valid") : Loc.plural("ui", "target.turns", t);
@@ -224,6 +259,13 @@ final class Targeting {
         List<String> parts = new ArrayList<String>();
         parts.add(Glance.systemName(sys));
         switch (kind) {
+            case HOST: {
+                String p = order.preview(sys);
+                if (p != null && !p.isEmpty()) {
+                    parts.add(p);
+                }
+                break;
+            }
             case FLEET: {
                 ShipFleet sel = selectedFleet();
                 ShipFleet fl = sendingFleet();
@@ -307,7 +349,93 @@ final class Targeting {
                 break;
             }
         }
+        String passes = valid(sys) ? passes(sys) : null;
+        if (passes != null) {
+            parts.add(passes);
+        }
         return String.join(". ", parts);
+    }
+
+    /** How far off the drawn route line a star counts as passed (owner, 2026-11-30: fixed, no setting). */
+    static final float PASS_DISTANCE = 3f;
+
+    /** Where the drawn route starts for this order (game x, y), or null where there is no single one. */
+    private float[] routeOrigin() {
+        switch (kind) {
+            case HOST:
+                return order.routeOrigin();
+            case FLEET: {
+                ShipFleet fl = sendingFleet();
+                return fl == null ? null : new float[] {fl.x(), fl.y()};
+            }
+            case TRANSPORT:
+            case ABANDON:
+            case RALLY: {
+                StarSystem from = source();
+                return from == null ? null : new float[] {from.x(), from.y()};
+            }
+            default:
+                return null; // moving rally points draws no route
+        }
+    }
+
+    /**
+     * The stars the drawn route to the star passes within PASS_DISTANCE ly
+     * (not its ends), in the order the route reaches them: "Passes: Errai,
+     * 1.2 ly off the route, unexplored; ...". Only stars the map shows the
+     * player, named as their cells name them; null when there are none.
+     */
+    String passes(StarSystem dest) {
+        float[] o = routeOrigin();
+        if (o == null || dest == null) {
+            return null;
+        }
+        return passes(o[0], o[1], dest);
+    }
+
+    static String passes(float ox, float oy, StarSystem dest) {
+        double dx = dest.x() - ox;
+        double dy = dest.y() - oy;
+        double len2 = dx * dx + dy * dy;
+        if (len2 <= 0) {
+            return null;
+        }
+        Empire pl = GameMap.player();
+        List<double[]> hits = new ArrayList<double[]>();
+        List<String> names = new ArrayList<String>();
+        for (rotpa.core.map.MapEntity e : GameMap.index().entities()) {
+            if (!(e instanceof Thing) || ((Thing) e).kind() != Thing.Kind.SYSTEM) {
+                continue;
+            }
+            StarSystem s = (StarSystem) ((Thing) e).ref();
+            if (s == dest || (s.x() == ox && s.y() == oy)) {
+                continue;
+            }
+            double t = ((s.x() - ox) * dx + (s.y() - oy) * dy) / len2;
+            if (t < 0 || t > 1) {
+                continue; // off either end of the segment
+            }
+            double off = Math.hypot(ox + t * dx - s.x(), oy + t * dy - s.y());
+            if (off > PASS_DISTANCE) {
+                continue;
+            }
+            String text = Loc.get("ui", "target.passes.star", "name", Glance.systemName(s),
+                    "distance", String.format(java.util.Locale.ROOT, "%.1f", off));
+            if (!pl.sv.isScouted(s.id)) {
+                text = Loc.get("ui", "target.passes.unexplored", "star", text);
+            }
+            hits.add(new double[] {t, names.size()});
+            names.add(text);
+        }
+        if (hits.isEmpty()) {
+            return null;
+        }
+        hits.sort((x, y) -> Double.compare(x[0], y[0]));
+        List<String> ordered = new ArrayList<String>();
+        for (double[] h : hits) {
+            ordered.add(names.get((int) h[1]));
+        }
+        return Loc.get("ui", "target.passes", "stars", String.join("; ", ordered));
     }
 
     // The transport panel's destination error (TransportDeploymentPanel's destination pane).
@@ -320,6 +448,13 @@ final class Targeting {
         if (kind == Kind.ABANDON) {
             return pl.canAbandonTo(sys) ? null : GameText.t("MAIN_TRANSPORT_ABANDON_ERROR", pl.raceName());
         }
+        return transportRefusal(sys);
+    }
+
+    /** Why the game refuses transports to the star (the transport panel's destination error), or null. */
+    static String transportRefusal(StarSystem sys) {
+        Empire pl = GameMap.player();
+        int id = sys.id;
         if (!pl.sv.isColonized(id) && !pl.sv.isAbandoned(id)) {
             return GameText.t("MAIN_TRANSPORT_ERROR");
         }
@@ -381,6 +516,10 @@ final class Targeting {
      * game refused (already spoken and logged).
      */
     Result commit(StarSystem sys) {
+        if (kind == Kind.HOST) {
+            String text = order.commit(sys);
+            return text == null ? Result.failed("host order to " + sys.name()) : Result.done(text, false);
+        }
         MainUI main = GameMap.mainUI();
         Empire pl = GameMap.player();
         if (kind == Kind.RALLY_MOVE) {

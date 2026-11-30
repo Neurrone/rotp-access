@@ -47,4 +47,19 @@ public interface MapHost {
     default rotpa.core.map.ScannerCategory scannerCategory() {
         return null;
     }
+
+    /** Extra subcategories of the scanner's Systems category on this host's map (the Fleets screen's rally points). */
+    default java.util.List<rotpa.core.map.ScannerCategory.Sub> systemSubcategories() {
+        return java.util.Collections.emptyList();
+    }
+
+    /** What / says when the host's map has several things selected, or null for the usual readout. */
+    default String selectionSummary() {
+        return null;
+    }
+
+    /** Everything the host's map has selected, in its order (Ctrl+/ steps through them), or null. */
+    default java.util.List<? extends IMappedObject> selectionList() {
+        return null;
+    }
 }

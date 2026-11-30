@@ -90,6 +90,9 @@ class KeyTablesTest {
         assertEquals(KeyTables.LISTS, KeyTables.contextOf(InputAction.of("nav.UP", "l")));
         assertEquals(KeyTables.IN_GAME, KeyTables.contextOf(InputAction.of("glance.turn", "l")));
         assertEquals(KeyTables.HISTORY_MAP, KeyTables.contextOf(InputAction.of("history.up", "l")));
+        assertEquals(KeyTables.FLEETS_MAP, KeyTables.contextOf(InputAction.of("fleets.box.start", "l")));
+        assertTrue(c.overlap(KeyTables.FLEETS_MAP, KeyTables.MAP));
+        assertTrue(!c.overlap(KeyTables.FLEETS_MAP, KeyTables.EMPIRE));
         assertTrue(c.overlap(KeyTables.IN_GAME, KeyTables.MAP));
         assertTrue(c.overlap(KeyTables.LISTS, KeyTables.MAP));
         assertTrue(!c.overlap(KeyTables.MAP, KeyTables.HISTORY_MAP));

@@ -26,10 +26,16 @@ public final class EmpireScreens {
         FleetsScreen fleets = new FleetsScreen(nav, map);
         MAP_SCREENS.add(fleets);
         screens.register(fleets);
+        FleetsScreen.current = fleets;
         screens.register(new MassTransportsScreen(fleets));
         screens.register(new PlanetsScreen());
         screens.register(new TransferReserveScreen());
     }
 
-
+    /** The empire screens' keys (the Fleets map's box select). */
+    public static void registerKeys(rotpa.core.input.InputRegistry keys) {
+        if (FleetsScreen.current != null) {
+            FleetsScreen.registerKeys(keys, FleetsScreen.current);
+        }
+    }
 }

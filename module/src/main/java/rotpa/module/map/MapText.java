@@ -14,6 +14,21 @@ public final class MapText {
     private MapText() {
     }
 
+    /** A system named as its cell names it, with its coordinates: "Thuban (-1, 2)". */
+    public static String place(StarSystem sys) {
+        return sys == null ? null : Glance.place(sys.id);
+    }
+
+    /** Why the game refuses transports to the star (its transport panel's error), or null. */
+    public static String transportRefusal(StarSystem sys) {
+        return Targeting.transportRefusal(sys);
+    }
+
+    /** A fleet's title as the map names it ("Mrrshan Fleet"). */
+    public static String fleetName(ShipFleet fl) {
+        return Glance.fleetTitle(fl);
+    }
+
     /** The star as the side panel describes it, in one line. */
     public static String system(StarSystem sys) {
         return Glance.system(sys);

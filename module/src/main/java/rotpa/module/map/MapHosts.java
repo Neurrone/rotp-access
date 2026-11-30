@@ -67,8 +67,29 @@ public final class MapHosts {
         }
     }
 
+    /** The showing host's extra Systems subcategories (none without a host). */
+    static List<rotpa.core.map.ScannerCategory.Sub> systemSubs() {
+        MapHost h = shown();
+        if (h == null) {
+            return java.util.Collections.emptyList();
+        }
+        try {
+            return h.systemSubcategories();
+        } catch (Throwable t) {
+            ModLog.error("map host scanner subcategories failed", t);
+            return java.util.Collections.emptyList();
+        }
+    }
+
     /** The star system a scanner entity stands for, or null (for hosts' category filters). */
     public static rotp.model.galaxy.StarSystem system(rotpa.core.map.MapEntity e) {
         return e instanceof Thing ? ((Thing) e).system() : null;
+    }
+
+    /** The fleet a scanner entity stands for (a FLEET thing), or null. */
+    public static rotp.model.galaxy.ShipFleet fleet(rotpa.core.map.MapEntity e) {
+        return e instanceof Thing && ((Thing) e).kind() == Thing.Kind.FLEET
+                && ((Thing) e).ref() instanceof rotp.model.galaxy.ShipFleet
+                ? (rotp.model.galaxy.ShipFleet) ((Thing) e).ref() : null;
     }
 }

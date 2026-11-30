@@ -67,6 +67,7 @@ final class Taxonomy {
         systems.add(sub("special", 6, sys(s -> sv.isScouted(s.id) && (sv.isArtifact(s.id)
                 || sv.isRich(s.id) || sv.isUltraRich(s.id)))));
         systems.add(sub("orion", 7, sys(s -> sv.isOrionArtifact(s.id))));
+        systems.addAll(MapHosts.systemSubs()); // a host's own (the Fleets screen's rally points)
         int order = 100;
         for (final Empire emp : otherEmpires(pl)) {
             final int id = emp.id;

@@ -171,9 +171,15 @@ public final class GalaxyMap {
         // starting, another screen), before the cursor follows a new selection:
         // the landing then reads the cell without the ended order's travel time.
         boolean targetEnded = false;
-        if (targeting != null && (!active || GameSession.performingTurn() || !targeting.actorPresent())) {
-            endTargeting();
-            targetEnded = true;
+        if (targeting != null) {
+            // A host's order (a Fleets screen pane) lives on the host's map;
+            // it ends silently when its pane closes (its button said why).
+            boolean host = targeting.host();
+            boolean live = host ? targeting.actorPresent() : active && targeting.actorPresent();
+            if (GameSession.performingTurn() || !live) {
+                endTargeting();
+                targetEnded = !host;
+            }
         }
         if (active && !GameSession.performingTurn()) {
             followSelection();
@@ -463,9 +469,7 @@ public final class GalaxyMap {
         MapFrame f = GameMap.frame();
         MapIndex index = GameMap.index();
         MapView.keepVisible(f, m.east, m.north, m.size);
-        List<Thing> here = Glance.sorted(index.in(m.east, m.north, m.size));
-        MapView.hover(here.isEmpty() || here.get(0).kind() == Thing.Kind.NEBULA ? null
-                : (Sprite) here.get(0).ref());
+        MapView.hover(previewLead());
         // Travel turns and the range word go before the coordinates, which end every cell (owner ruling).
         List<String> extra = new ArrayList<String>();
         String target = targetPart();
@@ -697,6 +701,12 @@ public final class GalaxyMap {
 
     /** /: the selection and where it is from the cursor. */
     public void speakSelection() {
+        MapHost host = MapHosts.shown();
+        String summary = host == null ? null : host.selectionSummary();
+        if (summary != null) {
+            speech.speak(summary, true); // a host's selection of several (the Fleets screen)
+            return;
+        }
         IMappedObject o = selectionObject();
         if (o == null) {
             speech.speak(Loc.get("ui", "map.selection.none"), true);
@@ -713,6 +723,20 @@ public final class GalaxyMap {
 
     /** Ctrl+/: the cursor to the selection. */
     public void jumpToSelection() {
+        MapHost host = MapHosts.shown();
+        List<? extends IMappedObject> all = host == null ? null : host.selectionList();
+        if (all != null && all.size() > 1) {
+            // Several selected (the Fleets screen): each press the next, wrapping.
+            int i = (all.indexOf(lastCycled) + 1) % all.size();
+            IMappedObject o = all.get(i);
+            lastCycled = o;
+            String ended = endSweep();
+            MapFrame f = GameMap.frame();
+            jumpTo(GameMap.cellEast(f, o.x()), GameMap.cellNorth(f, o.y()), true);
+            speech.speak(join(ended, Loc.get("ui", "map.sweep.step", "position",
+                    Loc.get("ui", "position", "index", i + 1, "count", all.size()), "glance", landed())), true);
+            return;
+        }
         IMappedObject o = selectionObject();
         if (o == null) {
             speech.speak(Loc.get("ui", "map.selection.none"), true);
@@ -720,6 +744,45 @@ public final class GalaxyMap {
         }
         jumpToObject(o);
     }
+
+    /** The cursor's cell: east, north, size (a host's box select marks a corner with it). */
+    public int[] cursorCell() {
+        MapMemory m = mem();
+        return new int[] {m.east, m.north, m.size};
+    }
+
+    /** A cell's coordinates as the map says them: "(2, 3)". */
+    public static String coordsText(int east, int north) {
+        return Glance.coords(east, north);
+    }
+
+    /**
+     * The game objects (systems, fleets, transports) the map shows the player
+     * in the rectangle of cells with corner cells a and b ({east, north,
+     * size}, any two opposite corners), on the cells' half-open rule.
+     */
+    public List<Object> thingsBetween(int[] a, int[] b) {
+        double lowE = Math.min(rotpa.core.map.Grid.low(a[0], a[2]), rotpa.core.map.Grid.low(b[0], b[2]));
+        double highE = Math.max(rotpa.core.map.Grid.high(a[0], a[2]), rotpa.core.map.Grid.high(b[0], b[2]));
+        double lowN = Math.min(rotpa.core.map.Grid.low(a[1], a[2]), rotpa.core.map.Grid.low(b[1], b[2]));
+        double highN = Math.max(rotpa.core.map.Grid.high(a[1], a[2]), rotpa.core.map.Grid.high(b[1], b[2]));
+        MapFrame f = GameMap.frame();
+        List<Object> out = new ArrayList<Object>();
+        for (MapEntity e : GameMap.index().entities()) {
+            if (!(e instanceof Thing) || !((Thing) e).pointLike()) {
+                continue;
+            }
+            double east = f.east(e.gameX());
+            double north = f.north(e.gameY());
+            if (east >= lowE && east < highE && north >= lowN && north < highN) {
+                out.add(((Thing) e).ref());
+            }
+        }
+        return out;
+    }
+
+    // The selected thing Ctrl+/ last went to, when several are selected.
+    private IMappedObject lastCycled;
 
     /** Alt+Left / Alt+Right: the origin / destination of the fleet or transport at the cursor. */
     public void endpoint(boolean destination) {
@@ -815,10 +878,12 @@ public final class GalaxyMap {
     private Scanner.Query query() {
         MapMemory m = mem();
         List<ScannerCategory> tax = Taxonomy.build(targeting);
-        ScannerCategory hostCat = targeting == null ? MapHosts.category() : null;
+        ScannerCategory hostCat = MapHosts.category();
         if (hostCat != null) {
             tax = new ArrayList<ScannerCategory>(tax);
-            tax.add(0, hostCat); // the host's view first (the Systems screen's tab)
+            // The host's view first (the Systems screen's tab, the Fleets
+            // screen's selection); while targeting, after the valid destinations.
+            tax.add(targeting == null ? 0 : 1, hostCat);
         }
         if (findQuery != null) {
             ScannerCategory results = ScannerSearch.category(tax, findQuery, e -> Glance.name((Thing) e),
@@ -1050,10 +1115,11 @@ public final class GalaxyMap {
     public void select() {
         MapMemory m = mem();
         String ended = endSweep();
-        if (targeting != null) {
+        if (targeting != null && !(targeting.host() && targetStar() == null)) {
             commitTarget(ended);
             return;
         }
+        // (A host's order with no star in the cell: Enter selects there, as the game's click does.)
         List<Thing> here = new ArrayList<Thing>();
         for (Thing t : Glance.sorted(GameMap.index().in(m.east, m.north, m.size))) {
             if (t.pointLike()) {
@@ -1145,18 +1211,58 @@ public final class GalaxyMap {
 
     /** An action that needs a destination: focus to the map, its label the instruction, the scanner on valid destinations. */
     void startTargeting(Targeting t) {
+        beginTargeting(t);
+        if (screen.examining()) {
+            screen.examine(false); // the landing reads the instruction and the cell
+        } else {
+            speech.speak(glanceHere(), true);
+        }
+    }
+
+    private void beginTargeting(Targeting t) {
         endSweep();
         targeting = t;
         t.syncPanel();
         lastInRange = rangeHere();
         lastInNebula = nebulaHere();
         scanner.open(Taxonomy.VALID, query());
-        MapView.hover(leadHere());
-        if (screen.examining()) {
-            screen.examine(false); // the landing reads the instruction and the cell
-        } else {
+        MapView.hover(previewLead());
+    }
+
+    /**
+     * A host screen's order waits for a destination (the Fleets screen's
+     * rally, deploy and transport panes): targeting mode on the host's map.
+     * speak: say the instruction and the cell now (the cursor already has
+     * focus); otherwise the map's landing says them.
+     */
+    public void startHostTargeting(HostOrder order, boolean speak) {
+        beginTargeting(new Targeting(order));
+        if (speak) {
             speech.speak(glanceHere(), true);
         }
+    }
+
+    /** A host's order is being targeted. */
+    public boolean hostTargeting() {
+        return targeting != null && targeting.host();
+    }
+
+    /** Ends a host's targeting without a word (its pane closed or was cancelled; the host says why). */
+    public void endHostTargeting() {
+        if (hostTargeting()) {
+            endTargeting();
+        }
+    }
+
+    // What the cursor hovers while targeting (the game's preview of the order
+    // to it): a host's order hovers only the cell's star (hovering a fleet
+    // there would leave the game's preview of the star before); otherwise the
+    // cell's lead thing.
+    private Sprite previewLead() {
+        if (targeting != null && targeting.host()) {
+            return targetStar();
+        }
+        return leadHere();
     }
 
     private Sprite leadHere() {
@@ -1170,7 +1276,11 @@ public final class GalaxyMap {
         if (targeting == null) {
             return;
         }
+        Targeting t = targeting;
         targeting = null;
+        if (t.order != null) {
+            t.order.endPreview();
+        }
         // The preview's hover is undone through the game's own unhover even
         // when the main map is no longer shown (a screen change ended targeting).
         MapView.endPreview();
@@ -1259,6 +1369,16 @@ public final class GalaxyMap {
         selectionMade();
         lastInRange = rangeHere();
         lastInNebula = nebulaHere();
+        if (t.host()) {
+            // The host's pane goes on: its confirm button (or the game's own next step, a dialog).
+            if (!r.text().isEmpty() || ended != null) {
+                events.say(Events.RESULT, join(ended, r.text()), true);
+            }
+            if (r.ok()) {
+                t.order.after();
+            }
+            return;
+        }
         events.say(Events.RESULT, join(ended, r.text()), true);
         if (r.panel()) {
             // The order goes on in its panel: the transports' population, then Send.

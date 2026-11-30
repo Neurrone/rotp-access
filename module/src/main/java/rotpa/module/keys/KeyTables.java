@@ -51,14 +51,15 @@ public final class KeyTables {
     public static final String MAP_EXAMINE = "map_examine";
     public static final String MAP_TARGET = "map_target";
     public static final String EMPIRE = "empire";
+    public static final String FLEETS_MAP = "fleets_map";
     public static final String HISTORY_MAP = "history_map";
     public static final String BATTLE = "battle";
     public static final String BATTLE_GRID = "battle_grid";
 
     /** The contexts in the order the settings page lists them. */
     public static final String[] CONTEXT_ORDER = {
-            EVERYWHERE, LISTS, SLIDERS, IN_GAME, MAP, MAP_EXAMINE, MAP_TARGET, EMPIRE, HISTORY_MAP, BATTLE,
-            BATTLE_GRID,
+            EVERYWHERE, LISTS, SLIDERS, IN_GAME, MAP, MAP_EXAMINE, MAP_TARGET, EMPIRE, FLEETS_MAP, HISTORY_MAP,
+            BATTLE, BATTLE_GRID,
     };
 
     public static KeyContexts contexts() {
@@ -74,6 +75,8 @@ public final class KeyTables {
                 .define(MAP_EXAMINE, MAP_PANEL)
                 .define(MAP_TARGET, MAP_CURSOR)
                 .define(EMPIRE, EMPIRE_PANEL)
+                // The Fleets screen's map (the Systems screen's shares the situation: checked as live there too).
+                .define(FLEETS_MAP, EMPIRE_MAP)
                 .define(HISTORY_MAP, HISTORY)
                 .define(BATTLE, COMBAT_GRID, COMBAT)
                 .define(BATTLE_GRID, COMBAT_GRID);
@@ -105,6 +108,9 @@ public final class KeyTables {
         }
         if (id.startsWith("empire.")) {
             return EMPIRE;
+        }
+        if (id.startsWith("fleets.")) {
+            return FLEETS_MAP;
         }
         if (id.startsWith("history.")) {
             return HISTORY_MAP;

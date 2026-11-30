@@ -3,9 +3,13 @@ package rotpa.module.empire;
 import java.awt.Component;
 import java.awt.Container;
 import java.awt.Shape;
+import java.awt.event.KeyEvent;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 
@@ -18,7 +22,16 @@ import rotp.model.ships.ShipDesign;
 import rotp.model.ships.ShipDesignLab;
 import rotp.ui.BasePanel;
 import rotp.ui.ExitButton;
+import rotp.ui.fleets.FleetMassDeployPanel;
 import rotp.ui.fleets.FleetUI;
+import rotp.ui.fleets.SystemMassRallyPanel;
+import rotp.ui.fleets.SystemMassTransportPanel;
+import rotp.ui.main.GalaxyMapPanel;
+import rotpa.contracts.ModLog;
+import rotpa.core.input.InputAction;
+import rotpa.core.input.InputRegistry;
+import rotpa.core.input.KeyChord;
+import rotpa.core.map.ScannerCategory;
 import rotpa.core.graph.GraphBuilder;
 import rotpa.core.graph.NodeVtable;
 import rotpa.core.loc.Loc;
@@ -28,6 +41,8 @@ import rotpa.module.game.GameControls;
 import rotpa.module.game.Hints;
 import rotpa.module.game.Reflect;
 import rotpa.module.map.GalaxyMap;
+import rotpa.module.map.HostOrder;
+import rotpa.module.map.MapHosts;
 import rotpa.module.map.MapText;
 
 /**
@@ -41,6 +56,9 @@ import rotpa.module.map.MapText;
  * which system is the target.
  */
 final class FleetsScreen extends MapHostScreen {
+    // The module's one Fleets screen (a reload makes a new one), for its keys.
+    static FleetsScreen current;
+
     FleetsScreen(GraphNavigator nav, GalaxyMap map) {
         super(FleetUI.class, nav, map);
     }
@@ -188,6 +206,10 @@ final class FleetsScreen extends MapHostScreen {
             if (ui.targetSystem == ref) {
                 parts.add(Loc.get("ui", "empire.fleets.is_target"));
             }
+            StarSystem rally = rallyDest((StarSystem) ref);
+            if (rally != null) {
+                parts.add(Loc.get("ui", "empire.fleets.rallying", "place", MapText.place(rally)));
+            }
         } else if (ref instanceof ShipFleet) {
             if (ui.filteredFleets.contains(ref)) {
                 parts.add(Loc.get("ui", "state.selected"));
@@ -196,6 +218,469 @@ final class FleetsScreen extends MapHostScreen {
             }
         }
         return parts.isEmpty() ? null : String.join(", ", parts);
+    }
+
+    // ---- rally lines ----
+
+    /**
+     * Where the colony's rally line goes, as this map draws it (its purple
+     * ShipRelocationSprite: FleetUI draws every one), or null: only the
+     * player's own colonies have one.
+     */
+    static StarSystem rallyDest(StarSystem sys) {
+        Empire pl = Empire.thePlayer();
+        if (sys == null || pl.sv.empire(sys.id) != pl || !pl.sv.isColonized(sys.id)) {
+            return null;
+        }
+        return sys.rallySprite().starSystem();
+    }
+
+    // ---- the selection ----
+
+    private static List<String> systemNames(List<StarSystem> systems) {
+        List<String> out = new ArrayList<String>();
+        for (StarSystem s : new ArrayList<StarSystem>(systems)) {
+            out.add(MapText.systemName(s));
+        }
+        return out;
+    }
+
+    private static List<String> fleetNames(List<ShipFleet> fleets) {
+        List<String> out = new ArrayList<String>();
+        for (ShipFleet fl : new ArrayList<ShipFleet>(fleets)) {
+            out.add(MapText.fleetName(fl));
+        }
+        return out;
+    }
+
+    /** What the game draws as selected: the filtered colonies, then the filtered fleets. */
+    @Override
+    public List<IMappedObject> selectionList() {
+        FleetUI ui = ui();
+        if (ui == null) {
+            return null;
+        }
+        List<IMappedObject> out = new ArrayList<IMappedObject>(ui.filteredSystems);
+        out.addAll(ui.filteredFleets);
+        return out;
+    }
+
+    /** /: the whole selection when there are several ("5 selected: Fierias, Thuban, ..."). */
+    @Override
+    public String selectionSummary() {
+        FleetUI ui = ui();
+        if (ui == null || ui.filteredSystems.size() + ui.filteredFleets.size() < 2) {
+            return null;
+        }
+        List<String> names = systemNames(ui.filteredSystems);
+        names.addAll(fleetNames(ui.filteredFleets));
+        String text = Loc.get("ui", "empire.fleets.selection_summary", "count", names.size(),
+                "names", String.join(", ", names));
+        if (ui.targetSystem != null) {
+            text = text + ". " + Loc.get("ui", "empire.fleets.target", "name", MapText.place(ui.targetSystem));
+        }
+        return text;
+    }
+
+    /** The scanner's first category here: the selection (what the game draws as selected). */
+    @Override
+    public ScannerCategory scannerCategory() {
+        List<ScannerCategory.Sub> subs = new ArrayList<ScannerCategory.Sub>();
+        subs.add(new ScannerCategory.Sub("selection.colonies",
+                () -> Loc.get("ui", "scan.sub.selection.colonies"), 0, e -> {
+                    StarSystem sys = MapHosts.system(e);
+                    FleetUI ui = ui();
+                    return sys != null && ui != null && ui.filteredSystems.contains(sys);
+                }));
+        subs.add(new ScannerCategory.Sub("selection.fleets",
+                () -> Loc.get("ui", "scan.sub.selection.fleets"), 1, e -> {
+                    ShipFleet fl = MapHosts.fleet(e);
+                    FleetUI ui = ui();
+                    return fl != null && ui != null && ui.filteredFleets.contains(fl);
+                }));
+        return ScannerCategory.of("selection", () -> Loc.get("ui", "scan.cat.selection"), subs);
+    }
+
+    /** Systems > Rally points: the colonies this map draws a rally line from. */
+    @Override
+    public List<ScannerCategory.Sub> systemSubcategories() {
+        return Collections.singletonList(new ScannerCategory.Sub("rally_points",
+                () -> Loc.get("ui", "scan.sub.rally_points"), 8, e -> rallyDest(MapHosts.system(e)) != null));
+    }
+
+    // ---- box select ([ and ]: the game's right-drag) ----
+
+    // The first corner ({east, north, size}), or null.
+    private int[] corner;
+
+    boolean onMap() {
+        return map.cursorActive() && cursorActive();
+    }
+
+    void boxStart() {
+        corner = map.cursorCell();
+        Speech.say(Loc.get("ui", "empire.fleets.box.start", "coords",
+                GalaxyMap.coordsText(corner[0], corner[1])));
+    }
+
+    /**
+     * ] (Shift: deselect): the rectangle of cells between the first corner and
+     * the cursor through the game's own FleetUI.dragSelect, one thing at a
+     * time at the point the game draws it, so the game's rules apply (its own
+     * colonies, its assignable fleets) and the rectangle is the cells'.
+     */
+    void boxApply(boolean deselect) {
+        if (corner == null) {
+            Speech.say(Loc.get("ui", "empire.fleets.box.no_corner"));
+            return;
+        }
+        if (W.busy()) {
+            return;
+        }
+        FleetUI ui = ui();
+        int[] a = corner;
+        corner = null;
+        GalaxyMapPanel gm = ui.map();
+        Empire pl = Empire.thePlayer();
+        Set<Object> eligible = new HashSet<Object>();
+        if (deselect) {
+            eligible.addAll(ui.selectedSystems);
+            eligible.addAll(ui.selectedFleets);
+        } else {
+            eligible.addAll(pl.allColonizedSystems());
+            eligible.addAll(pl.assignableFleets());
+        }
+        List<StarSystem> sysBefore = new ArrayList<StarSystem>(ui.selectedSystems);
+        List<ShipFleet> flBefore = new ArrayList<ShipFleet>(ui.selectedFleets);
+        for (Object o : map.thingsBetween(a, map.cursorCell())) {
+            if (!eligible.contains(o)) {
+                continue;
+            }
+            Sprite sp = (Sprite) o;
+            int x = sp.mapX(gm);
+            int y = sp.mapY(gm);
+            ui.dragSelect(x - 1, y - 1, x + 1, y + 1, deselect);
+        }
+        ui.repaint();
+        List<StarSystem> sysChanged = new ArrayList<StarSystem>();
+        List<ShipFleet> flChanged = new ArrayList<ShipFleet>();
+        List<StarSystem> sysFrom = deselect ? sysBefore : ui.selectedSystems;
+        List<StarSystem> sysOther = deselect ? ui.selectedSystems : sysBefore;
+        for (StarSystem s : sysFrom) {
+            if (!sysOther.contains(s)) {
+                sysChanged.add(s);
+            }
+        }
+        List<ShipFleet> flFrom = deselect ? flBefore : ui.selectedFleets;
+        List<ShipFleet> flOther = deselect ? ui.selectedFleets : flBefore;
+        for (ShipFleet f : flFrom) {
+            if (!flOther.contains(f)) {
+                flChanged.add(f);
+            }
+        }
+        int total = ui.filteredSystems.size() + ui.filteredFleets.size();
+        if (sysChanged.isEmpty() && flChanged.isEmpty()) {
+            Speech.say(Loc.get("ui", deselect ? "empire.fleets.box.none_removed" : "empire.fleets.box.none_selected",
+                    "count", total));
+            return;
+        }
+        List<String> what = new ArrayList<String>();
+        if (!sysChanged.isEmpty()) {
+            what.add(Loc.plural("ui", "empire.fleets.colonies", sysChanged.size()));
+        }
+        if (!flChanged.isEmpty()) {
+            what.add(Loc.plural("ui", "empire.fleets.fleets", flChanged.size()));
+        }
+        List<String> names = systemNames(sysChanged);
+        names.addAll(fleetNames(flChanged));
+        Speech.say(Loc.get("ui", deselect ? "empire.fleets.box.removed" : "empire.fleets.box.selected",
+                "what", what.size() == 1 ? what.get(0)
+                        : Loc.get("ui", "empire.fleets.and", "a", what.get(0), "b", what.get(1)),
+                "names", String.join(", ", names), "count", total));
+    }
+
+    @Override
+    public String screenName() {
+        corner = null; // a fresh visit: no corner from before
+        return super.screenName();
+    }
+
+    /** The Fleets map's own keys (owner-approved 2026-11-30; the game binds neither): box select. */
+    static void registerKeys(InputRegistry keys, FleetsScreen fleets) {
+        BooleanSupplier on = fleets::onMap;
+        keys.register(InputAction.of("fleets.box.start", "help.fleets.box.start")
+                .bind(KeyChord.of(KeyEvent.VK_OPEN_BRACKET, "key.open_bracket"))
+                .when(on).handle(d -> fleets.boxStart()));
+        keys.register(InputAction.of("fleets.box.select", "help.fleets.box.select")
+                .bind(KeyChord.of(KeyEvent.VK_CLOSE_BRACKET, "key.close_bracket"))
+                .when(on).handle(d -> fleets.boxApply(false)));
+        keys.register(InputAction.of("fleets.box.deselect", "help.fleets.box.deselect")
+                .bind(KeyChord.of(KeyEvent.VK_CLOSE_BRACKET, "key.close_bracket").shift())
+                .when(on).handle(d -> fleets.boxApply(true)));
+    }
+
+    // ---- choosing a destination (targeting on this map) ----
+
+    /** The pane waiting for a destination star (Rally, Deploy, Transport), or null. */
+    private String destPane() {
+        FleetUI ui = ui();
+        if (ui == null) {
+            return null;
+        }
+        String pane = Reflect.get(ui, "currentPane");
+        return "Rally".equals(pane) || "Deploy".equals(pane) || "Transport".equals(pane) ? pane : null;
+    }
+
+    // A pane button opened a pane: its destination is chosen on the map (its landing says the instruction).
+    private String startOrder() {
+        if (destPane() == null) {
+            return title();
+        }
+        nav.focusStop(MAP);
+        return null;
+    }
+
+    @Override
+    void onMapFocus() {
+        String pane = destPane();
+        if (pane != null && !map.hostTargeting() && shown()) {
+            map.startHostTargeting(new Order(pane), false);
+        }
+    }
+
+    /** Escape on the map: a pending box corner drops; an open pane backs out as its Cancel button does. */
+    @Override
+    public boolean onCancel() {
+        if (!inPanels() && nav.screen() == this) {
+            if (corner != null) {
+                corner = null;
+                Speech.say(Loc.get("ui", "empire.fleets.box.cancelled"));
+                return true;
+            }
+            FleetUI ui = ui();
+            String pane = ui == null ? null : Reflect.get(ui, "currentPane");
+            if (pane != null && !ui.showingQueryPanel()) {
+                cancelPane(ui, pane);
+                return true;
+            }
+        }
+        return super.onCancel();
+    }
+
+    // The pane's own Cancel button (owner-approved override of the game's Escape here, 2026-11-30).
+    private void cancelPane(FleetUI ui, String pane) {
+        map.endHostTargeting();
+        Container data = Reflect.get(ui, "dataPanel");
+        String footer = "Rally".equals(pane) ? "SystemRallyFooterPane" : "Deploy".equals(pane)
+                ? "FleetDeployFooterPane" : "Transport".equals(pane) ? "SystemTransportFooterPane"
+                : "SystemMassSpendingPanel";
+        Component c = showing(data, footer);
+        if (c == null || !W.click(c, W.field(c, "cancelBox"), 1, 0)) {
+            ModLog.error("fleets: no Cancel button drawn for pane " + pane, null);
+            return;
+        }
+        Speech.say(Loc.get("ui", "empire.fleets.pane_cancelled", "pane", W.t(paneTitle(pane))));
+    }
+
+    /** The order of a destination pane, read live from FleetUI on every call. */
+    private final class Order implements HostOrder {
+        private final String pane;
+
+        Order(String pane) {
+            this.pane = pane;
+        }
+
+        private boolean rally() {
+            return "Rally".equals(pane);
+        }
+
+        private boolean deploy() {
+            return "Deploy".equals(pane);
+        }
+
+        private int count() {
+            FleetUI ui = ui();
+            return deploy() ? ui.filteredFleets.size() : ui.filteredSystems.size();
+        }
+
+        @Override
+        public boolean present() {
+            FleetUI ui = ui();
+            return ui != null && shown() && pane.equals(Reflect.get(ui, "currentPane"));
+        }
+
+        @Override
+        public String instruction() {
+            String key = rally() ? "empire.fleets.target.rally" : deploy() ? "empire.fleets.target.deploy"
+                    : "empire.fleets.target.transport";
+            return Loc.plural("ui", key, count());
+        }
+
+        // The game's own check (canStartRallies, canDeployFleets, canDeployTransports), which
+        // reads the hovered star first: asked with the star as the hover, then put back.
+        @Override
+        public boolean valid(StarSystem sys) {
+            FleetUI ui = ui();
+            if (ui == null || sys == null) {
+                return false;
+            }
+            StarSystem old = ui.hoverSystem;
+            ui.hoverSystem = sys;
+            try {
+                if (rally()) {
+                    return ((SystemMassRallyPanel) Reflect.get(ui, "massRallyPanel")).canStartRallies();
+                }
+                if (deploy()) {
+                    return ((FleetMassDeployPanel) Reflect.get(ui, "massDeployPanel")).canDeployFleets();
+                }
+                return ((SystemMassTransportPanel) Reflect.get(ui, "massTransportPanel")).canDeployTransports();
+            } finally {
+                ui.hoverSystem = old;
+            }
+        }
+
+        // Each selected source's travel turns to the star (rallies only from colonies building ships).
+        private List<Integer> turns(StarSystem sys) {
+            FleetUI ui = ui();
+            List<Integer> out = new ArrayList<Integer>();
+            if (deploy()) {
+                for (ShipFleet fl : new ArrayList<ShipFleet>(ui.filteredFleets)) {
+                    if (fl.canSend() && !(!fl.inTransit() && fl.system() == sys)) { // not one already at the star
+                        out.add(fl.travelTurnsAdjusted(sys));
+                    }
+                }
+                return out;
+            }
+            for (StarSystem from : new ArrayList<StarSystem>(ui.filteredSystems)) {
+                if (from == sys || from.colony() == null) {
+                    continue;
+                }
+                try {
+                    float t = rally() ? from.rallyTimeTo(sys) : from.transportTimeTo(sys);
+                    if (t >= 0) {
+                        out.add((int) Math.ceil(t));
+                    }
+                } catch (RuntimeException e) {
+                    ModLog.error("fleets: travel time " + from.name() + " -> " + sys.name(), e);
+                }
+            }
+            return out;
+        }
+
+        @Override
+        public String turnsText(StarSystem sys) {
+            List<Integer> t = turns(sys);
+            if (t.isEmpty()) {
+                return null;
+            }
+            int min = Collections.min(t);
+            int max = Collections.max(t);
+            return min == max ? Loc.plural("ui", "target.turns", min)
+                    : Loc.get("ui", "empire.fleets.turns.range", "min", min, "max", max);
+        }
+
+        @Override
+        public double sortKey(StarSystem sys) {
+            List<Integer> t = turns(sys);
+            return t.isEmpty() ? Double.NaN : Collections.max(t);
+        }
+
+        @Override
+        public Boolean inRange(float x, float y) {
+            return null; // several sources: no one range
+        }
+
+        @Override
+        public String preview(StarSystem sys) {
+            FleetUI ui = ui();
+            int n = count();
+            if (n == 0) {
+                return Loc.get("ui", deploy() ? "empire.fleets.none_fleets" : "empire.fleets.none_systems");
+            }
+            if (valid(sys)) {
+                String what = Loc.plural("ui", deploy() ? "empire.fleets.fleets" : "empire.fleets.colonies", n);
+                String t = turnsText(sys);
+                return t == null ? what : what + ", " + t;
+            }
+            if (rally()) {
+                return W.t("MAIN_RALLY_ERROR");
+            }
+            if (deploy()) {
+                List<String> out = new ArrayList<String>();
+                List<String> retreat = new ArrayList<String>();
+                for (ShipFleet fl : new ArrayList<ShipFleet>(ui.filteredFleets)) {
+                    if (!fl.canReach(sys)) {
+                        out.add(MapText.fleetName(fl));
+                    } else if (!fl.canMassDeployTo(sys)) {
+                        retreat.add(MapText.fleetName(fl));
+                    }
+                }
+                List<String> why = new ArrayList<String>();
+                if (!out.isEmpty()) {
+                    why.add(Loc.get("ui", "empire.fleets.cannot_reach", "names", String.join(", ", out)));
+                }
+                if (!retreat.isEmpty()) {
+                    why.add(Loc.get("ui", "empire.fleets.cannot_retreat", "names", String.join(", ", retreat)));
+                }
+                return why.isEmpty() ? Loc.get("ui", "empire.fleets.invalid") : String.join(". ", why);
+            }
+            if (ui.filteredSystems.size() == 1 && ui.filteredSystems.contains(sys)) {
+                return Loc.get("ui", "target.same_system");
+            }
+            String why = MapText.transportRefusal(sys);
+            return why == null ? Loc.get("ui", "empire.fleets.invalid") : why;
+        }
+
+        @Override
+        public float[] routeOrigin() {
+            FleetUI ui = ui();
+            if (deploy()) {
+                return ui.filteredFleets.size() == 1
+                        ? new float[] {ui.filteredFleets.get(0).x(), ui.filteredFleets.get(0).y()} : null;
+            }
+            return ui.filteredSystems.size() == 1
+                    ? new float[] {ui.filteredSystems.get(0).x(), ui.filteredSystems.get(0).y()} : null;
+        }
+
+        @Override
+        public String commit(StarSystem sys) {
+            FleetUI ui = ui();
+            if (!rally() && !deploy()) {
+                // The game's click picks the target and opens its transports dialog.
+                ui.clickingOnSprite(sys, 1, false, true, false, null);
+                ui.repaint();
+                return transportsDialogOpen(ui) ? "" : null;
+            }
+            // As the mouse does it: over the star, the click, then off it (the
+            // game then draws the routes to the target it keeps).
+            ui.hoveringOverSprite(sys);
+            ui.clickingOnSprite(sys, 1, false, true, false, null);
+            ui.hoveringOverSprite(null);
+            ui.map().clearHoverSprite();
+            ui.repaint();
+            return ui.targetSystem == sys
+                    ? Loc.get("ui", "empire.fleets.target", "name", MapText.place(sys)) : null;
+        }
+
+        @Override
+        public void after() {
+            if (rally() || deploy()) {
+                nav.focusNode(W.id("fleets", "start"), true, false); // the game still waits for its confirm
+            }
+        }
+
+        @Override
+        public void endPreview() {
+            FleetUI ui = ui();
+            if (ui == null) {
+                return;
+            }
+            if (ui.lastHoveringSprite() != null) {
+                ui.hoveringOverSprite(null);
+            }
+            ui.map().clearHoverSprite();
+            ui.repaint();
+        }
     }
 
     // ---- the panels ----
@@ -219,8 +704,9 @@ final class FleetsScreen extends MapHostScreen {
         if (sysQuery != null) {
             b.beginStop("fleets.systems");
             b.pushContext(W.t("FLEETS_SELECT_SYSTEMS"));
-            b.addItem(W.id("fleets", "sys.count"), W.line(() -> W.t("FLEETS_SYSTEMS_SELECTED",
-                    ui().filteredSystems.size()), sysQuery, above(sysQuery, () -> W.field(sysQuery, "selectAllBox"))));
+            b.addItem(W.id("fleets", "sys.count"), W.details(W.line(() -> W.t("FLEETS_SYSTEMS_SELECTED",
+                    ui().filteredSystems.size()), sysQuery, above(sysQuery, () -> W.field(sysQuery, "selectAllBox"))),
+                    () -> systemNames(ui().filteredSystems)));
             button(b, "sys.select_all", sysQuery, "selectAllBox", () -> W.t("FLEETS_SELECT_ALL"),
                     () -> W.t("FLEETS_SYSTEMS_SELECTED", ui().filteredSystems.size()));
             button(b, "sys.deselect_all", sysQuery, "deselectAllBox", () -> W.t("FLEETS_DESELECT_ALL"),
@@ -246,8 +732,9 @@ final class FleetsScreen extends MapHostScreen {
         if (fleetQuery != null) {
             b.beginStop("fleets.fleets");
             b.pushContext(W.t("FLEETS_SELECT_FLEETS"));
-            b.addItem(W.id("fleets", "fl.count"), W.line(() -> W.t("FLEETS_FLEETS_SELECTED",
-                    ui().filteredFleets.size()), fleetQuery, above(fleetQuery, () -> W.field(fleetQuery, "selectAllBox"))));
+            b.addItem(W.id("fleets", "fl.count"), W.details(W.line(() -> W.t("FLEETS_FLEETS_SELECTED",
+                    ui().filteredFleets.size()), fleetQuery, above(fleetQuery, () -> W.field(fleetQuery, "selectAllBox"))),
+                    () -> fleetNames(ui().filteredFleets)));
             button(b, "fl.select_all", fleetQuery, "selectAllBox", () -> W.t("FLEETS_SELECT_ALL"),
                     () -> W.t("FLEETS_FLEETS_SELECTED", ui().filteredFleets.size()));
             button(b, "fl.deselect_all", fleetQuery, "deselectAllBox", () -> W.t("FLEETS_DESELECT_ALL"),
@@ -266,7 +753,7 @@ final class FleetsScreen extends MapHostScreen {
         if (fleetAction != null) {
             b.beginStop("fleets.flaction");
             b.addItem(W.id("fleets", "fl.ships"), W.line(this::shipsText, fleetAction));
-            button(b, "fl.deploy", fleetAction, "deployBox", () -> W.t("FLEETS_DEPLOY_FLEETS"), this::title);
+            button(b, "fl.deploy", fleetAction, "deployBox", () -> W.t("FLEETS_DEPLOY_FLEETS"), this::startOrder);
         }
         bottomPanels(b, ui, data);
 
@@ -320,9 +807,13 @@ final class FleetsScreen extends MapHostScreen {
                     () -> W.field(pane, "shipDesignBox"), () -> W.field(pane, "prevDesign"),
                     () -> W.field(pane, "nextDesign"));
             b.addItem(W.id("fleets", "sa.design"), dvt);
-            button(b, "sa.rally", pane, "rallyPointBox", () -> W.t("FLEETS_RELOCATE_LABEL"), this::title);
+            // Drawn grey, and doing nothing, while the empire cannot rally or send transports
+            // (SystemMassQueryPanel's rallyPointEnabled / transportEnabled).
+            button(b, "sa.rally", pane, "rallyPointBox", () -> W.t("FLEETS_RELOCATE_LABEL"),
+                    () -> Empire.thePlayer().canRallyFleets(), this::startOrder);
             button(b, "sa.spending", pane, "spendingBox", () -> W.t("FLEETS_SPENDING_LABEL"), this::title);
-            button(b, "sa.transports", pane, "transportBox", () -> W.t("FLEETS_TRANSPORTS_LABEL"), this::title);
+            button(b, "sa.transports", pane, "transportBox", () -> W.t("FLEETS_TRANSPORTS_LABEL"),
+                    () -> Empire.thePlayer().canSendTransports(), this::startOrder);
             return;
         }
         String cur = Reflect.get(ui, "currentPane");
@@ -426,7 +917,16 @@ final class FleetsScreen extends MapHostScreen {
             }
             Supplier<String> result = deployFoot != null ? this::deployed : rallyFoot != null ? this::rallies
                     : this::transports;
-            buttonAlways(b, "start", foot, "startBox", () -> W.t(start), result);
+            // The order done, the game shows its query card again: focus to its first line (its selected count).
+            buttonAlways(b, "start", foot, "startBox", () -> W.t(start), () -> {
+                String r = result.get();
+                if (ui().showingQueryPanel()) {
+                    Speech.say(r);
+                    nav.focusNode(W.id("fleets", "sys.count"), true, false);
+                    return null;
+                }
+                return r;
+            });
             button(b, "cancel", foot, "cancelBox", () -> W.t("FLEETS_CANCEL"), this::title);
         }
         if (spending != null) {
@@ -500,6 +1000,34 @@ final class FleetsScreen extends MapHostScreen {
         buttonAlways(b, key, owner, field, label, then);
     }
 
+    // A button the game always draws, greyed (and doing nothing) while live is false: listed, read as unavailable.
+    private void button(GraphBuilder b, String key, Component owner, String field, Supplier<String> label,
+            BooleanSupplier live, Supplier<String> then) {
+        if (owner == null || !GameControls.painted(W.field(owner, field))) {
+            return;
+        }
+        NodeVtable vt = GameControls.button(label, live, null);
+        W.painted(vt, owner, () -> W.field(owner, field), () -> {
+            if (!live.getAsBoolean()) {
+                return;
+            }
+            String t = then == null ? null : then.get();
+            if (t != null) {
+                Speech.say(t);
+            }
+        });
+        NodeVtable.Click click = vt.onClick;
+        vt.onClick = (btn, mods) -> {
+            if (btn == 1 && !live.getAsBoolean()) {
+                Speech.say(Loc.get("ui", "state.unavailable")); // the game's click does nothing
+                return;
+            }
+            click.click(btn, mods);
+        };
+        vt.onActivate = () -> vt.onClick.click(1, 0);
+        b.addItem(W.id("fleets", key), vt);
+    }
+
     // A button the game may draw grey (no target yet): listed, and unavailable until it is live.
     private void buttonAlways(GraphBuilder b, String key, Component owner, String field, Supplier<String> label,
             Supplier<String> then) {
@@ -509,8 +1037,9 @@ final class FleetsScreen extends MapHostScreen {
         BooleanSupplier live = () -> GameControls.painted(W.field(owner, field));
         NodeVtable vt = GameControls.button(label, live, null);
         W.painted(vt, owner, () -> W.field(owner, field), () -> {
-            if (then != null) {
-                Speech.say(then.get());
+            String t = then == null ? null : then.get();
+            if (t != null) {
+                Speech.say(t);
             }
         });
         // Unavailable, the game draws the button grey with no box of its own: its label places it.
