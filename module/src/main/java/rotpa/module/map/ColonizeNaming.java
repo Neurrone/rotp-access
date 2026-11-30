@@ -106,7 +106,9 @@ final class ColonizeNaming extends GameScreen {
             return;
         }
         b.beginStop("page");
-        b.addItem(ControlId.structural("colonize.title"), GameControls.text(this::title));
+        NodeVtable head = GameControls.text(this::title);
+        head.hotspot = rotpa.module.game.DrawnText.spot(this::title);
+        b.addItem(ControlId.structural("colonize.title"), head);
         b.beginStop("name");
         if (naming()) {
             final JTextField field = Reflect.get(ui, "nameField");
@@ -127,6 +129,8 @@ final class ColonizeNaming extends GameScreen {
         } else {
             NodeVtable skip = GameControls.button(() -> GameControls.clean(GameText.t("CLICK_SKIP")), null, null);
             skip.onActivate = this::skip;
+            // The game's "click to skip" note at the foot of the picture (a click anywhere skips).
+            skip.hotspot = rotpa.module.game.DrawnText.spot(() -> GameControls.clean(GameText.t("CLICK_SKIP")));
             b.addItem(ControlId.structural("colonize.skip"), skip);
         }
     }
