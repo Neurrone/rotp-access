@@ -146,11 +146,11 @@ final class SystemsScreen extends MapHostScreen {
     // ---- the panels ----
 
 
-    // Entering the screen lands on its own panel, the system shown (owner,
+    // Entering the screen lands on its view tabs along the top (owner,
     // 2026-11-30); Tab and Shift+Tab go round in screen order from there.
     @Override
     public Object initialFocusStop() {
-        return "systems.panel";
+        return "systems.tabs";
     }
 
     // The view tabs along the top: before the toolbar, as the galactic map's

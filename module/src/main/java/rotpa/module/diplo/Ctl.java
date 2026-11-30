@@ -34,6 +34,9 @@ final class Ctl {
         NodeVtable vt = new NodeVtable();
         vt.controlType = ControlTypes.TEXT;
         vt.announcements = Collections.singletonList(new NodeAnnouncement(text, false, AnnouncementKinds.LABEL));
+        // Where the game draws it, found by its text; a line with a shape of its
+        // own (at, atFields) replaces this.
+        vt.hotspot = rotpa.module.game.DrawnText.spot(text);
         return vt;
     }
 

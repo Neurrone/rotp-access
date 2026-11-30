@@ -88,6 +88,9 @@ public final class RotpaAgent {
      */
     private static final String[][] SYNC = {
             {"rotp.model.combat.ShipCombatManager", "turnDone"},
+            // Every string the game draws through its text helper (its shadowed and
+            // bordered strings call it too): the module records where (DrawnText).
+            {"rotp.util.Base", "drawString"},
     };
 
     /**

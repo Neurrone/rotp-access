@@ -285,6 +285,12 @@ public class RotpaModule implements ModModule {
 
     @Override
     public void gameCall(String method, Object self, Object[] args) {
+        if ("rotp.util.Base.drawString".equals(method)) {
+            if (args != null && args.length == 4) {
+                rotpa.module.game.DrawnText.drawn(args[0], args[1], args[2], args[3]);
+            }
+            return;
+        }
         // Hot seat resolves battles under the cover: nothing of them is narrated there.
         if (state != null && state.enabled() && !covered()) {
             rotpa.module.combat.Combat.gameCall(method, args);
@@ -329,6 +335,8 @@ public class RotpaModule implements ModModule {
                     return mute(arg);
                 case "hoveraudit":
                     return DevDriver.hoverAudit(nav);
+                case "drawn":
+                    return String.valueOf(rotpa.module.game.DrawnText.find(arg));
                 case "nav":
                     if (arg == null) {
                         return "body: a NavAction";
