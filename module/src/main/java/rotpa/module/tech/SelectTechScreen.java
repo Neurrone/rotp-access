@@ -133,7 +133,9 @@ final class SelectTechScreen extends GameScreen {
         // choice, its "can change" note below: spoken together on arrival,
         // and reachable here with the arrows.
         final String title = GameText.t(cat.researchKey());
-        b.addItem(ControlId.structural(CompositeKey.of("select-tech", "title")), GameControls.text(() -> title));
+        NodeVtable head = GameControls.text(() -> title);
+        head.hotspot = rotpa.module.game.DrawnText.spot(() -> title);
+        b.addItem(ControlId.structural(CompositeKey.of("select-tech", "title")), head);
         ControlId first = null;
         for (int i = 0; i < ids.size(); i++) {
             Tech tech = TechText.tech(ids.get(i));
@@ -146,8 +148,9 @@ final class SelectTechScreen extends GameScreen {
             }
         }
         if (ids.size() > 1) {
-            b.addItem(ControlId.structural(CompositeKey.of("select-tech", "footer")),
-                    GameControls.text(() -> GameText.t("TECH_CAN_CHANGE")));
+            NodeVtable foot = GameControls.text(() -> GameText.t("TECH_CAN_CHANGE"));
+            foot.hotspot = rotpa.module.game.DrawnText.spot(() -> GameText.t("TECH_CAN_CHANGE"));
+            b.addItem(ControlId.structural(CompositeKey.of("select-tech", "footer")), foot);
         }
         if (first != null) {
             b.setStart(first);
