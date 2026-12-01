@@ -1,5 +1,12 @@
 # Changelog
 
+## V0.2.1
+
+- Fleets screen: opening it lands on Select Systems, the first section of the right panel (it was Select Fleets).
+- Fleets screen: the game's headings over the check boxes, "Filter by", "And building" and "Only Deploy Ships of Type", are now said as you enter the boxes under them ("Filter by, System is ultra-rich, toggle"), not as items of their own; positions count within each heading's boxes.
+- Fleets screen: the section with the deployment counts and Deploy Fleets is named "Selected for Deployment", and its first line is just the counts ("0 Scout, 1 Colony Ship").
+- Fleets screen: the screen's name is just "Fleets"; it no longer adds "Enter selects colonies and fleets".
+
 ## V0.2.0
 
 - The map toolbar's "?" is named by what it does: "Advisor" while the game's "help shows the advisor" setting is on (it then toggles the on-demand advisor), otherwise "Help".

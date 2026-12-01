@@ -714,11 +714,11 @@ final class FleetsScreen extends MapHostScreen {
 
     // ---- the panels ----
 
-    // Entering the screen lands on its Select Fleets panel (owner, 2026-11-30);
-    // Tab and Shift+Tab go round in screen order from there.
+    // Entering the screen lands on the right panel's first stop, Select Systems
+    // (owner, 2026-12-01); Tab and Shift+Tab go round in screen order from there.
     @Override
     public Object initialFocusStop() {
-        return "fleets.fleets";
+        return "fleets.systems";
     }
 
     @Override
