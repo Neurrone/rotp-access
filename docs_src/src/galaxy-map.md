@@ -52,7 +52,7 @@ The scanner lists everything on the map you can see, by category, nearest to the
 
 `Ctrl+Shift+F` searches the map by name. Type part of a name (each letter is echoed; `Backspace` removes one), then press `Enter`; `Escape` closes it without searching. You hear how many things match and the first one, for example "3 matches for sol. Search results for sol, Systems. Sol, 2 east, 1 north, 1 of 2".
 
-The matches become the scanner's last category, "Search results", with one subcategory per scanner category (Systems, Fleets and so on). Names that start with what you typed come first, then the nearest. Walk them with the scanner keys above; `Alt+Home` moves the cursor to one. Leaving the category with `Ctrl+PageUp` or `Ctrl+PageDown` ends the search. Only what you can see on the map is searched.
+The matches become the scanner's last category, "Search results", with one subcategory per scanner category (Systems, Fleets and so on). Names that start with what you typed come first, then the nearest. Walk them with the scanner keys above; `Alt+Home` moves the cursor to one. Leaving the category with `Ctrl+PageUp` or `Ctrl+PageDown` ends the search, and a new search replaces the last one. When nothing matches you hear "Nothing matches" and the scanner stays where it was, on the last search's results if you were in them. Finding does not move the cursor: the scanner only points at the match, as its keys do. Only what you can see on the map is searched.
 
 ## Surveyor
 

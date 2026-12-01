@@ -27,6 +27,10 @@
 - Number settings on the option and setup pages (and in the options search results): plain `Enter` does nothing, as on other sliders; it used to step the value up. `Left`/`Right`, `Shift`, `Ctrl+Enter`/`Ctrl+Backslash`, `Ctrl+Shift+Enter`/`Ctrl+Shift+Backslash`, `Backslash` and `Delete` work as hinted. The sound and music volume say what `Enter` does ("Enter: switch on or off") and no longer offer `Ctrl` steps they do not have.
 - Sliders say their state after "slider", before the value: "Eco, slider, locked, 30%" (it was "locked, Eco, slider, 30%"), on the game screen's colony panel, the Colonies screen and everywhere else ("Max Game Turns, slider, faded, 200").
 - Colonies screen: `Backslash` on a spending category tab says the order once (it said "ordered" twice); on the game screen's spending sliders `Backslash` says "spending order on/off" once too. On a Colonies screen spending slider, `Backslash` says "no order" when it cancels one, and "unlocked" when the game lifts the lock with an order (it said "unlocked" after cancelling an order).
+- Research screen: arriving in the tech tree says the open field's name first ("Weapons, Tier 2, Ion Cannon, 3300 RP, selected"), by `Tab`, `Shift+Tab` or Find.
+- Research screen: on the turn a field's project was chosen, when the game lets you switch it, the field's other researchable technologies are buttons ("Neutron Pellet Gun, button, 1700 RP"; they added "Click to Research this Technology"); on other turns they are plain text with their cost. The project in research says "selected" (it said "in research"), and technologies the game greys out say "unavailable" (it said "not researchable yet").
+- Colonies screen: the bases slider says its name ("Bases, slider, 0"), as on the game screen.
+- Map Find: when nothing matches, it says "Nothing matches" and the scanner stays where it was (it said "0 matches" and then read another category); a new game no longer keeps the last game's search as a scanner category.
 
 ## V0.2.0
 
