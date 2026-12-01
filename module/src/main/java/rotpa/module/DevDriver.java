@@ -248,8 +248,13 @@ final class DevDriver {
         if (ui == null) {
             return "game UI not created yet\n";
         }
-        BasePanel panel = ui.selectedPanel();
+        // The panel the game shows (GameScreen.shownPanel); its selected-panel record too when that differs.
+        BasePanel panel = rotpa.module.screens.GameScreen.shownPanel();
         sb.append("panel: ").append(panel == null ? "none" : panel.getClass().getName()).append('\n');
+        if (panel != ui.selectedPanel()) {
+            sb.append("game's selected panel (stale record): ")
+                    .append(ui.selectedPanel() == null ? "none" : ui.selectedPanel().getClass().getName()).append('\n');
+        }
         BasePanel glass = ui.glassPane();
         sb.append("glass pane: ").append(glass == null ? "none" : glass.getClass().getName()).append('\n');
         if (panel instanceof BasePanel && panel.glassPane() != null) {
