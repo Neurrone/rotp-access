@@ -172,7 +172,7 @@ final class FleetsScreen extends MapHostScreen {
                 }
                 ui.clickingOnSprite(s, 1, false, true, false, null);
                 Speech.say(Loc.get("ui", ui.selectedFleets.contains(fl) ? "empire.fleets.added" : "empire.fleets.removed",
-                        "name", MapText.fleet(fl), "count", ui.filteredFleets.size()));
+                        "name", MapText.fleet(fl)));
                 return;
             }
         }
@@ -188,7 +188,7 @@ final class FleetsScreen extends MapHostScreen {
             }
             ui.clickingOnSprite(s, 1, false, true, false, null);
             Speech.say(Loc.get("ui", ui.selectedSystems.contains(sys) ? "empire.fleets.added" : "empire.fleets.removed",
-                    "name", MapText.systemName(sys), "count", ui.filteredSystems.size()));
+                    "name", MapText.systemName(sys)));
             return;
         }
         if ("Spending".equals(Reflect.get(ui, "currentPane"))) {
@@ -407,10 +407,8 @@ final class FleetsScreen extends MapHostScreen {
                 flChanged.add(f);
             }
         }
-        int total = ui.filteredSystems.size() + ui.filteredFleets.size();
         if (sysChanged.isEmpty() && flChanged.isEmpty()) {
-            Speech.say(Loc.get("ui", deselect ? "empire.fleets.box.none_removed" : "empire.fleets.box.none_selected",
-                    "count", total));
+            Speech.say(Loc.get("ui", deselect ? "empire.fleets.box.none_removed" : "empire.fleets.box.none_selected"));
             return;
         }
         List<String> what = new ArrayList<String>();
@@ -425,7 +423,7 @@ final class FleetsScreen extends MapHostScreen {
         Speech.say(Loc.get("ui", deselect ? "empire.fleets.box.removed" : "empire.fleets.box.selected",
                 "what", what.size() == 1 ? what.get(0)
                         : Loc.get("ui", "empire.fleets.and", "a", what.get(0), "b", what.get(1)),
-                "names", String.join(", ", names), "count", total));
+                "names", String.join(", ", names)));
     }
 
     @Override

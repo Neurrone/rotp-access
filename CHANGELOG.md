@@ -7,6 +7,7 @@
 - Fleets screen: the section with the deployment counts and Deploy Fleets is named "Selected for Deployment", and its first line is just the counts ("0 Scout, 1 Colony Ship").
 - Fleets screen: its name no longer adds "Enter selects colonies and fleets".
 - The map's picker (`Enter` on a cell with several things): choosing one says only what was selected, and `Escape` says "Cancelled" (it was "Closed"); the screen's name and the whole cell are no longer read again as the picker closes.
+- Fleets screen: selecting or removing a colony or fleet (`Enter`, or box select with `[` and `]`) no longer adds "N in the selection"; the counts are in the Select Systems and Select Fleets panels.
 - Screen names: the galaxy map is announced as "Game screen" (it was "Galaxy map"), and the Fleets and Systems screens as "Fleets screen" and "Systems screen, Explore".
 
 ## V0.2.0
