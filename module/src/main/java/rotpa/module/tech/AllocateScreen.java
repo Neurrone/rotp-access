@@ -204,7 +204,7 @@ final class AllocateScreen extends GameScreen {
         parts.add(NodeAnnouncement.kinded(() -> levelAndRp(cat), "research"));
         // Enter is the label's click: it locks or unlocks the field's share (as on the spending sliders).
         final java.util.function.Supplier<List<String>> hints = () -> rotpa.module.game.Hints.of()
-                .add("hint.enter", Loc.get("ui", "hint.act.lock")).lines();
+                .add("hint.enter", Loc.get("ui", "empire.lock")).lines();
         parts.add(NodeAnnouncement.kinded(() -> String.join(". ", hints.get()), rotpa.module.game.Hints.KIND));
         vt.details = hints;
         vt.announcements = parts;
@@ -235,7 +235,7 @@ final class AllocateScreen extends GameScreen {
                 GameControls.click(ui, labels[i], 1, 0, "research field label");
             }
         };
-        vt.stateText = () -> TechText.field(cat) + " " + share(cat) + ", " + rp(cat);
+        vt.stateText = () -> share(cat) + ", " + rp(cat);
         AllocateTechUI owner = ui();
         vt.hotspot = GameControls.spot(owner, () -> arrayItem(owner, "labelBox", i),
                 () -> arrayItem(owner, "sliderBox", i), () -> arrayItem(owner, "leftArrow", i),

@@ -628,7 +628,7 @@ final class DesignScreen extends GameScreen {
 
                     @Override
                     public String name(Integer i) {
-                        return imageName(i);
+                        return Loc.get("ui", "design.image_n", "n", i + 1);
                     }
                 }, null);
     }

@@ -264,6 +264,13 @@ final class TransferReserveScreen extends AccessScreen {
             return Boolean.TRUE.equals(v);
         });
         W.painted(vt, p, () -> (Shape) box, null);
+        // A toggle: Enter flips it, Delete is its default; its right click (another flip) is not offered.
+        final rotpa.core.graph.NodeVtable.Click click = vt.onClick;
+        vt.onClick = (button, mods) -> {
+            if (button != 3) {
+                click.click(button, mods);
+            }
+        };
         if (param instanceof rotp.ui.util.IParam) {
             W.hints(vt, () -> rotpa.module.game.ParamNodes.hints((rotp.ui.util.IParam<?>) param));
         }

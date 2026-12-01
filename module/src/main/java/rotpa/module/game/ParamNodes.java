@@ -617,7 +617,7 @@ public final class ParamNodes {
             h.add("hint.shift_backslash", Loc.get("ui", "hint.act.previous"));
             stepHints(h, ((ParamInteger) p).getModifiers());
         } else if (p instanceof ParamBoolean) {
-            h.add("hint.backslash", Loc.get("ui", "hint.act.toggle"));
+            // A toggle: Enter flips it (its right click, which flips it too, is not offered).
             h.add("hint.delete", Loc.get("ui", "hint.act.default"));
         } else if (p instanceof ParamInteger || p instanceof ParamFloat) {
             h.add("hint.backslash", Loc.get("ui", "hint.act.decrease"));
