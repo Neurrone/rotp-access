@@ -250,7 +250,7 @@ final class SystemsScreen extends MapHostScreen {
             StarSystem sys = shown(ui);
             return sys == null ? "" : rotp.model.empires.Empire.thePlayer().sv.descriptiveName(sys.id);
         }, summary));
-        b.addItem(W.id("systems", "flag"), flagNode(ui, summary));
+        flagNode(b, summary);
         b.addItem(W.id("systems", "alert"), W.line(() -> {
             StarSystem sys = shown(ui);
             if (sys == null) {
@@ -314,21 +314,24 @@ final class SystemsScreen extends MapHostScreen {
         return W.at(vt, titlePanel, () -> W.field(ui(), TAB_BOXES[i]));
     }
 
-    private NodeVtable flagNode(SystemsUI ui, BasePanel summary) {
-        NodeVtable vt = GameControls.button(() -> {
+    // The shown system's flag, as a dropdown (game/FlagChoice): choosing steps
+    // the game's left click on it; Delete is its middle click (no flag).
+    private void flagNode(GraphBuilder b, BasePanel summary) {
+        rotpa.module.game.FlagChoice.build(b, W.id("systems", "flag"), () -> {
             StarSystem sys = shown(ui());
-            List<String> f = sys == null ? Collections.<String>emptyList() : MapText.flags(sys);
-            return f.isEmpty() ? Loc.get("ui", "empire.flag.none") : String.join(", ", f);
-        }, null, null);
-        Runnable after = () -> {
-            ui().repaint();
-            Speech.say(vt.announcements.get(0).text.get());
-        };
-        W.painted(vt, summary, () -> W.field(summary, "flagBox"), after);
-        W.wheel(vt, summary, () -> W.field(summary, "flagBox"), false, after);
-        vt.controlType = ControlTypes.BUTTON;
-        return W.hints(vt, () -> Hints.of().add("hint.backslash", Loc.get("ui", "empire.flag.previous"))
-                .add("hint.delete", Loc.get("ui", "empire.flag.reset")).lines());
+            return sys == null ? -1 : sys.id;
+        }, W.at(new NodeVtable(), summary, () -> W.field(summary, "flagBox")).hotspot,
+                () -> W.hover(summary, W.field(summary, "flagBox")),
+                () -> {
+                    boolean ok = !W.busy() && W.click(summary, W.field(summary, "flagBox"), 1, 0);
+                    ui().repaint();
+                    return ok;
+                },
+                () -> {
+                    if (!W.busy() && W.click(summary, W.field(summary, "flagBox"), 2, 0)) {
+                        ui().repaint();
+                    }
+                }, null, null);
     }
 
     // SystemHistoryPane: the shown system's events, newest first, those up to its last report.

@@ -24,7 +24,8 @@ import rotpa.module.game.Dropdown;
  * one. Enter on a choice clicks it as the mouse does and closes the list;
  * Escape closes it unchanged. Either way focus is back on the dropdown (the
  * covered screen keeps its focus), its landing quiet: after a choice the new
- * value is said, after Escape the dropdown is read again.
+ * value is said, after Escape the dropdown is read again as a landing on it
+ * reads (with its section).
  */
 public final class DropdownScreen extends AccessScreen {
     // Frames from closing to speaking: the list leaves the active set and the
@@ -182,7 +183,7 @@ public final class DropdownScreen extends AccessScreen {
                 Speech.say(now);
             }
         } else {
-            d.nav.readFocus();
+            d.nav.readFocusLanding();
         }
     }
 }

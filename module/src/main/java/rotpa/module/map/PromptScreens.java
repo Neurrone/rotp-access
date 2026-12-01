@@ -230,42 +230,27 @@ public final class PromptScreens {
         }
 
         static void flagButtons(OverlayScreen<?> scr, GraphBuilder b, Object overlay, final int sysId) {
-            // The prompt's one flag (SystemFlagSprite): drawn in the system's flag colour;
-            // left click next colour, right click previous, middle click reset.
+            // The prompt's one flag (SystemFlagSprite), as a dropdown (game/FlagChoice):
+            // choosing steps its left click (next colour); Delete is its middle click (reset).
             Empire pl = GameMap.player();
-            List<String> hints = rotpa.module.game.Hints.of()
-                    .add("hint.backslash", Loc.get("ui", "combat.prompt.flag_back"))
-                    .add("hint.delete", Loc.get("ui", "action.flag.reset")).lines();
-            NodeVtable vt = GameControls.button(() -> Loc.get("ui", "combat.prompt.flag"), null, () -> hints);
-            List<rotpa.core.graph.NodeAnnouncement> parts = new ArrayList<rotpa.core.graph.NodeAnnouncement>(
-                    vt.announcements);
-            parts.add(1, rotpa.core.graph.NodeAnnouncement.kinded(() -> flagText(sysId),
-                    rotpa.core.graph.AnnouncementKinds.VALUE));
-            vt.announcements = parts;
-            vt.onClick = (button, mods) -> {
-                if (button == 2) {
-                    pl.sv.resetFlagColor(sysId);
-                } else {
-                    pl.sv.toggleFlagColor(sysId, button == 3);
-                }
-                flagSaid(sysId);
-            };
-            vt.hotspot = sprite(overlay, "flagButton");
-            b.addItem(ControlId.structural(CompositeKey.of(scr.key(), "flag")), vt);
+            rotpa.module.game.FlagChoice.build(b, ControlId.structural(CompositeKey.of(scr.key(), "flag")),
+                    () -> sysId, sprite(overlay, "flagButton"), null,
+                    () -> {
+                        pl.sv.toggleFlagColor(sysId, false);
+                        repaintMain();
+                        return true;
+                    },
+                    () -> {
+                        pl.sv.resetFlagColor(sysId);
+                        repaintMain();
+                    }, null, null);
         }
 
-        private static String flagText(int sysId) {
-            List<String> flags = Glance.flags(GameMap.galaxy().system(sysId));
-            return flags.isEmpty() ? Loc.get("ui", "empire.flag.none") : String.join(", ", flags);
-        }
-
-        private static void flagSaid(int sysId) {
+        private static void repaintMain() {
             MainUI m = main();
             if (m != null) {
                 m.repaint();
             }
-            List<String> flags = Glance.flags(GameMap.galaxy().system(sysId));
-            Speech.say(flags.isEmpty() ? Loc.get("ui", "map.flag.none") : String.join(", ", flags));
         }
     }
 

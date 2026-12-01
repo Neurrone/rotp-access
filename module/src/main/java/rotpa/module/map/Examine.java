@@ -133,13 +133,17 @@ final class Examine {
             run.run();
         };
         if (key instanceof String && ((String) key).startsWith("flag.")) {
-            // The flag the side panel draws (own colony: its founded pane; others: their detail pane).
-            vt.hotspot = SidePanes.spot(() -> {
-                java.awt.Component c = SidePanes.find("EmpireColonyFoundedPane");
-                return c != null ? c : SidePanes.find("DetailBasePane", x -> true);
-            }, "flagBox");
+            vt.hotspot = flagSpot();
         }
         b.addItem(id("action", key), vt);
+    }
+
+    // The flag the side panel draws (own colony: its founded pane; others: their detail pane).
+    private static rotpa.module.game.Hotspot flagSpot() {
+        return SidePanes.spot(() -> {
+            java.awt.Component c = SidePanes.find("EmpireColonyFoundedPane");
+            return c != null ? c : SidePanes.find("DetailBasePane", x -> true);
+        }, "flagBox");
     }
 
     static boolean turnRunning() {
@@ -936,20 +940,26 @@ final class Examine {
         final int id = sys.id;
         boolean visible = sv.isScouted(id) || sv.isColonized(id) || !sv.knownName(id).isEmpty();
         if (visible) {
-            action(b, "flag.next", Loc.get("ui", "action.flag.next"), () -> {
-                sv.toggleFlagColor(id, false);
-                flagSaid(sys);
-            });
-            action(b, "flag.prev", Loc.get("ui", "action.flag.prev"), () -> {
-                sv.toggleFlagColor(id, true);
-                flagSaid(sys);
-            });
-            if (sv.flagColorId(id) > 0) {
-                action(b, "flag.reset", Loc.get("ui", "action.flag.reset"), () -> {
-                    sv.resetFlagColor(id);
-                    flagSaid(sys);
-                });
-            }
+            // The flag, as a dropdown (game/FlagChoice): choosing steps the
+            // game's flag click (next colour); Delete removes it.
+            rotpa.module.game.FlagChoice.build(b, id("action", "flag"), () -> id, flagSpot(), null,
+                    () -> {
+                        if (GameSession.performingTurn()) {
+                            Speech.say(Loc.get("ui", "turn.busy"));
+                            return false;
+                        }
+                        sv.toggleFlagColor(id, false);
+                        repaint();
+                        return true;
+                    },
+                    () -> {
+                        if (GameSession.performingTurn()) {
+                            Speech.say(Loc.get("ui", "turn.busy"));
+                            return;
+                        }
+                        sv.resetFlagColor(id);
+                        repaint();
+                    }, null, null);
             action(b, "flag.auto", Loc.get("ui", "action.flag.auto"), () -> {
                 sv.forceAutoFlagColor(id, false);
                 flagSaid(sys);

@@ -600,6 +600,26 @@ public final class GraphNavigator {
         return node != null ? GraphAnnouncer.firstPartText(node) : null;
     }
 
+    /**
+     * Speak the focused node as a landing on it reads (its context, then its
+     * readout, then its tooltip and usage hint), queued: a control read
+     * again after an overlay of the mod's own closed unchanged.
+     */
+    public void readFocusLanding() {
+        if (graph == null || !graph.rerender()) {
+            return;
+        }
+        GraphNode node = graph.currentNode();
+        if (node == null) {
+            return;
+        }
+        speak(GraphAnnouncer.composeFull(node), false);
+        lastSpokenKey = node.id;
+        lastSpokenNode = node;
+        liveKey = null;
+        speakTooltips(node);
+    }
+
     /** Speak the focused node's own readout, queued, without its context. */
     public void readFocus() {
         if (graph == null || !graph.rerender()) {

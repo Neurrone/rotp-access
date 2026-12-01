@@ -205,29 +205,31 @@ final class ColonyPanes {
         }, null, null);
         W.painted(name, pane, () -> W.field(pane, "nameBox"), null);
         b.addItem(W.id(prefix, "founded"), name);
-        b.addItem(W.id(prefix, "flag"), flag(v, pane, "flagBox"));
+        flag(b, W.id(prefix, "flag"), v, pane, "flagBox");
     }
 
-    /** A flag button painted at field on pane: Enter next, Backslash previous, Delete none, Left/Right turn its wheel. */
-    static NodeVtable flag(SystemViewer v, Component pane, String field) {
-        Supplier<String> label = () -> {
+    /**
+     * The flag painted at field on pane, as a dropdown (game/FlagChoice):
+     * choosing steps the game's left click there; Delete is its middle click
+     * (no flag).
+     */
+    static void flag(GraphBuilder b, rotpa.core.graph.ControlId id, SystemViewer v, Component pane, String field) {
+        java.util.function.IntSupplier sys = () -> {
             List<StarSystem> s = shown(v);
-            if (s.isEmpty()) {
-                return "";
-            }
-            List<String> f = MapText.flags(s.get(0));
-            return f.isEmpty() ? Loc.get("ui", "empire.flag.none") : String.join(", ", f);
+            return s.isEmpty() ? -1 : s.get(0).id;
         };
-        NodeVtable vt = GameControls.button(label, null, null);
-        Runnable after = () -> {
-            pane.repaint();
-            Speech.say(label.get());
-        };
-        W.painted(vt, pane, () -> W.field(pane, field), after);
-        W.wheel(vt, pane, () -> W.field(pane, field), false, after);
-        vt.controlType = ControlTypes.BUTTON;
-        return W.hints(vt, () -> Hints.of().add("hint.backslash", Loc.get("ui", "empire.flag.previous"))
-                .add("hint.delete", Loc.get("ui", "empire.flag.reset")).lines());
+        rotpa.module.game.FlagChoice.build(b, id, sys, W.at(new NodeVtable(), pane, () -> W.field(pane, field)).hotspot,
+                () -> W.hover(pane, W.field(pane, field)),
+                () -> {
+                    boolean ok = !W.busy() && W.click(pane, W.field(pane, field), 1, 0);
+                    pane.repaint();
+                    return ok;
+                },
+                () -> {
+                    if (!W.busy() && W.click(pane, W.field(pane, field), 2, 0)) {
+                        pane.repaint();
+                    }
+                }, null, null);
     }
 
     // ---- EmpireColonyInfoPane: its data panes, read through their own methods ----

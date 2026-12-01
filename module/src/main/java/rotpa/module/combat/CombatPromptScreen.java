@@ -533,52 +533,39 @@ final class CombatPromptScreen extends AccessScreen {
         return String.join(", ", parts);
     }
 
-    // The system's flag colour(s) as the flag shows it, by the game's colour names.
-    private static String flagText(StarSystem sys) {
-        List<String> f = rotpa.module.map.MapText.flags(sys);
-        return f.isEmpty() ? Loc.get("ui", "empire.flag.none") : String.join(", ", f);
-    }
-
     private static String mil(String key, String value) {
         return Loc.get("ui", "combat.labelled", "label", GameText.t(key), "value", value);
     }
 
-    // The system's flag (SystemFlagSprite), clicked as the mouse does: left the
-    // next colour, right the previous one (a three-button mouse; else none),
-    // middle none. Ctrl+Enter is the prompt's Home key: the automatic colour.
+    // The system's flag (SystemFlagSprite), as a dropdown (game/FlagChoice):
+    // choosing steps its left click (next colour); Delete is its middle click
+    // (reset). Ctrl+Enter is the prompt's Home key: the automatic colour.
     private void flag(GraphBuilder b, final ShipCombatManager m, MapOverlayShipCombatPrompt o) {
-        NodeVtable vt = new NodeVtable();
-        vt.controlType = ControlTypes.BUTTON;
-        Supplier<List<String>> hints = () -> Hints.of()
-                .add("hint.backslash", Loc.get("ui", "empire.flag.previous"))
-                .add("hint.delete", Loc.get("ui", "empire.flag.reset"))
-                .add("hint.ctrl_enter", Loc.get("ui", "combat.prompt.flag_auto")).lines();
-        vt.announcements = Arrays.asList(
-                NodeAnnouncement.kinded(() -> Loc.get("ui", "combat.prompt.flag"), AnnouncementKinds.LABEL),
-                NodeAnnouncement.kinded(() -> flagText(m.system()), AnnouncementKinds.VALUE),
-                NodeAnnouncement.kinded(() -> String.join(". ", hints.get()), Hints.KIND));
-        vt.details = hints;
-        vt.hotspot = sprite(o, "flagButton");
-        vt.onFocus = hover(o, "flagButton");
-        vt.onClick = (button, mods) -> {
-            MapOverlayShipCombatPrompt now = overlay();
-            if (now == null) {
-                return;
-            }
-            if (button == 1 && (mods & InputEvent.CTRL_DOWN_MASK) != 0) {
-                now.handleKeyPress(new KeyEvent(RotPUI.instance(), KeyEvent.KEY_PRESSED, System.currentTimeMillis(),
-                        0, KeyEvent.VK_HOME, KeyEvent.CHAR_UNDEFINED));
-            } else {
-                rotp.ui.sprites.MapSprite s = Reflect.get(now, "flagButton");
-                RotPUI ui = RotPUI.instance();
-                if (s == null || !(ui.selectedPanel() instanceof MainUI)) {
-                    return;
-                }
-                rotpa.module.game.Mouse.click(((MainUI) ui.selectedPanel()).map(),
-                        rotpa.module.game.Mouse.center(new java.awt.Rectangle(s.getBox())), button, 0);
-            }
-            Speech.say(flagText(m.system()));
-        };
-        b.addItem(ControlId.structural(CompositeKey.of("combat-prompt", "flag")), vt);
+        rotpa.module.game.FlagChoice.build(b, ControlId.structural(CompositeKey.of("combat-prompt", "flag")),
+                () -> m.system() == null ? -1 : m.system().id, sprite(o, "flagButton"), hover(o, "flagButton"),
+                () -> clickFlag(1), () -> clickFlag(2),
+                () -> Hints.of().add("hint.ctrl_enter", Loc.get("ui", "combat.prompt.flag_auto")).lines(),
+                (button, mods) -> {
+                    MapOverlayShipCombatPrompt now = overlay();
+                    if (now != null && button == 1 && (mods & InputEvent.CTRL_DOWN_MASK) != 0) {
+                        now.handleKeyPress(new KeyEvent(RotPUI.instance(), KeyEvent.KEY_PRESSED,
+                                System.currentTimeMillis(), 0, KeyEvent.VK_HOME, KeyEvent.CHAR_UNDEFINED));
+                    }
+                });
+    }
+
+    // One click of the game's mouse button on the prompt's flag sprite.
+    private static boolean clickFlag(int button) {
+        MapOverlayShipCombatPrompt now = overlay();
+        rotp.ui.sprites.MapSprite s = now == null ? null : Reflect.get(now, "flagButton");
+        RotPUI ui = RotPUI.instance();
+        if (s == null || s.getBox() == null || !(ui.selectedPanel() instanceof MainUI)) {
+            rotpa.contracts.ModLog.error("combat prompt: no flag sprite to click", null);
+            Speech.say(Loc.get("ui", "state.unavailable"));
+            return false;
+        }
+        rotpa.module.game.Mouse.click(((MainUI) ui.selectedPanel()).map(),
+                rotpa.module.game.Mouse.center(new java.awt.Rectangle(s.getBox())), button, 0);
+        return true;
     }
 }
