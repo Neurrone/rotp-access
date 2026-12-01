@@ -553,6 +553,14 @@ public final class GraphNavigator {
         frames = clock;
     }
 
+    // Run when Tab / Shift+Tab goes round from the last stop to the first or
+    // back; core has no game sound, so the module installs the cue.
+    private Runnable tabWrapped = () -> { };
+
+    public void onTabWrap(Runnable cue) {
+        tabWrapped = cue == null ? () -> { } : cue;
+    }
+
     public void quietNextLanding() {
         quietLandingUntil = frames.frame() + QUIET_LANDING_FRAMES;
     }
@@ -715,7 +723,11 @@ public final class GraphNavigator {
             return true; // the only stop: nowhere to go; consume without re-reading the focus
         }
         // Tab goes round: past the last stop is the first, before the first the last.
-        int ni = (((idx + step) % stops.size()) + stops.size()) % stops.size();
+        int raw = idx + step;
+        int ni = ((raw % stops.size()) + stops.size()) % stops.size();
+        if (raw < 0 || raw >= stops.size()) {
+            tabWrapped.run(); // the module's cue (the game's menu click), owner ruling 2026-12-01
+        }
         return landOnStop(stops.get(ni));
     }
 

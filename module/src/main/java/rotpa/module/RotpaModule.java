@@ -50,6 +50,7 @@ public class RotpaModule implements ModModule {
         Locales.load(); // before anything speaks
         ModSettings settings = ModSettings.load();
         nav = new GraphNavigator(h.speech());
+        nav.onTabWrap(rotpa.module.game.Cues::tabWrapped);
         rotpa.module.game.CycleChoice.install(nav);
         screens = new ScreenManager(nav, h.speech());
         Speech.install(h.speech());

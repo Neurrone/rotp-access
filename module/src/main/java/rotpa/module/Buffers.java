@@ -67,15 +67,14 @@ public final class Buffers {
     // first and Ctrl+End the last (in the log, the latest event). A Buffer
     // steps relative to its home line instead, which for a log is the last.
 
-    /** Ctrl+Up (-1) / Ctrl+Down (+1): the line before or after, in list order. An edge re-reads. */
+    /** Ctrl+Up (-1) / Ctrl+Down (+1): the line before or after, in list order. An edge re-reads and plays the miss click. */
     void step(int dir, SpeechPipeline speech) {
         Buffer buffer = manager.current();
         if (buffer != null) {
             boolean awayFromHome = buffer.followLatest ? dir < 0 : dir > 0;
-            if (awayFromHome) {
-                buffer.moveNext();
-            } else {
-                buffer.movePrevious();
+            boolean moved = awayFromHome ? buffer.moveNext() : buffer.movePrevious();
+            if (!moved) {
+                rotpa.module.game.Cues.bufferEdge(); // the first or last line: the game's miss click too
             }
         }
         speakLine(buffer, speech);
