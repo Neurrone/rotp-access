@@ -1,9 +1,11 @@
 package rotpa.module.game;
 
+import java.awt.event.InputEvent;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.function.BooleanSupplier;
+import java.util.function.IntConsumer;
+import java.util.function.IntPredicate;
 import java.util.function.IntSupplier;
 import java.util.function.Supplier;
 
@@ -11,37 +13,55 @@ import rotp.model.empires.Empire;
 import rotp.model.empires.SystemView;
 import rotp.model.game.GameSession;
 import rotp.ui.util.ParamFlagColor;
+import rotpa.core.graph.CompositeKey;
 import rotpa.core.graph.ControlId;
 import rotpa.core.graph.GraphBuilder;
 import rotpa.core.graph.NodeVtable;
 import rotpa.core.loc.Loc;
 
 /**
- * A system's flag, as a dropdown (owner, 2026-12-01: every flag control is
- * one dropdown): "Flag, dropdown, Red" (or "no flag"); the list is the
- * colours the game's flag click cycles through, in its order (None first),
- * and choosing one steps the game's own click (left button: the next colour)
- * until it is current. The game's middle click (Delete) still removes the
- * flag where the control's game handles it. The game can show up to four
- * flags per system (its flag-count option, set with Ctrl/Shift held); the
- * plain click sets the first, so the dropdown is the first flag, and any
- * other flag the system carries is read after its colour.
+ * A system's flags (the game's SystemView: up to four per system, as many as
+ * its "Number of flags" option, each one of its colours or none), as
+ * dropdowns (owner rulings 2026-12-01). With one flag in use: one dropdown
+ * "Flag, dropdown, Red" (or "No flag"). With more: one per flag, "Flag 1, top
+ * left", "Flag 2, top right", "Flag 3, bottom right", "Flag 4, bottom left"
+ * (the positions the game's Auto-Flag options name). Each lists every colour
+ * and "No flag"; choosing one steps the game's own flag click with that
+ * flag's modifiers held (SystemView.getFlagId: none = 1, Ctrl = 2,
+ * Ctrl+Shift = 3, Shift = 4) until it is current, so only that flag changes.
+ * Delete is the game's middle click: it clears every flag; Shift+Delete is
+ * its Shift+middle click, which re-applies Auto-Flag to a scouted system.
  */
 public final class FlagChoice {
     private FlagChoice() {
     }
 
+    /** The game's modifiers choosing each flag (index = flag id; SystemView.getFlagId). */
+    private static final int[] MODS = {0, 0, InputEvent.CTRL_DOWN_MASK,
+            InputEvent.CTRL_DOWN_MASK | InputEvent.SHIFT_DOWN_MASK, InputEvent.SHIFT_DOWN_MASK};
+
     /**
      * sysId: the system the control flags (negative: none shown); step: one
-     * game click forward (false: refused, said already); reset: the game's
-     * middle click (null where the control has none); extraHints: the
-     * control's other clicks, after Delete's (may be null); onClick: its
-     * other clicks (button, mods), after Delete's (may be null).
+     * game click forward with these modifiers held (false: refused, said
+     * already); reset: the game's middle click with these modifiers held
+     * (null where the control has none); extraHints: the control's other
+     * clicks, after Delete's (may be null); otherClicks: its other clicks
+     * (button, mods), after Delete's (may be null).
      */
     public static void build(GraphBuilder b, ControlId id, final IntSupplier sysId, Object hotspot,
-            Runnable onFocus, final BooleanSupplier step, final Runnable reset,
+            Runnable onFocus, final IntPredicate step, final IntConsumer reset,
             final Supplier<List<String>> extraHints, final NodeVtable.Click otherClicks) {
-        final Supplier<String> value = () -> value(sysId.getAsInt());
+        int count = count();
+        for (int n = 1; n <= count; n++) {
+            ControlId fid = n == 1 ? id : ControlId.structural(CompositeKey.of(id, "flag", n));
+            one(b, fid, n, count, sysId, hotspot, onFocus, step, reset, extraHints, otherClicks);
+        }
+    }
+
+    private static void one(GraphBuilder b, ControlId id, final int flag, final int count, final IntSupplier sysId,
+            Object hotspot, Runnable onFocus, final IntPredicate step, final IntConsumer reset,
+            final Supplier<List<String>> extraHints, final NodeVtable.Click otherClicks) {
+        final Supplier<String> value = () -> value(sysId.getAsInt(), flag);
         CycleChoice.Source<Integer> src = new CycleChoice.Source<Integer>() {
             @Override
             public List<Integer> choices() {
@@ -54,21 +74,13 @@ public final class FlagChoice {
 
             @Override
             public Integer current() {
-                SystemView v = view(sysId.getAsInt());
-                if (v == null) {
-                    return null;
-                }
-                for (int c = 0; c < ParamFlagColor.flagCount; c++) {
-                    if (v.hasFlagColor(1, c)) {
-                        return c;
-                    }
-                }
-                return null;
+                int c = colourId(sysId.getAsInt(), flag);
+                return c < 0 ? null : c;
             }
 
             @Override
             public boolean step() {
-                return step.getAsBoolean();
+                return step.test(MODS[flag]);
             }
 
             @Override
@@ -76,17 +88,17 @@ public final class FlagChoice {
                 return colour(c);
             }
         };
-        CycleChoice.build(b, id, () -> Loc.get("ui", "flag.label"), value, hotspot, onFocus, src, head -> {
+        Supplier<String> label = () -> count <= 1 ? Loc.get("ui", "flag.label")
+                : Loc.get("ui", "flag.label.n", "n", flag, "position", Loc.get("ui", "flag.pos." + flag));
+        CycleChoice.build(b, id, label, value, hotspot, onFocus, src, head -> {
             final NodeVtable.Click open = head.onClick;
             head.onClick = (button, mods) -> {
                 if (button == 1 && mods == 0) {
                     open.click(button, mods);
-                } else if (button == 2 && mods == 0 && reset != null) {
-                    String was = value.get();
-                    reset.run();
-                    if (was.equals(value.get())) {
-                        rotpa.module.Speech.say(was); // unchanged: the live watch has nothing to say
-                    }
+                } else if (button == 2 && reset != null
+                        && (mods & ~(InputEvent.SHIFT_DOWN_MASK | InputEvent.CTRL_DOWN_MASK)) == 0) {
+                    reset.accept(mods);
+                    CycleChoice.speakState(resetSaid(sysId.getAsInt(), flag));
                 } else if (otherClicks != null) {
                     otherClicks.click(button, mods);
                 }
@@ -94,7 +106,11 @@ public final class FlagChoice {
             Supplier<List<String>> hints = () -> {
                 Hints h = Hints.of();
                 if (reset != null) {
-                    h.add("hint.delete", Loc.get("ui", "empire.flag.reset"));
+                    h.add("hint.delete", Loc.get("ui", count() <= 1 ? "empire.flag.reset" : "flag.clear_all"));
+                    SystemView v = view(sysId.getAsInt());
+                    if (v != null && v.scouted()) {
+                        h.add("hint.shift_delete", Loc.get("ui", "flag.auto"));
+                    }
                 }
                 List<String> out = new ArrayList<String>(h.lines());
                 if (extraHints != null) {
@@ -108,28 +124,78 @@ public final class FlagChoice {
         });
     }
 
-    /** What the flag control reads after its label: the first flag's colour ("no flag"), then any other flags. */
-    public static String value(int sysId) {
+    // After the middle click: the flag's new value with one flag in use, else
+    // "All flags cleared" or (Auto-Flag) every flag as read on the map.
+    private static String resetSaid(int sysId, int flag) {
+        if (count() <= 1) {
+            return value(sysId, flag);
+        }
+        String r = reading(sysId);
+        return r == null ? Loc.get("ui", "flag.cleared_all") : r;
+    }
+
+    /** The number of flags the game shows per system (its "Number of flags" option, 1 to 4). */
+    public static int count() {
+        GameSession s = GameSession.instance();
+        int n = s == null ? 1 : s.options().selectedFlagColorCount();
+        return Math.max(1, Math.min(4, n));
+    }
+
+    /** One flag's colour index (0 = none); -1 when the system is not known. */
+    public static int colourId(int sysId, int flag) {
         SystemView v = view(sysId);
         if (v == null) {
-            return "";
+            return -1;
         }
-        String first = null;
-        for (int c = 1; c < ParamFlagColor.flagCount; c++) {
-            if (v.hasFlagColor(1, c)) {
-                first = colour(c);
+        for (int c = 0; c < ParamFlagColor.flagCount; c++) {
+            if (v.hasFlagColor(flag, c)) {
+                return c;
             }
         }
+        return 0;
+    }
+
+    /** One flag's dropdown value: its colour, or "No flag". */
+    public static String value(int sysId, int flag) {
+        return view(sysId) == null ? "" : colour(colourId(sysId, flag));
+    }
+
+    /**
+     * The flags in use, in flag order up to the last one set, an unset one
+     * among them as "none" (owner, 2026-12-01): "White", "White, none, Blue";
+     * null when no flag in use is set.
+     */
+    public static String colours(int sysId) {
+        List<String> parts = colourList(sysId);
+        return parts.isEmpty() ? null : String.join(", ", parts);
+    }
+
+    private static List<String> colourList(int sysId) {
         List<String> parts = new ArrayList<String>();
-        parts.add(first != null ? first : Loc.get("ui", "empire.flag.none"));
-        int count = Math.max(1, GameSession.instance().options().selectedFlagColorCount());
-        for (int i = 2; i <= count; i++) {
-            if (v.hasFlag(i)) {
-                parts.add(Loc.get("ui", "flag.other", "n", i, "colour",
-                        gameColour(v.getFlagColorName(i))));
+        if (view(sysId) == null) {
+            return parts;
+        }
+        int last = 0;
+        int count = count();
+        for (int n = 1; n <= count; n++) {
+            if (colourId(sysId, n) > 0) {
+                last = n;
             }
         }
-        return String.join(", ", parts);
+        for (int n = 1; n <= last; n++) {
+            int c = colourId(sysId, n);
+            parts.add(c > 0 ? colour(c) : Loc.get("ui", "flag.none_slot"));
+        }
+        return parts;
+    }
+
+    /** "Flag: White" or "Flags: White, none, Blue" (see {@link #colours}); null with no flag set. */
+    public static String reading(int sysId) {
+        List<String> parts = colourList(sysId);
+        if (parts.isEmpty()) {
+            return null;
+        }
+        return Loc.get("ui", parts.size() > 1 ? "map.flags" : "map.flag", "colours", String.join(", ", parts));
     }
 
     /** A colour's name as the game labels it; 0 (none) as "No flag". */
@@ -141,11 +207,12 @@ public final class FlagChoice {
         if (c >= names.size()) {
             return String.valueOf(c);
         }
-        return gameColour(names.get(c).replace("Flag_", ""));
+        return GameText.t("FLAG_COLOR_" + names.get(c).replace("Flag_", "").toUpperCase());
     }
 
-    private static String gameColour(String imageName) {
-        return GameText.t("FLAG_COLOR_" + imageName.toUpperCase());
+    /** The number of colours, none included (the game's cycle). */
+    public static int colourCount() {
+        return ParamFlagColor.flagCount;
     }
 
     private static List<String> imageNames() {

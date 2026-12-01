@@ -36,6 +36,15 @@ public final class CycleChoice {
         DROPDOWNS.clear();
     }
 
+    /** A control's own feedback after a click it ran, spoken, with the live watch rebaselined (said once). */
+    public static void speakState(String text) {
+        if (nav != null) {
+            nav.speakState(text);
+        } else if (text != null && !text.isEmpty()) {
+            Speech.say(text);
+        }
+    }
+
     /** What the control reads and does. */
     public interface Source<T> {
         /** Every choice the game's cycle reaches, in its order. */

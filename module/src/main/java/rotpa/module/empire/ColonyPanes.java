@@ -220,13 +220,13 @@ final class ColonyPanes {
         };
         rotpa.module.game.FlagChoice.build(b, id, sys, W.at(new NodeVtable(), pane, () -> W.field(pane, field)).hotspot,
                 () -> W.hover(pane, W.field(pane, field)),
-                () -> {
-                    boolean ok = !W.busy() && W.click(pane, W.field(pane, field), 1, 0);
+                mods -> {
+                    boolean ok = !W.busy() && W.click(pane, W.field(pane, field), 1, mods);
                     pane.repaint();
                     return ok;
                 },
-                () -> {
-                    if (!W.busy() && W.click(pane, W.field(pane, field), 2, 0)) {
+                mods -> {
+                    if (!W.busy() && W.click(pane, W.field(pane, field), 2, mods)) {
                         pane.repaint();
                     }
                 }, null, null);
@@ -911,7 +911,7 @@ final class ColonyPanes {
             List<Colony> cols = colonies(v);
             return cols.isEmpty() ? "" : W.t("MAIN_COLONY_SHIPYARD_GOV_PCT_VAL", takePct(cols));
         };
-        NodeVtable vt = GameControls.slider(() -> W.t("MAIN_COLONY_SHIPYARD_GOV_PCT"), text);
+        NodeVtable vt = GameControls.slider(() -> Loc.get("ui", "empire.take.label"), text);
         Supplier<Shape> box = () -> W.field(pane, "limitBox");
         vt.onFocus = () -> W.hover(pane, box.get());
         vt.onActivate = () -> {

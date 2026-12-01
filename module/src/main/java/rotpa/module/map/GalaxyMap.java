@@ -76,7 +76,7 @@ public final class GalaxyMap {
     private int backNorth;
     private String lastInRange;
     // Whether the cursor's cell touches a nebula, as of the last move (null: unknown).
-    private Boolean lastInNebula;
+    private List<rotp.model.galaxy.Nebula> lastInNebula;
     private Sprite lastSelection;
     private boolean selectionSynced;
     private boolean wasActive;
@@ -440,20 +440,31 @@ public final class GalaxyMap {
         return glance;
     }
 
-    private boolean nebulaHere() {
+    private List<rotp.model.galaxy.Nebula> nebulaHere() {
         MapMemory m = mem();
         float[] box = GameMap.box(GameMap.frame(), m.east, m.north, m.size);
-        return GameMap.nebulaIn(box[0], box[1], box[2], box[3]);
+        return GameMap.nebulaeIn(box[0], box[1], box[2], box[3]);
     }
 
     // The cell's range words: the fleet's own range (two states) while
     // targeting, else the map's three drawn bands (owner ruling 2026-12-01);
-    // null where no range applies.
+    // null where no range applies. Taken per object (owner ruling
+    // 2026-12-01): a cell with a star reads the star's own band (the game's
+    // test, as its side panel), one with only ships reads their position, an
+    // empty one its centre.
     private String rangeHere() {
         MapMemory m = mem();
         MapFrame f = GameMap.frame();
         float x = (float) f.gameX(m.east);
         float y = (float) f.gameY(m.north);
+        IMappedObject o = GameMap.rangeObject(m.east, m.north, m.size, x, y);
+        if (o != null) {
+            x = o.x();
+            y = o.y();
+        }
+        if (targeting == null && o instanceof StarSystem) {
+            return GameMap.rangeWord((StarSystem) o);
+        }
         if (targeting != null) {
             Boolean in = targeting.inRange(x, y); // the actor's own range; null: the order has none
             return in == null ? null : GameText.t(in ? "MAIN_IN_RANGE_DESC" : "MAIN_OUT_OF_RANGE_DESC");
@@ -504,11 +515,10 @@ public final class GalaxyMap {
         lastInRange = range;
         // A nebula is an area: crossing its edge is said, as the range words are
         // (owner ruling 2026-11-29); after the range word when both change.
-        boolean nebula = nebulaHere();
-        if (lastInNebula != null && lastInNebula.booleanValue() != nebula) {
-            extra.add(Loc.get("ui", nebula ? "map.nebula.enter" : "map.nebula.leave"));
-        }
-        lastInNebula = nebula;
+        // Each nebula by the name the map draws on it (owner ruling 2026-12-01).
+        List<rotp.model.galaxy.Nebula> nebulae = nebulaHere();
+        extra.addAll(GameMap.nebulaCrossings(lastInNebula, nebulae));
+        lastInNebula = nebulae;
         return Glance.cell(index, m.east, m.north, m.size, extra);
     }
 
@@ -671,8 +681,8 @@ public final class GalaxyMap {
         if (range != null) {
             parts.add(range);
         }
-        if (nebulaHere()) {
-            parts.add(Loc.get("ui", "map.in_nebula"));
+        for (rotp.model.galaxy.Nebula n : nebulaHere()) {
+            parts.add(Loc.get("ui", "map.in_nebula", "name", Glance.nebulaName(n)));
         }
         speech.speak(String.join(". ", parts), true);
     }

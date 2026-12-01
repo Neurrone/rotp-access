@@ -5,7 +5,7 @@ import java.util.List;
 
 import rotp.model.empires.Empire;
 import rotp.model.galaxy.Galaxy;
-import rotp.model.galaxy.Location;
+import rotp.model.galaxy.IMappedObject;
 import rotp.model.galaxy.Nebula;
 import rotp.model.galaxy.Ship;
 import rotp.model.galaxy.ShipFleet;
@@ -19,6 +19,7 @@ import rotp.ui.main.GalaxyMapPanel;
 import rotp.ui.main.MainUI;
 import rotpa.core.loc.Loc;
 import rotpa.core.map.Grid;
+import rotpa.core.map.MapEntity;
 import rotpa.core.map.MapExtent;
 import rotpa.core.map.MapFrame;
 import rotpa.core.map.MapIndex;
@@ -219,6 +220,54 @@ final class GameMap {
         return GameText.t("MAIN_OUT_OF_RANGE_DESC");
     }
 
+    /**
+     * A star's range band as its side panel says it (SystemPanel: the
+     * game's own SystemInfo.inShipRange / inScoutRange for the system), in
+     * the words of the map's bands (owner ruling 2026-12-01).
+     */
+    static String rangeWord(StarSystem sys) {
+        Empire pl = player();
+        if (pl.sv.inShipRange(sys.id)) {
+            return GameText.t("MAIN_IN_RANGE_DESC");
+        }
+        if (pl.sv.inScoutRange(sys.id)) {
+            return Loc.get("ui", "map.range.reserve");
+        }
+        return GameText.t("MAIN_OUT_OF_RANGE_DESC");
+    }
+
+    /**
+     * What a cell takes its range band from (owner ruling 2026-12-01): the
+     * star it holds (the one nearest the point x, y when it holds several),
+     * else the fleet, transport or monster nearest that point, else null (an
+     * empty cell: the point itself).
+     */
+    static IMappedObject rangeObject(int east, int north, int size, float x, float y) {
+        IMappedObject star = null;
+        IMappedObject other = null;
+        float starD = Float.MAX_VALUE;
+        float otherD = Float.MAX_VALUE;
+        for (MapEntity e : index().in(east, north, size)) {
+            if (!(e instanceof Thing) || ((Thing) e).kind() == Thing.Kind.NEBULA
+                    || !(((Thing) e).ref() instanceof IMappedObject)) {
+                continue;
+            }
+            Thing t = (Thing) e;
+            IMappedObject o = (IMappedObject) t.ref(); // its live position
+            float d = o.distanceTo(x, y);
+            if (t.kind() == Thing.Kind.SYSTEM) {
+                if (d < starD) {
+                    starD = d;
+                    star = o;
+                }
+            } else if (d < otherD) {
+                otherD = d;
+                other = o;
+            }
+        }
+        return star != null ? star : other;
+    }
+
     /** As {@link #inShipRange}, for a given range (a fleet's own, in targeting). */
     static boolean inRange(float x, float y, float range) {
         Empire pl = player();
@@ -237,13 +286,43 @@ final class GameMap {
         return false;
     }
 
+    /** The nebulae a cell touches, in the galaxy's order: either of its diagonals crosses each. */
+    static List<Nebula> nebulaeIn(float x0, float y0, float x1, float y1) {
+        List<Nebula> out = new ArrayList<Nebula>();
+        java.awt.geom.Line2D.Float d1 = new java.awt.geom.Line2D.Float(x0, y0, x1, y1);
+        java.awt.geom.Line2D.Float d2 = new java.awt.geom.Line2D.Float(x0, y1, x1, y0);
+        Class<?>[] types = {java.awt.geom.Line2D.class};
+        for (Nebula n : galaxy().nebulas()) {
+            Boolean a = Reflect.call(n, "intersects", types, d1); // Nebula.intersects(Line2D), the path test
+            Boolean b = Boolean.TRUE.equals(a) ? a : Reflect.call(n, "intersects", types, d2);
+            if (Boolean.TRUE.equals(a) || Boolean.TRUE.equals(b)) {
+                out.add(n);
+            }
+        }
+        return out;
+    }
+
     /**
-     * Whether a cell touches a nebula: either of its diagonals crosses one
-     * (the game's own path test; the point test is not public).
+     * The nebula edges crossed from a cell touching before to one touching
+     * now, each by its name: "Leaving NGC 64 Nebula", then "Entering ...";
+     * nothing when before is unknown (null).
      */
-    static boolean nebulaIn(float x0, float y0, float x1, float y1) {
-        Location probe = new Location(x0, y0);
-        return probe.passesThroughNebula(x0, y0, x1, y1) || probe.passesThroughNebula(x0, y1, x1, y0);
+    static List<String> nebulaCrossings(List<Nebula> before, List<Nebula> now) {
+        List<String> out = new ArrayList<String>();
+        if (before == null) {
+            return out;
+        }
+        for (Nebula n : before) {
+            if (!now.contains(n)) {
+                out.add(Loc.get("ui", "map.nebula.leave", "name", Glance.nebulaName(n)));
+            }
+        }
+        for (Nebula n : now) {
+            if (!before.contains(n)) {
+                out.add(Loc.get("ui", "map.nebula.enter", "name", Glance.nebulaName(n)));
+            }
+        }
+        return out;
     }
 
     /** The cell's game-coordinate box: {minX, minY, maxX, maxY}. */

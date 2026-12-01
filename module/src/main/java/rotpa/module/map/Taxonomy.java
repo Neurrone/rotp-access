@@ -15,6 +15,7 @@ import rotp.model.galaxy.Transport;
 import rotpa.core.loc.Loc;
 import rotpa.core.map.MapEntity;
 import rotpa.core.map.ScannerCategory;
+import rotpa.module.game.FlagChoice;
 
 /**
  * The scanner's categories over the map's things (plan section 4), built
@@ -104,10 +105,40 @@ final class Taxonomy {
         nebulae.add(sub("nebulae", 0, e -> kind(e) == Thing.Kind.NEBULA));
         out.add(ScannerCategory.of("nebulae", () -> Loc.get("ui", "scan.cat.nebulae"), nebulae));
 
-        List<ScannerCategory.Sub> flagged = new ArrayList<ScannerCategory.Sub>();
-        flagged.add(sub("flagged", 0, sys(s -> sv.flagColorId(s.id) > 0)));
-        out.add(ScannerCategory.of("flagged", () -> Loc.get("ui", "scan.cat.flagged"), flagged));
+        out.add(ScannerCategory.of("flagged", () -> Loc.get("ui", "scan.cat.flagged"), flagged()));
         return out;
+    }
+
+    /**
+     * Flagged systems (owner ruling 2026-12-01): one subcategory per flag in
+     * use ("Flag 1": its flag 1 set, any colour), then one per colour on each
+     * flag ("Flag 1: White"); with one flag in use, "Flag" and "Flag: White".
+     * The scanner skips the empty ones.
+     */
+    private static List<ScannerCategory.Sub> flagged() {
+        final int count = FlagChoice.count();
+        List<ScannerCategory.Sub> flagged = new ArrayList<ScannerCategory.Sub>();
+        int order = 0;
+        for (int n = 1; n <= count; n++) {
+            final int flag = n;
+            flagged.add(new ScannerCategory.Sub("flagged." + n, () -> flagName(flag, count), order++,
+                    sys(s -> FlagChoice.colourId(s.id, flag) > 0)));
+        }
+        for (int n = 1; n <= count; n++) {
+            final int flag = n;
+            for (int c = 1; c < FlagChoice.colourCount(); c++) {
+                final int colour = c;
+                flagged.add(new ScannerCategory.Sub("flagged." + n + "." + c,
+                        () -> Loc.get("ui", "scan.sub.flag_colour", "flag", flagName(flag, count),
+                                "colour", FlagChoice.colour(colour)),
+                        order++, sys(s -> FlagChoice.colourId(s.id, flag) == colour)));
+            }
+        }
+        return flagged;
+    }
+
+    private static String flagName(int flag, int count) {
+        return count <= 1 ? Loc.get("ui", "flag.label") : Loc.get("ui", "scan.sub.flag_n", "n", flag);
     }
 
     /** The empires the player knows of other than the player, by id. */

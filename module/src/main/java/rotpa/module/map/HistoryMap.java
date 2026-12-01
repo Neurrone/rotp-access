@@ -151,7 +151,7 @@ public final class HistoryMap {
     }
 
     private static String name(HistoryUI h, Thing t) {
-        return t.kind() == Thing.Kind.SYSTEM ? system(h, (StarSystem) t.ref()) : Glance.nebulaName();
+        return t.kind() == Thing.Kind.SYSTEM ? system(h, (StarSystem) t.ref()) : Glance.nebulaName((Nebula) t.ref());
     }
 
     /** The cell glance over the replay. */
@@ -192,18 +192,17 @@ public final class HistoryMap {
     private String landed(HistoryUI h) {
         keepVisible(h);
         // A nebula is an area: crossing its edge is said, as on the galaxy map (owner ruling 2026-11-29).
-        boolean nebula = nebulaHere();
-        String edge = lastInNebula != null && lastInNebula.booleanValue() != nebula
-                ? Loc.get("ui", nebula ? "map.nebula.enter" : "map.nebula.leave") : null;
-        lastInNebula = nebula;
-        return glance(h, edge);
+        List<Nebula> nebulae = nebulaHere();
+        List<String> edges = GameMap.nebulaCrossings(lastInNebula, nebulae);
+        lastInNebula = nebulae;
+        return glance(h, edges.isEmpty() ? null : String.join(". ", edges));
     }
 
-    private Boolean lastInNebula;
+    private List<Nebula> lastInNebula;
 
-    private boolean nebulaHere() {
+    private List<Nebula> nebulaHere() {
         float[] box = GameMap.box(index().frame(), east, north, size);
-        return GameMap.nebulaIn(box[0], box[1], box[2], box[3]);
+        return GameMap.nebulaeIn(box[0], box[1], box[2], box[3]);
     }
 
     private void jumpTo(int e, int n) {
@@ -342,7 +341,12 @@ public final class HistoryMap {
     void coordinates() {
         // Shift+C: the coordinates, and "In nebula" only when in one (no ship range on the replay).
         String coords = Loc.get("ui", "map.coords.full", "coords", Glance.coords(east, north));
-        speech.speak(nebulaHere() ? coords + ". " + Loc.get("ui", "map.in_nebula") : coords, true);
+        List<String> parts = new ArrayList<String>();
+        parts.add(coords);
+        for (Nebula n : nebulaHere()) {
+            parts.add(Loc.get("ui", "map.in_nebula", "name", Glance.nebulaName(n)));
+        }
+        speech.speak(String.join(". ", parts), true);
     }
 
     /** Ctrl+C: the history's empire's home system (the player's capital in the full replay). */

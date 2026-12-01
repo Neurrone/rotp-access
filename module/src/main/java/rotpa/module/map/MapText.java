@@ -1,7 +1,5 @@
 package rotpa.module.map;
 
-import java.util.List;
-
 import rotp.model.galaxy.ShipFleet;
 import rotp.model.galaxy.StarSystem;
 
@@ -39,10 +37,6 @@ public final class MapText {
         return Glance.systemName(sys);
     }
 
-    /** The system's flags by colour name. */
-    public static List<String> flags(StarSystem sys) {
-        return Glance.flags(sys);
-    }
 
     /** The fleet as the fleet panel's header shows it. */
     public static String fleet(ShipFleet fl) {

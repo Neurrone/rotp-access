@@ -105,8 +105,8 @@ final class ColonyTable {
             }
             case "SystemFlagColumn": {
                 // The column always draws the flag image: the grey one when there is no flag.
-                List<String> f = MapText.flags(sys);
-                return f.isEmpty() ? Loc.get("ui", "empire.flag.none") : String.join(", ", f);
+                String f = rotpa.module.game.FlagChoice.colours(sys.id);
+                return f == null ? Loc.get("ui", "empire.flag.none") : f;
             }
             case "SystemStargateColumn": {
                 float raw = sys.colony().starGateTimeToComplete();

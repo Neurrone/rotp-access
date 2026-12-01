@@ -5,7 +5,6 @@ import java.util.List;
 
 import rotp.model.colony.Colony;
 import rotp.model.empires.Empire;
-import rotp.model.empires.SystemView;
 import rotp.model.galaxy.Ship;
 import rotp.model.galaxy.ShipFleet;
 import rotp.model.galaxy.SpaceMonster;
@@ -173,7 +172,7 @@ final class Glance {
             case MONSTER:
                 return monster((SpaceMonster) t.ref());
             default:
-                return nebulaName();
+                return nebulaName((rotp.model.galaxy.Nebula) t.ref());
         }
     }
 
@@ -225,12 +224,25 @@ final class Glance {
             case MONSTER:
                 return ((SpaceMonster) t.ref()).name();
             default:
-                return nebulaName();
+                return nebulaName((rotp.model.galaxy.Nebula) t.ref());
         }
     }
 
-    static String nebulaName() {
-        return Loc.get("ui", "map.nebula");
+    /**
+     * A nebula by the name the map draws on it (Nebula.name(), owner ruling
+     * 2026-12-01): the game's "<star> Nebula" for the star it is named after
+     * when the player knows that star's name, else its "NGC 64" with
+     * "Nebula" after it ("NGC 64 Nebula"); a nebula the game gives no name
+     * is "Nebula".
+     */
+    static String nebulaName(rotp.model.galaxy.Nebula n) {
+        String drawn = n == null ? null : rotpa.module.game.Reflect.call(n, "name");
+        if (drawn == null || drawn.isEmpty()) {
+            return Loc.get("ui", "map.nebula");
+        }
+        Integer sysId = rotpa.module.game.Reflect.get(n, "sysId");
+        boolean starNamed = sysId != null && sysId >= 0 && !GameMap.player().sv.knownName(sysId).isEmpty();
+        return starNamed ? drawn : Loc.get("ui", "map.nebula.named", "name", drawn); // NEBULA_NAME already ends "Nebula"
     }
 
     // ---- systems ----
@@ -499,28 +511,10 @@ final class Glance {
         return out;
     }
 
-    /** The system's flags, each by its colour name ("flag Red"). */
+    /** The system's flags in use ("Flag: White", "Flags: White, none, Blue"), or nothing. */
     static List<String> flags(StarSystem sys) {
-        List<String> out = new ArrayList<String>();
-        Empire pl = GameMap.player();
-        if (pl.sv.flagColorId(sys.id) <= 0) {
-            return out;
-        }
-        SystemView v = pl.sv.view(sys.id);
-        int count = Math.max(1, rotp.model.game.GameSession.instance().options().selectedFlagColorCount());
-        for (int i = 1; i <= count; i++) {
-            if (!v.hasFlag(i)) {
-                continue;
-            }
-            String colour = flagColourName(v.getFlagColorName(i));
-            out.add(Loc.get("ui", "map.flag", "colour", colour));
-        }
-        return out;
-    }
-
-    // The game's flag image names ("LtBlue") to its label keys (FLAG_COLOR_LTBLUE).
-    static String flagColourName(String imageName) {
-        return GameText.t("FLAG_COLOR_" + imageName.toUpperCase());
+        String r = rotpa.module.game.FlagChoice.reading(sys.id);
+        return r == null ? new ArrayList<String>() : java.util.Collections.singletonList(r);
     }
 
     // ---- ships ----

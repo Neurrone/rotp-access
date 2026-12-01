@@ -322,13 +322,13 @@ final class SystemsScreen extends MapHostScreen {
             return sys == null ? -1 : sys.id;
         }, W.at(new NodeVtable(), summary, () -> W.field(summary, "flagBox")).hotspot,
                 () -> W.hover(summary, W.field(summary, "flagBox")),
-                () -> {
-                    boolean ok = !W.busy() && W.click(summary, W.field(summary, "flagBox"), 1, 0);
+                mods -> {
+                    boolean ok = !W.busy() && W.click(summary, W.field(summary, "flagBox"), 1, mods);
                     ui().repaint();
                     return ok;
                 },
-                () -> {
-                    if (!W.busy() && W.click(summary, W.field(summary, "flagBox"), 2, 0)) {
+                mods -> {
+                    if (!W.busy() && W.click(summary, W.field(summary, "flagBox"), 2, mods)) {
                         ui().repaint();
                     }
                 }, null, null);

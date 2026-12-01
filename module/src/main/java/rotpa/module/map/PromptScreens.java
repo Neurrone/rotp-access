@@ -235,13 +235,13 @@ public final class PromptScreens {
             Empire pl = GameMap.player();
             rotpa.module.game.FlagChoice.build(b, ControlId.structural(CompositeKey.of(scr.key(), "flag")),
                     () -> sysId, sprite(overlay, "flagButton"), null,
-                    () -> {
-                        pl.sv.toggleFlagColor(sysId, false);
+                    mods -> {
+                        rotpa.module.game.Modifiers.around(mods, () -> pl.sv.toggleFlagColor(sysId, false));
                         repaintMain();
                         return true;
                     },
-                    () -> {
-                        pl.sv.resetFlagColor(sysId);
+                    mods -> {
+                        rotpa.module.game.Modifiers.around(mods, () -> pl.sv.resetFlagColor(sysId));
                         repaintMain();
                     }, null, null);
         }

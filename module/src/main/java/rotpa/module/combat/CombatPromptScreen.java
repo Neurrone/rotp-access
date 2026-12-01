@@ -543,7 +543,7 @@ final class CombatPromptScreen extends AccessScreen {
     private void flag(GraphBuilder b, final ShipCombatManager m, MapOverlayShipCombatPrompt o) {
         rotpa.module.game.FlagChoice.build(b, ControlId.structural(CompositeKey.of("combat-prompt", "flag")),
                 () -> m.system() == null ? -1 : m.system().id, sprite(o, "flagButton"), hover(o, "flagButton"),
-                () -> clickFlag(1), () -> clickFlag(2),
+                mods -> clickFlag(1, mods), mods -> clickFlag(2, mods),
                 () -> Hints.of().add("hint.ctrl_enter", Loc.get("ui", "combat.prompt.flag_auto")).lines(),
                 (button, mods) -> {
                     MapOverlayShipCombatPrompt now = overlay();
@@ -555,7 +555,7 @@ final class CombatPromptScreen extends AccessScreen {
     }
 
     // One click of the game's mouse button on the prompt's flag sprite.
-    private static boolean clickFlag(int button) {
+    private static boolean clickFlag(int button, int mods) {
         MapOverlayShipCombatPrompt now = overlay();
         rotp.ui.sprites.MapSprite s = now == null ? null : Reflect.get(now, "flagButton");
         RotPUI ui = RotPUI.instance();
@@ -564,8 +564,10 @@ final class CombatPromptScreen extends AccessScreen {
             Speech.say(Loc.get("ui", "state.unavailable"));
             return false;
         }
-        rotpa.module.game.Mouse.click(((MainUI) ui.selectedPanel()).map(),
-                rotpa.module.game.Mouse.center(new java.awt.Rectangle(s.getBox())), button, 0);
+        java.awt.Component map = ((MainUI) ui.selectedPanel()).map();
+        java.awt.Point at = rotpa.module.game.Mouse.center(new java.awt.Rectangle(s.getBox()));
+        rotpa.module.game.GameControls.withModifiers(mods,
+                () -> rotpa.module.game.Mouse.click(map, at, button, mods));
         return true;
     }
 }

@@ -936,7 +936,7 @@ final class Examine {
     // ("Take: 100%", EmpireShipPane.drawShipCompletion): Alt+wheel 5 (Shift 20), Alt+click resets.
     // This slider stands for that Alt mode, as on the Colonies screen.
     private static NodeVtable take(final StarSystem sys) {
-        NodeVtable vt = rotpa.module.game.GameControls.slider(() -> GameText.t("MAIN_COLONY_SHIPYARD_GOV_PCT"),
+        NodeVtable vt = rotpa.module.game.GameControls.slider(() -> Loc.get("ui", "empire.take.label"),
                 () -> sys.colony() == null ? "" : GameText.t("MAIN_COLONY_SHIPYARD_GOV_PCT_VAL",
                         String.valueOf(100 - sys.colony().govShipBuildSparePct())));
         final Supplier<List<String>> hints = () -> rotpa.module.game.Hints.of()
@@ -989,24 +989,25 @@ final class Examine {
         final int id = sys.id;
         boolean visible = sv.isScouted(id) || sv.isColonized(id) || !sv.knownName(id).isEmpty();
         if (visible) {
-            // The flag, as a dropdown (game/FlagChoice): choosing steps the
-            // game's flag click (next colour); Delete removes it.
+            // The flags, as dropdowns (game/FlagChoice): choosing steps the
+            // game's flag click (next colour) with the flag's modifiers held;
+            // Delete clears them all, Shift+Delete re-applies Auto-Flag.
             rotpa.module.game.FlagChoice.build(b, id("action", "flag"), () -> id, flagSpot(), null,
-                    () -> {
+                    mods -> {
                         if (GameSession.performingTurn()) {
                             Speech.say(Loc.get("ui", "turn.busy"));
                             return false;
                         }
-                        sv.toggleFlagColor(id, false);
+                        rotpa.module.game.Modifiers.around(mods, () -> sv.toggleFlagColor(id, false));
                         repaint();
                         return true;
                     },
-                    () -> {
+                    mods -> {
                         if (GameSession.performingTurn()) {
                             Speech.say(Loc.get("ui", "turn.busy"));
                             return;
                         }
-                        sv.resetFlagColor(id);
+                        rotpa.module.game.Modifiers.around(mods, () -> sv.resetFlagColor(id));
                         repaint();
                     }, null, null);
             action(b, "flag.auto", Loc.get("ui", "action.flag.auto"), () -> {
@@ -1059,8 +1060,8 @@ final class Examine {
 
     private static void flagSaid(StarSystem sys) {
         repaint();
-        List<String> flags = Glance.flags(sys);
-        Speech.say(flags.isEmpty() ? Loc.get("ui", "map.flag.none") : String.join(", ", flags));
+        String flags = rotpa.module.game.FlagChoice.reading(sys.id);
+        Speech.say(flags == null ? Loc.get("ui", "empire.flag.none") : flags);
     }
 
     // ---- fleets (FleetPanel, read only in this phase) ----
