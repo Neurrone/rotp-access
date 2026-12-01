@@ -45,6 +45,22 @@ final class RotpaKeys {
                 .overOverlay().unlisted()
                 .handle(d -> help.toggle()));
 
+        // The main menu's PageUp / PageDown, with any modifiers, switch the
+        // game's Command Console on and off (GameUI.keyPressed ->
+        // IDebugOptions.showVIPPanel). The mod does not support the console
+        // (plan.md), so they are claimed there and do nothing.
+        InputAction console = InputAction.of("menu.console", "help.menu.console").unlisted().fixed().overOverlay()
+                .when(() -> rotpa.module.screens.GameScreen.shownPanel() instanceof rotp.ui.game.GameUI)
+                .handle(d -> { });
+        for (int code : new int[] {KeyEvent.VK_PAGE_UP, KeyEvent.VK_PAGE_DOWN}) {
+            String name = code == KeyEvent.VK_PAGE_UP ? "key.page_up" : "key.page_down";
+            console.bind(KeyChord.of(code, name));
+            for (int mods : MODIFIER_SETS) {
+                console.bind(withMods(KeyChord.of(code, name), mods));
+            }
+        }
+        keys.register(console);
+
         // The mouse-button keys (owner's scheme): Enter = left, Delete =
         // middle, Backslash = right click on the focused control, each with
         // whatever Ctrl/Shift/Alt is held forwarded. They answer only where an
@@ -144,19 +160,22 @@ final class RotpaKeys {
                 .when(() -> nav.wouldClick(button, RotpaInput.pressModifiers()))
                 .handle(d -> nav.click(button, RotpaInput.pressModifiers()));
         for (int mods : MODIFIER_SETS) {
-            KeyChord chord = KeyChord.of(code, name);
-            if ((mods & InputEvent.SHIFT_DOWN_MASK) != 0) {
-                chord = chord.shift();
-            }
-            if ((mods & InputEvent.CTRL_DOWN_MASK) != 0) {
-                chord = chord.ctrl();
-            }
-            if ((mods & InputEvent.ALT_DOWN_MASK) != 0) {
-                chord = chord.alt();
-            }
-            modified.bind(chord);
+            modified.bind(withMods(KeyChord.of(code, name), mods));
         }
         keys.register(modified);
+    }
+
+    private static KeyChord withMods(KeyChord chord, int mods) {
+        if ((mods & InputEvent.SHIFT_DOWN_MASK) != 0) {
+            chord = chord.shift();
+        }
+        if ((mods & InputEvent.CTRL_DOWN_MASK) != 0) {
+            chord = chord.ctrl();
+        }
+        if ((mods & InputEvent.ALT_DOWN_MASK) != 0) {
+            chord = chord.alt();
+        }
+        return chord;
     }
 
     /** The main-row digit's index (0 for "1", 9 for "0"), or -1. The numpad stays the game's. */

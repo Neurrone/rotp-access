@@ -34,6 +34,7 @@
 - Sounds: `Tab` or `Shift+Tab` going round (from the last section to the first, or the first to the last) plays the game's menu click, and `Ctrl+Up` or `Ctrl+Down` at the first or last line of a review buffer plays the game's invalid click. Both follow the game's sound-effects setting.
 - Game screen: the turn or year the game shows above Next Turn ("Turn 6", "Year 36") is in the navigation bar, just before Next Turn, read as the game draws it (with the next council's turn when the game adds it); `Enter` on it switches between turn and year, as a click does. It was in the toolbar's status group.
 - Key help (`F1`): the mod's keys come first and the game's own hotkeys for the screen last (the game's keys used to lead).
+- Main menu: `Page Up` and `Page Down`, alone or with `Ctrl`, `Shift` or `Alt`, no longer switch on the game's Command Console (a text console the mod does not support); they do nothing there.
 - Map Find: when nothing matches, it says "Nothing matches" and the scanner stays where it was (it said "0 matches" and then read another category); a new game no longer keeps the last game's search as a scanner category.
 
 ## V0.2.0

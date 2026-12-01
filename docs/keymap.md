@@ -164,7 +164,7 @@ Other screens:
 - **Races / intelligence:** up / down empire, Tab, A audience, M mute, R recall, D diplomats, S spies, H tech descriptions.
 - **Systems, Fleets screens:** arrows, zoom, Y, F, Home, Alt+Home.
 - **History:** 1-0 pace, arrows, zoom, B / F previous / next turn, P pause, R reset.
-- **Main menu:** H / F1, - / +, C / Escape continue, R replay last turn, N / Ctrl+N new / quick start, L / Ctrl+L, S / Ctrl+S, T settings, O / M manual, E / X exit, Z, PageUp / PageDown console (claimed by the mod there).
+- **Main menu:** H / F1, - / +, C / Escape continue, R replay last turn, N / Ctrl+N new / quick start, L / Ctrl+L, S / Ctrl+S, T settings, O / M manual, E / X exit, Z, PageUp / PageDown console (claimed by the mod there, with any modifiers, and doing nothing).
 - **Setup screens:** B, F, T, M, N, R, G guide, Alt+F / Alt+M / Alt+R defaults, Enter, Escape.
 - **Combat:** 1-8 action buttons, arrows, A play / pause, C tactical, N next, R retreat, E / Escape, Shift (hold) info.
 - **Prompts:** Y / N, S (bombard target), E / A / S / R / W / H / I / F (combat prompt), 1-6 (diplomatic replies, espionage choice).

@@ -222,6 +222,7 @@
   "help.row": "{label}: {keys}",
   "help.advisor": "Advisor",
   "help.mod.toggle": "Switch ROTP Access on or off",
+  "help.menu.console": "Keep the game's command console closed",
   "help.click.left": "Activate (left click)",
   "help.click.middle": "Middle click",
   "help.click.right": "Right click",
