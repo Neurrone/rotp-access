@@ -147,7 +147,7 @@ final class TurnWatch {
         String head = turnText();
         if (items.isEmpty()) {
             // Spoken at the turn change, not kept: the event log holds events only (owner, 2026-12-01).
-            events.announce(Events.TURN, Loc.get("ui", "turn.summary.none", "turn", head), false);
+            events.announce(Events.TURN, head, false); // the turn alone: "No events" was noise (owner, 2026-12-01)
             return;
         }
         events.announce(Events.TURN, Loc.plural("ui", "turn.summary", items.size(), "turn", head,

@@ -570,7 +570,6 @@
   "turn.summary.one": "{turn}. 1 event: {items}",
   "turn.summary.head": "{turn}, {count} events",
   "turn.summary.head.one": "{turn}, 1 event",
-  "turn.summary.none": "{turn}. No events",
   "turn.incoming": "Heading for your system: {line}",
   "turn.seen": "Newly seen: {items}",
   "turn.seen.one": "Newly seen: {items}",
