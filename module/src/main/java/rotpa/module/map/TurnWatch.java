@@ -153,7 +153,8 @@ final class TurnWatch {
         events.announce(Events.TURN, Loc.plural("ui", "turn.summary", items.size(), "turn", head,
                 "items", String.join(". ", items)), false);
         // The turn's header line heads its events in the log (a quiet turn keeps nothing).
-        events.keep(Events.TURN, Loc.plural("ui", "turn.summary.head", items.size(), "turn", head));
+        events.keep(Events.TURN, Loc.get("ui", "turn.log.head", "turn",
+                GameText.t("MAIN_TURN_DISPLAY", String.valueOf(GameMap.galaxy().currentTurn()))));
         for (String item : items) {
             events.keep(Events.TURN, item);
         }
