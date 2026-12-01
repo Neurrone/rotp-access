@@ -25,7 +25,7 @@ In lists, you can also just type the first letters of an item to jump to it, whe
 
 ## Dropdowns
 
-A dropdown says its name and current choice, for example "Empire Color, dropdown, green, collapsed". `Enter` (or `Right`) opens it on the current choice; `Up` and `Down` move through the choices; `Enter` picks one, closes the list and comes back to the dropdown; `Escape` (or `Left`) closes it unchanged. Moving out of the open list closes it too. The main menu's language is one: while it is open, the game's language list is shown on screen.
+A dropdown says its name and current choice, for example "Empire Color, dropdown, green". Every dropdown works the same way: `Enter` opens it on the current choice; `Up` and `Down` move through the choices without changing anything; `Enter` picks one, closes the list and comes back to the dropdown; `Escape` closes it unchanged. Moving out of the open list closes it too. `Left` and `Right` do nothing on a dropdown. Where the game has a list of its own (a setting's list, the Design screen's part pickers) that list is what opens. Examples: the main menu's language, the game's list settings, a colony's ship design.
 
 ## Mouse wheel
 
