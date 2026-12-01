@@ -16,7 +16,7 @@
 |---|---|---|
 | F1 | Key help for the current context: mod keys plus the game hotkeys live here | game help bubbles → included in the key help |
 | Ctrl (tap) | Stop speech | — |
-| Ctrl+Up / Ctrl+Down | Review buffer: previous / next line | — |
+| Ctrl+Up / Ctrl+Down | Review buffer: previous / next line; at the first / last line it re-reads that line and plays the game's miss click | — |
 | Ctrl+Left / Ctrl+Right | Previous / next buffer | — |
 | Ctrl+Home / Ctrl+End | First / last line of the buffer; in the log, Ctrl+End is the most recent event | — |
 | Ctrl+K | Turn and year (in-game screens) | none: no game handler uses K |
@@ -57,7 +57,7 @@ Usage hints (ES2 model): a control whose non-left clicks do something says so in
 | Home / End | First / last item; on a slider, minimum / maximum |
 | Enter | Activate; on a slider, toggle its lock |
 | Escape | Back / close (one layer) |
-| Tab / Shift+Tab | Next / previous section |
+| Tab / Shift+Tab | Next / previous section; going round (last to first, first to last) plays the game's menu click |
 | Alt+Up / Alt+Down | Previous / next group within a section |
 | Letters | Type-ahead in pure lists. Where the game binds letters, they stay the game's (use Ctrl+Shift+F instead) |
 

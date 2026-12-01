@@ -17,6 +17,13 @@ Examples:
 - On a colony in the Planets table: `Shift+Enter` selects a range, `Ctrl+Enter` adds or removes one colony.
 - On the current map alert: `Enter` dismisses it, `Backslash` shows its system on the map.
 
+## Sounds
+
+The mod uses two of the game's own sounds, at the game's sound-effects volume (off when the game's sound effects are off):
+
+- `Tab` or `Shift+Tab` going round, from the last section back to the first or from the first to the last, plays the game's menu click.
+- `Ctrl+Up` or `Ctrl+Down` at the first or last line of a [review buffer](buffers.md) plays the game's invalid click.
+
 ## Find
 
 `Ctrl+Shift+F` searches the screen you are on by name, every list and group of it at once. Type part of a name (each letter is echoed; `Backspace` removes one), then press `Enter`; `Escape` closes it without searching. Focus moves to the best match and you hear how many matched. `Up` and `Down` step through the matches, `Home` and `End` go to the first and last, and `Escape` ends the search; any other key ends it too and works as usual. On the galaxy map, `Ctrl+Shift+F` searches the map instead (see [Galaxy Map](galaxy-map.md)).

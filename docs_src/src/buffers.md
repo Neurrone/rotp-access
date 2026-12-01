@@ -6,6 +6,8 @@ The mod keeps what it speaks in review buffers, so you can read it again line by
 - `Ctrl+Up` / `Ctrl+Down`: previous / next line in the current buffer
 - `Ctrl+Home` / `Ctrl+End`: first / last line in the current buffer
 
+At the first or last line, `Ctrl+Up` or `Ctrl+Down` reads that line again and plays the game's "invalid click" sound, so you know you are at the end.
+
 Lines run oldest to newest, so in the log `Ctrl+Up` goes back in time and `Ctrl+End` is the latest event.
 
 When focus moves to another control, the UI buffer becomes the current buffer again, back at its first line.
