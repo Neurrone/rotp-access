@@ -15,12 +15,13 @@ import rotpa.core.loc.Loc;
 import rotpa.core.nav.GraphNavigator;
 
 /**
- * A choice among the game's own options, as a dropdown (owner ruling
- * 2026-11-29): the closed control reads its label and the current choice;
- * Enter (or Right) opens the list on the current choice, Up and Down move
- * through it, Enter on a choice clicks it as the mouse does, closes the list
- * and comes back to the control; Escape (or Left) closes it unchanged, and
- * so does moving focus out of the list. The list's open state is the mod's
+ * A choice among the game's own options, as a dropdown (owner rulings
+ * 2026-11-29 and 2026-12-01: dropdowns work the same everywhere): the closed
+ * control reads its label and the current choice; Enter opens the list on
+ * the current choice, Up and Down move through it, Enter on a choice clicks
+ * it as the mouse does, closes the list and comes back to the control;
+ * Escape closes it unchanged, and so does moving focus out of the list.
+ * Left and Right do nothing, closed or open. The list's open state is the mod's
  * (what the game draws is the screen's to keep in step, through onOpen and
  * onClose).
  */
@@ -44,6 +45,9 @@ public final class Dropdown {
             this.hotspot = hotspot;
         }
     }
+
+    /** Left and Right on a dropdown, closed or open: nothing (taken, so not passed on). */
+    public static final NodeVtable.Adjust NO_ARROWS = (sign, large) -> { };
 
     private final GraphNavigator nav;
     private final ControlId headerId;
@@ -93,6 +97,8 @@ public final class Dropdown {
         head.announcements.add(NodeAnnouncement.kinded(label, AnnouncementKinds.LABEL));
         head.announcements.add(new NodeAnnouncement(value, true, AnnouncementKinds.VALUE));
         head.searchText = label;
+        // A dropdown, not a tree: its role says it opens, so no "collapsed" / "expanded" word (owner, 2026-12-01).
+        head.speaksOwnExpansion = true;
         head.hotspot = hotspot;
         head.onFocus = onFocus;
         head.onClick = (button, mods) -> {
@@ -106,6 +112,7 @@ public final class Dropdown {
         };
         head.onExpand = () -> open(options, onOpen);
         head.onCollapse = () -> close(true);
+        head.onAdjust = NO_ARROWS; // before the tree's Right (open) and Left (close)
         b.beginGroup(headerId, head, open, false);
         for (final Option o : options) {
             NodeVtable vt = new NodeVtable();
@@ -117,6 +124,7 @@ public final class Dropdown {
             vt.searchText = o.label;
             vt.hotspot = o.hotspot;
             vt.onFocus = o.onFocus;
+            vt.onAdjust = NO_ARROWS; // not the tree's Left (up to the header)
             vt.onClick = (button, mods) -> {
                 o.click.click(button, mods);
                 if (button == 1) {

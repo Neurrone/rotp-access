@@ -147,6 +147,17 @@ public final class ParamNodes {
             return this;
         }
 
+        /**
+         * A dropdown whose list is the game's own, opened by its Ctrl+click
+         * (a list parameter's is, and so is the setup's AI slot): Enter opens it.
+         */
+        public Spec gameList() {
+            gameList = true;
+            return this;
+        }
+
+        private boolean gameList;
+
         /** The panel reads the wheel the other way round here (toward the user is "next"). */
         public Spec invertedWheel() {
             invertWheel = true;
@@ -239,7 +250,30 @@ public final class ParamNodes {
                 Sliders.withEnds(vt);
             }
         }
+        if (s.gameList || (p instanceof ParamList && vt.controlType == ControlTypes.DROPDOWN)) {
+            gameListDropdown(vt);
+        }
         return vt;
+    }
+
+    /**
+     * A dropdown whose list is the game's list dialog (dropdowns work the same
+     * everywhere, owner 2026-12-01): Enter is the game's Ctrl+click, which
+     * opens it (ParamList.toggle); the right click's previous value and the
+     * wheel are not offered, so Backslash, Left and Right do nothing. Delete
+     * (the middle click, the default) stays.
+     */
+    public static void gameListDropdown(NodeVtable vt) {
+        final NodeVtable.Click click = vt.onClick;
+        vt.onClick = (button, mods) -> {
+            if (button == 1 && click != null) {
+                click.click(1, mods | InputEvent.CTRL_DOWN_MASK);
+            } else if (button == 2 && click != null) {
+                click.click(button, mods);
+            }
+        };
+        vt.onActivate = () -> vt.onClick.click(1, 0);
+        vt.onAdjust = Dropdown.NO_ARROWS;
     }
 
     // A number setting with a minimum and a maximum that does not wrap
@@ -502,12 +536,7 @@ public final class ParamNodes {
             stepHints(h, p.getModifiers());
             h.add("hint.delete", Loc.get("ui", "hint.act.default"));
         } else if (p instanceof ParamList) {
-            if (popsList((ParamList) p)) {
-                h.add("hint.enter_backslash", Loc.get("ui", "hint.act.list"));
-            } else {
-                h.add("hint.backslash", Loc.get("ui", "hint.act.previous"));
-                h.add("hint.ctrl_enter", Loc.get("ui", "hint.act.list"));
-            }
+            // A dropdown: Enter opens the game's list (gameListDropdown).
             h.add("hint.delete", Loc.get("ui", "hint.act.default"));
         } else if (p instanceof ParamDirectory) {
             h.add("hint.delete", Loc.get("ui", "hint.act.default"));

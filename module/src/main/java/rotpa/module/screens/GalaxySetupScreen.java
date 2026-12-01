@@ -323,19 +323,17 @@ public final class GalaxySetupScreen extends GameScreen {
                 .build();
     }
 
-    // An AI slot (toggleSpecificOpponentAI): left next, right previous, with Ctrl the game's AI
-    // list; middle resets it.
+    // An AI slot (toggleSpecificOpponentAI): a dropdown of the game's AI list (its Ctrl+click);
+    // middle resets it.
     private NodeVtable slotAi(SetupGalaxyUI g, IGameOptions opts, Rectangle box, int slot) {
         return new ParamNodes.Spec(g, ModPanels.box(box), nav::speakState)
                 .label(() -> noColon(GameText.t("SETUP_OPPONENT_AI")))
                 .value(() -> GameText.t(opts.specificOpponentAIOption(slot + 1)))
                 .type(ControlTypes.DROPDOWN)
+                .gameList() // Enter: the game's AI list (its Ctrl+click)
                 .hints(() -> Hints.of()
-                        .add("hint.backslash", Loc.get("ui", "hint.act.previous"))
-                        .add("hint.ctrl_enter", Loc.get("ui", "hint.act.list"))
                         .add("hint.delete", Loc.get("ui", "hint.act.default")).lines())
                 .tooltip(ModBoxes.tooltip(box))
-                .wheel().invertedWheel()
                 .build();
     }
 

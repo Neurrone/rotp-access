@@ -437,7 +437,9 @@ public final class OptionsScreen extends AccessScreen {
                 Speech.say(Loc.get("ui", "state.unavailable"));
             }
         });
-        if (vt.onAdjust != null) {
+        if (vt.controlType == rotpa.core.graph.ControlTypes.DROPDOWN) {
+            ParamNodes.gameListDropdown(vt); // Enter: the game's list, as on the option's own page
+        } else if (vt.onAdjust != null) {
             vt.onAdjust = (sign, large) -> {
                 MouseWheelEvent w = new MouseWheelEvent(area, MouseEvent.MOUSE_WHEEL, System.currentTimeMillis(),
                         large ? InputEvent.SHIFT_DOWN_MASK : 0, 0, 0, 0, false, MouseWheelEvent.WHEEL_UNIT_SCROLL, 1,

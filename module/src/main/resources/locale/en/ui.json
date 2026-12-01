@@ -990,7 +990,6 @@
   "hint.act.toggle": "toggle",
   "hint.act.decrease": "decrease",
   "hint.act.default": "reset to default",
-  "hint.act.list": "choose from a list",
   "hint.act.step": "step {step}",
   "hint.act.user_file": "choose an options file",
   "hint.act.fill_empty": "set every later random slot too",
