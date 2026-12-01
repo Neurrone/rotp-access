@@ -7,7 +7,9 @@ import rotpa.core.map.ScannerSearch;
 import java.awt.Graphics;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
@@ -428,7 +430,7 @@ public final class GalaxyMap {
         if (routes != null) {
             extra.add(routes);
         }
-        return Glance.cell(GameMap.index(), m.east, m.north, m.size, extra);
+        return Glance.cell(GameMap.index(), m.east, m.north, m.size, extra, mixedBands());
     }
 
     String glanceHere() {
@@ -448,16 +450,21 @@ public final class GalaxyMap {
 
     // The cell's range words: the fleet's own range (two states) while
     // targeting, else the map's three drawn bands (owner ruling 2026-12-01);
-    // null where no range applies. Taken per object (owner ruling
-    // 2026-12-01): a cell with a star reads the star's own band (the game's
-    // test, as its side panel), one with only ships reads their position, an
-    // empty one its centre.
+    // null where no range applies. Taken per object (owner rulings
+    // 2026-12-01): the cell's band is its first object's (the star, else the
+    // fleet, transport or monster nearest the centre), an empty cell's its
+    // centre point's.
     private String rangeHere() {
         MapMemory m = mem();
         MapFrame f = GameMap.frame();
         float x = (float) f.gameX(m.east);
         float y = (float) f.gameY(m.north);
-        IMappedObject o = GameMap.rangeObject(m.east, m.north, m.size, x, y);
+        return rangeOf(GameMap.rangeObject(m.east, m.north, m.size, x, y), x, y);
+    }
+
+    // One object's band (a star: the game's own test for it, as its side
+    // panel); null o: the point x, y.
+    private String rangeOf(IMappedObject o, float x, float y) {
         if (o != null) {
             x = o.x();
             y = o.y();
@@ -470,6 +477,39 @@ public final class GalaxyMap {
             return in == null ? null : GameText.t(in ? "MAIN_IN_RANGE_DESC" : "MAIN_OUT_OF_RANGE_DESC");
         }
         return GameMap.rangeWord(x, y);
+    }
+
+    // The per-object bands of the cursor's cell (owner ruling 2026-12-01):
+    // empty unless its objects fall in different bands (only with ships in
+    // transit); then the first object's band and every object's whose band
+    // differs from it, keyed by the object. Single cells only.
+    private Map<Object, String> mixedBands() {
+        MapMemory m = mem();
+        MapFrame f = GameMap.frame();
+        float x = (float) f.gameX(m.east);
+        float y = (float) f.gameY(m.north);
+        Map<Object, String> out = new HashMap<Object, String>();
+        if (m.size > 1) {
+            return out; // a larger cell is a summary of counts, not one line per object
+        }
+        IMappedObject first = GameMap.rangeObject(m.east, m.north, m.size, x, y);
+        if (first == null) {
+            return out;
+        }
+        String cell = rangeOf(first, x, y);
+        if (cell == null) {
+            return out;
+        }
+        for (Object o : GameMap.rangeObjects(m.east, m.north, m.size)) {
+            String band = rangeOf((IMappedObject) o, x, y);
+            if (band != null && !band.equals(cell)) {
+                out.put(o, band);
+            }
+        }
+        if (!out.isEmpty()) {
+            out.put(first, cell);
+        }
+        return out;
     }
 
     // In targeting: the cell's valid destinations with their travel turns.
@@ -509,7 +549,9 @@ public final class GalaxyMap {
             extra.add(routes);
         }
         String range = rangeHere();
-        if (range != null && lastInRange != null && !lastInRange.equals(range)) {
+        Map<Object, String> bands = mixedBands();
+        // A mixed cell says its band after its first object already.
+        if (range != null && lastInRange != null && !lastInRange.equals(range) && bands.isEmpty()) {
             extra.add(range);
         }
         lastInRange = range;
@@ -519,7 +561,7 @@ public final class GalaxyMap {
         List<rotp.model.galaxy.Nebula> nebulae = nebulaHere();
         extra.addAll(GameMap.nebulaCrossings(lastInNebula, nebulae));
         lastInNebula = nebulae;
-        return Glance.cell(index, m.east, m.north, m.size, extra);
+        return Glance.cell(index, m.east, m.north, m.size, extra, bands);
     }
 
     /** Puts the cursor on a cell; a jump remembers where it was for Backspace. */

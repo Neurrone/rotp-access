@@ -268,6 +268,18 @@ final class GameMap {
         return star != null ? star : other;
     }
 
+    /** The objects of a cell that have a range band: its stars, fleets, transports and monsters (live refs). */
+    static List<Object> rangeObjects(int east, int north, int size) {
+        List<Object> out = new ArrayList<Object>();
+        for (MapEntity e : index().in(east, north, size)) {
+            if (e instanceof Thing && ((Thing) e).kind() != Thing.Kind.NEBULA
+                    && ((Thing) e).ref() instanceof IMappedObject) {
+                out.add(((Thing) e).ref());
+            }
+        }
+        return out;
+    }
+
     /** As {@link #inShipRange}, for a given range (a fleet's own, in targeting). */
     static boolean inRange(float x, float y, float range) {
         Empire pl = player();

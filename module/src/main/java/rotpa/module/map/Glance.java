@@ -37,12 +37,24 @@ final class Glance {
 
     /** The cell glance with more parts (targeting's travel turns, a range word) before its coordinates. */
     static String cell(MapIndex index, int east, int north, int size, List<String> extra) {
+        return cell(index, east, north, size, extra, null);
+    }
+
+    /**
+     * As above; bands: a range band to say after an object's line, keyed by
+     * the object (owner ruling 2026-12-01: in a cell whose objects fall in
+     * different bands, the first object's and each differing one's); may be
+     * null.
+     */
+    static String cell(MapIndex index, int east, int north, int size, List<String> extra,
+            java.util.Map<Object, String> bands) {
         List<Thing> things = sorted(index.in(east, north, size));
         MapFrame f = index.frame();
         List<String> parts = new ArrayList<String>();
         if (size <= 1) {
             for (Thing t : things) {
-                parts.add(line(t));
+                String band = bands == null ? null : bands.get(t.ref());
+                parts.add(band == null ? line(t) : Loc.get("ui", "map.object_band", "line", line(t), "band", band));
             }
         } else {
             summary(things, parts);
