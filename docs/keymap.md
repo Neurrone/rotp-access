@@ -14,7 +14,7 @@
 
 | Key | Action | Game function shadowed → where it moves |
 |---|---|---|
-| F1 | Key help for the current context: mod keys plus the game hotkeys live here | game help bubbles → included in the key help |
+| F1 | Key help for the current context: the mod's keys first, then the game hotkeys live here | game help bubbles → included in the key help |
 | Ctrl (tap) | Stop speech | — |
 | Ctrl+Up / Ctrl+Down | Review buffer: previous / next line; at the first / last line it re-reads that line and plays the game's miss click | — |
 | Ctrl+Left / Ctrl+Right | Previous / next buffer | — |

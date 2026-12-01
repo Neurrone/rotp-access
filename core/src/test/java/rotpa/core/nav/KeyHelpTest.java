@@ -185,7 +185,7 @@ class KeyHelpTest {
     }
 
     @Test
-    void onlyTheKeysThatWouldDoSomethingAreListedTheScreensOwnFirst() {
+    void onlyTheKeysThatWouldDoSomethingAreListedTheModsFirstTheGamesLast() {
         GraphNavigator nav = new GraphNavigator(new SpeechPipeline());
         RollScreen screen = new RollScreen();
         nav.attach(screen);
@@ -193,20 +193,21 @@ class KeyHelpTest {
 
         // Focus on "a", the first of two in one stop: Down and End have a
         // way, Up and Home none; Enter activates; nothing answers the
-        // Backspace tiers; one stop, so no Tab. The screen's keys lead.
+        // Backspace tiers; one stop, so no Tab. The mod's keys lead, the
+        // screen's (the game's hot keys) close the list.
         List<KeyHelp.Entry> listed = KeyHelp.collect(nav, registry());
-        assertEquals(Arrays.asList("key:roll", "key:digits", "glance", "nav.ACTIVATE", "nav.DOWN", "nav.END", "mute"),
+        assertEquals(Arrays.asList("glance", "nav.ACTIVATE", "nav.DOWN", "nav.END", "mute", "key:roll", "key:digits"),
                 ids(listed));
         // A key the screen offers reads by the screen's label: what it does HERE.
-        assertEquals("roll dice", listed.get(0).label);
-        assertEquals("R", listed.get(0).keys);
-        assertEquals("do DOWN", listed.get(4).label);
-        assertEquals("key DOWN", listed.get(4).keys);
+        assertEquals("roll dice", listed.get(5).label);
+        assertEquals("R", listed.get(5).keys);
+        assertEquals("do DOWN", listed.get(2).label);
+        assertEquals("key DOWN", listed.get(2).keys);
         // A digits family reads as its range and has nothing single to run.
-        assertEquals("Ctrl+1 to 5", listed.get(2).keys);
-        assertNull(listed.get(2).run);
+        assertEquals("Ctrl+1 to 5", listed.get(0).keys);
+        assertNull(listed.get(0).run);
         // A key range is listed with nothing to run.
-        assertNull(listed.get(1).run);
+        assertNull(listed.get(6).run);
 
         // The screen stops offering: its keys leave the list.
         screen.rolling = false;
@@ -226,11 +227,11 @@ class KeyHelpTest {
         nav.ensureFocus();
 
         List<KeyHelp.Entry> listed = KeyHelp.collect(nav, registry());
-        listed.get(0).run.run();
+        listed.get(5).run.run(); // the screen's key
         assertEquals(1, screen.rolled);
-        listed.get(4).run.run(); // Navigate down
+        listed.get(2).run.run(); // Navigate down
         assertEquals(ControlId.structural("b"), nav.focusedId());
-        listed.get(listed.size() - 1).run.run(); // the always-on handler key
+        listed.get(4).run.run(); // the always-on handler key
         assertEquals(1, muted);
     }
 

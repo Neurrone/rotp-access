@@ -34,7 +34,7 @@ Option pages (Settings, Rules, Tune Galaxy and the in-game options) are lists of
 
 ## The key help
 
-Press `F1` anywhere to list the keys that work where you are: the mod's keys and the game's own hotkeys for that screen. Arrow through the list. `Enter` on a row presses that key for you. `Escape` closes the list.
+Press `F1` anywhere to list the keys that work where you are: first the mod's keys, then the game's own hotkeys for that screen. Arrow through the list. `Enter` on a row presses that key for you. `Escape` closes the list.
 
 On the map, design and planets screens, the list also has an "Advisor" row. `Enter` on it opens the game's advisor, which the game itself opens with `F1`.
 

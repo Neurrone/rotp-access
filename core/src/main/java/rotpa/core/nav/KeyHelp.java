@@ -19,9 +19,11 @@ import rotpa.core.loc.Loc;
  * handler that says it applies ({@link InputAction#isAvailable}: a glance is
  * not listed where its fact is not on screen).
  *
- * <p>In order, the most particular first: the screen's own keys; the handler
- * keys that say when they apply (the glances); the navigator's keys; the
- * handler keys that always do. Within a group, the registry's order.
+ * <p>In order, the mod's own keys first, the game's hot keys last (owner
+ * ruling 2026-12-01): the handler keys that say when they apply (the
+ * glances, the map's keys); the navigator's keys; the handler keys that
+ * always do; then the screen's offers, which are the game's own hot keys
+ * working here. Within a group, the registry's (or the screen's) order.
  * Collected the moment the help opens, while the game's screen still has the
  * navigator: once the help is up, the focused control is the help's own.
  */
@@ -85,10 +87,10 @@ public final class KeyHelp {
             }
         }
 
-        List<Entry> all = new ArrayList<Entry>(screenKeys);
-        all.addAll(contextKeys);
+        List<Entry> all = new ArrayList<Entry>(contextKeys);
         all.addAll(navigationKeys);
         all.addAll(generalKeys);
+        all.addAll(screenKeys);
         return all;
     }
 
