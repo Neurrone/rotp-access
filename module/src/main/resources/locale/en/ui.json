@@ -851,7 +851,6 @@
   "setup.fog": "Show or hide fog on the species portraits",
   "setup.help": "Help",
   "setup.hot_keys": "hot keys",
-  "setup.previous": "previous",
   "setup.default": "default",
   "setup.choose_file": "choose a file",
   "empire.systems.alert": "{label}: {alert}",

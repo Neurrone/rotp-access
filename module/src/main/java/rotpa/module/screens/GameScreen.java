@@ -21,9 +21,33 @@ public abstract class GameScreen extends AccessScreen {
 
     /** The game panel this screen reads, or null when another one is showing. */
     protected BasePanel panel() {
-        RotPUI ui = RotPUI.instance();
-        BasePanel p = ui == null ? null : ui.selectedPanel();
+        BasePanel p = shownPanel();
         return panelType.isInstance(p) ? p : null;
+    }
+
+    /**
+     * The panel the game shows: its selected panel, unless that is hidden and
+     * another of its cards is the one showing. Game bug
+     * (RotPUI.selectSetupRacePanel(String), galaxy setup's Back): it shows the
+     * species setup but records galaxy setup as selected; the record alone
+     * read the wrong screen and took the hidden panel for one the game cannot
+     * draw.
+     */
+    public static BasePanel shownPanel() {
+        RotPUI ui = RotPUI.instance();
+        if (ui == null) {
+            return null;
+        }
+        BasePanel sel = ui.selectedPanel();
+        if (sel != null && sel.isShowing()) {
+            return sel;
+        }
+        for (java.awt.Component c : ui.getComponents()) {
+            if (c instanceof BasePanel && c != sel && c.isShowing()) {
+                return (BasePanel) c;
+            }
+        }
+        return sel;
     }
 
     /** Whether the game shows this screen's panel with nothing covering it. */
@@ -49,7 +73,7 @@ public abstract class GameScreen extends AccessScreen {
      */
     public static boolean stranded(BasePanel p) {
         RotPUI ui = RotPUI.instance();
-        boolean stranded = ui != null && p == ui.selectedPanel() && !p.isShowing() && ui.isShowing()
+        boolean stranded = ui != null && p == ui.selectedPanel() && p == shownPanel() && !p.isShowing() && ui.isShowing()
                 && (p.getParent() == ui) != rotp.ui.UserPreferences.windowed();
         if (stranded && strandedWarned != p) {
             strandedWarned = p;

@@ -91,4 +91,11 @@ final class Decl {
     static void item(GraphBuilder b, Object key, NodeVtable vt) {
         b.addItem(ControlId.structural(CompositeKey.of(key, "i")), vt);
     }
+
+    /** A choice the game cycles, as a dropdown (CycleChoice). */
+    static <T> void choice(GraphBuilder b, Object key, Supplier<String> label, Supplier<String> value, Object hotspot,
+            rotpa.module.game.CycleChoice.Source<T> src) {
+        rotpa.module.game.CycleChoice.build(b, ControlId.structural(CompositeKey.of(key, "i")), label, value, hotspot,
+                null, src, null);
+    }
 }

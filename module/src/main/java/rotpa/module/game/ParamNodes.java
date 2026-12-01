@@ -265,15 +265,18 @@ public final class ParamNodes {
      */
     public static void gameListDropdown(NodeVtable vt) {
         final NodeVtable.Click click = vt.onClick;
+        // Deferred: the game's list is a modal dialog, whose event loop must not
+        // run inside the key's handler (or the mod's frame, which would stall).
         vt.onClick = (button, mods) -> {
             if (button == 1 && click != null) {
-                click.click(1, mods | InputEvent.CTRL_DOWN_MASK);
+                SwingUtilities.invokeLater(() -> click.click(1, mods | InputEvent.CTRL_DOWN_MASK));
             } else if (button == 2 && click != null) {
                 click.click(button, mods);
             }
         };
         vt.onActivate = () -> vt.onClick.click(1, 0);
         vt.onAdjust = Dropdown.NO_ARROWS;
+        vt.stateText = null; // the list says itself, and coming back reads the control
     }
 
     // A number setting with a minimum and a maximum that does not wrap

@@ -272,13 +272,17 @@ final class RacesDialogs {
                             })), i, views.size()), i, "spendingBoxes", "spendingDecr", "spendingIncr"));
                     b.addItem(ControlId.structural(CompositeKey.of("ms", "spies", v.empId())),
                             scrolls(Ctl.line(() -> v.spies().numSpiesLabel()), i, views.size()));
-                    b.addItem(ControlId.structural(CompositeKey.of("ms", "mission", v.empId())), at(scrolls(Ctl.stepper(
-                            () -> Game.t("RACES_INTEL_SPY_ORDERS"), () -> v.spies().missionName(),
-                            (sign, large) -> {
-                                Invoke.call(pane(), sign > 0 ? "nextSpyMission" : "previousSpyMission",
-                                        new Class<?>[] {int.class}, index);
+                    // The orders: a dropdown of the game's missions; choosing steps its nextSpyMission.
+                    NodeVtable arrows = at(scrolls(Ctl.stepper(() -> Game.t("RACES_INTEL_SPY_ORDERS"),
+                            () -> v.spies().missionName(), (sign, large) -> { }), i, views.size()), i,
+                            "missionBoxes", "missionDecr", "missionIncr");
+                    rotpa.module.game.CycleChoice.build(b,
+                            ControlId.structural(CompositeKey.of("ms", "mission", v.empId())),
+                            () -> Game.t("RACES_INTEL_SPY_ORDERS"), () -> v.spies().missionName(), arrows.hotspot,
+                            arrows.onFocus, SpyMissions.source(v::spies, () -> {
+                                Invoke.call(pane(), "nextSpyMission", new Class<?>[] {int.class}, index);
                                 pane().repaint();
-                            }), i, views.size()), i, "missionBoxes", "missionDecr", "missionIncr"));
+                            }), null);
                     b.popContext();
                 }
             }

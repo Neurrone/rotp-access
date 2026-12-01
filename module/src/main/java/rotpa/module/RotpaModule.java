@@ -50,6 +50,8 @@ public class RotpaModule implements ModModule {
         Locales.load(); // before anything speaks
         ModSettings settings = ModSettings.load();
         nav = new GraphNavigator(h.speech());
+        nav.addCancelFirst(rotpa.module.game.Dropdown::cancelAny); // Escape closes an open dropdown first
+        rotpa.module.game.CycleChoice.install(nav);
         screens = new ScreenManager(nav, h.speech());
         Speech.install(h.speech());
         screens.register(new rotpa.module.screens.MainMenuScreen(nav));

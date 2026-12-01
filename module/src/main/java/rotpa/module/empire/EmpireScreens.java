@@ -20,7 +20,6 @@ public final class EmpireScreens {
 
     public static void register(ScreenManager screens, GraphNavigator nav, GalaxyMap map) {
         MAP_SCREENS.clear();
-        rotpa.module.game.DesignChoice.install(nav);
         SystemsScreen systems = new SystemsScreen(nav, map);
         MAP_SCREENS.add(systems);
         screens.register(systems);

@@ -204,10 +204,10 @@ public final class SetupRaceScreen extends GameScreen {
         Rectangle shipSet = ModBoxes.box(ui, "shipSetBox");
         if (ModBoxes.shown(shipSet)) {
             final JTextField shown = Reflect.get(ui, "shipSetTxt");
-            NodeVtable vt = ModBoxes.control(ui, shipSet, ControlTypes.SLIDER,
+            // A dropdown of the game's ship sets (PlayerShipSet, a list parameter: its Ctrl+click opens the list).
+            NodeVtable vt = ModBoxes.control(ui, shipSet, ControlTypes.DROPDOWN,
                     () -> label("SETUP_SHIP_SET_LABEL"),
                     () -> Hints.of()
-                            .add("hint.backslash", Loc.get("ui", "setup.previous"))
                             .add("hint.delete", Loc.get("ui", "setup.default"))
                             .lines());
             addValue(vt, () -> shown == null ? null : shown.getText());
@@ -220,7 +220,7 @@ public final class SetupRaceScreen extends GameScreen {
                 }
                 vt.hotspot = h;
             }
-            ModBoxes.wheelAdjust(vt, ui, shipSet);
+            rotpa.module.game.ParamNodes.gameListDropdown(vt);
             b.addItem(ControlId.structural(CompositeKey.of("setup-race", "shipset")), vt);
         }
 

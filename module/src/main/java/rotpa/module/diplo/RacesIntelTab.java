@@ -151,9 +151,11 @@ final class RacesIntelTab {
 
         if (!view.embassy().unity()) {
             Decl.section(b, "int-orders", () -> Game.t("RACES_INTEL_SPY_ORDERS"));
-            NodeVtable mission = arrows(() -> Game.t("RACES_INTEL_SPY_ORDERS"),
-                    () -> view.spies().missionName(), "missionDecr", "missionIncr");
-            Decl.item(b, "int-mission", mission);
+            // A dropdown of the game's three missions; choosing steps its right arrow (nextSpyMission).
+            NodeVtable arrows = arrows(() -> Game.t("RACES_INTEL_SPY_ORDERS"), () -> view.spies().missionName(),
+                    "missionDecr", "missionIncr");
+            Decl.choice(b, "int-mission", () -> Game.t("RACES_INTEL_SPY_ORDERS"), () -> view.spies().missionName(),
+                    arrows.hotspot, SpyMissions.source(() -> view.spies(), () -> arrows.onAdjust.adjust(1, false)));
             Decl.line(b, "int-efficiency", () -> Ctl.join(Game.t("RACES_INTEL_SPY_EFFICIENCY"),
                     efficiency(view.spies())));
             Decl.line(b, "int-orders-desc", () -> emp.replaceTokens(Game.t("RACES_INTEL_SPY_ORDERS_DESC"), "alien"));

@@ -58,6 +58,20 @@ public final class Dropdown {
     public Dropdown(GraphNavigator nav, ControlId headerId) {
         this.nav = nav;
         this.headerId = headerId;
+        ALL.put(this, Boolean.TRUE);
+    }
+
+    // Every dropdown made (weakly held), for Escape.
+    private static final java.util.Map<Dropdown, Boolean> ALL = new java.util.WeakHashMap<Dropdown, Boolean>();
+
+    /** Escape on any screen: closes the open dropdown's list unchanged (true), else false (the navigator's first taker). */
+    public static boolean cancelAny() {
+        for (Dropdown d : new ArrayList<Dropdown>(ALL.keySet())) {
+            if (d.cancel()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public boolean isOpen() {

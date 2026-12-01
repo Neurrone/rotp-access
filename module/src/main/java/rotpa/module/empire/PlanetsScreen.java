@@ -56,12 +56,6 @@ final class PlanetsScreen extends GameScreen {
         super(PlanetsUI.class);
     }
 
-    // Escape closes an open design list unchanged; otherwise it is the game's.
-    @Override
-    public boolean onCancel() {
-        return rotpa.module.game.DesignChoice.cancel() || super.onCancel();
-    }
-
     @Override
     public String key() {
         return "planets";
