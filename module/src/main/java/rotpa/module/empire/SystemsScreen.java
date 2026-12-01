@@ -84,7 +84,7 @@ final class SystemsScreen extends MapHostScreen {
     @Override
     String title() {
         SystemsUI ui = ui();
-        return Loc.get("ui", "empire.title_tab", "title", W.t("SYSTEMS_TITLE"), "tab",
+        return Loc.get("ui", "empire.title_tab", "title", Loc.get("ui", "screen.named", "name", W.t("SYSTEMS_TITLE")), "tab",
                 W.t(TAB_LABELS[tabIndex(ui)]));
     }
 

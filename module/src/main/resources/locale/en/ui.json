@@ -369,7 +369,8 @@
   "map.survey.radius": "Radius {radius} light years",
   "map.survey.none": "Nothing within {radius} light years",
 
-  "screen.galaxy_map": "Galaxy map",
+  "screen.galaxy_map": "Game screen",
+  "screen.named": "{name} screen",
   "map.coords": "({east}, {north})",
   "map.coords.full": "{coords}",
   "map.edge": "Edge of galaxy",

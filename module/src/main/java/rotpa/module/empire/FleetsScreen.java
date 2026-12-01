@@ -79,7 +79,7 @@ final class FleetsScreen extends MapHostScreen {
 
     @Override
     String title() {
-        return W.join(W.t("FLEETS_TITLE"), mode());
+        return W.join(Loc.get("ui", "screen.named", "name", W.t("FLEETS_TITLE")), mode());
     }
 
     // What clicking a star does now (FleetUI.clickSystem by its current pane).
