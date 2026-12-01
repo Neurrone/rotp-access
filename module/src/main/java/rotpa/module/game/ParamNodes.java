@@ -237,8 +237,10 @@ public final class ParamNodes {
         };
         vt.onFocus = () -> hoverWhenDrawn(panel, where);
         vt.onClick = (button, mods) -> SwingUtilities.invokeLater(() -> {
-            if (bool != null && button == 3 && s.hints == null) {
-                return; // a toggle's right click flips it as Enter does: not offered
+            if (bool != null && (button == 3 || button == 2 && s.hints != null)) {
+                // A toggle's right click flips it as Enter does: not offered; nor its
+                // middle click where the box's own handler (given hints) flips on any button.
+                return;
             }
             String before = value != null ? safe(value) : null;
             if (!click(panel, where, label, button, mods)) {

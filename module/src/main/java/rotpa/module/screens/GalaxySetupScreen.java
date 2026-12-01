@@ -322,23 +322,35 @@ public final class GalaxySetupScreen extends GameScreen {
         if (species == null || ai == null || abilities == null) {
             return;
         }
+        // The slots, one list ("Opponent 3, dropdown, random, 3 of 10"); a slot
+        // with its own AI or abilities (drawn when selectable) is a group of its own.
+        b.pushContext("opponent-slots", () -> GameText.t("SETUP_OPPONENTS_HEADER_2"));
         for (int i = 0; i < species.length; i++) {
             if (!ParamNodes.shown(species[i])) {
                 continue;
             }
             final int slot = i;
-            b.pushContext(CompositeKey.of("opponent", i), () -> Loc.get("ui", "galaxy.opponent", "n", slot + 1));
-            speciesDropdown(b, g, opts, species[i], slot);
             // drawOpponentBoxes bounds every slot box but draws the AI and the abilities only when selectable.
-            if (opts.selectableAI() && ParamNodes.shown(ai[i])) {
+            boolean slotAi = opts.selectableAI() && ParamNodes.shown(ai[i]);
+            boolean slotAbilities = rotp.model.game.IGalaxyOptions.useSelectableAbilities.get()
+                    && ParamNodes.shown(abilities[i]);
+            boolean group = slotAi || slotAbilities;
+            if (group) {
+                b.pushContext(CompositeKey.of("opponent", i), () -> Loc.get("ui", "galaxy.opponent", "n", slot + 1));
+            }
+            speciesDropdown(b, g, opts, species[i], slot);
+            if (slotAi) {
                 b.addItem(ControlId.structural(CompositeKey.of("opp-ai", i)), slotAi(g, opts, ai[i], slot));
             }
-            if (rotp.model.game.IGalaxyOptions.useSelectableAbilities.get() && ParamNodes.shown(abilities[i])) {
+            if (slotAbilities) {
                 b.addItem(ControlId.structural(CompositeKey.of("opp-abilities", i)),
                         slotAbilities(g, opts, abilities[i], slot));
             }
-            b.popContext();
+            if (group) {
+                b.popContext();
+            }
         }
+        b.popContext();
     }
 
     // The player's species as the screen names it (SetupGalaxyUI.drawOpponentsBox): a custom one by its own name.
