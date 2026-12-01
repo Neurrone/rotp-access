@@ -148,11 +148,15 @@ final class Orders {
                 // As FleetDetailPane.drawShip writes it: "6", or "3/6" while fewer are chosen.
                 int sending = sending(fl, d.id());
                 int all = fl.num(d.id());
-                return Loc.get("ui", "order.ship_count", "design", d.name(),
-                        "count", sending == all ? String.valueOf(all)
-                                : GameText.t("MAIN_FLEET_SHIP_COUNT", String.valueOf(sending), String.valueOf(all)));
+                return sending == all ? String.valueOf(all)
+                        : GameText.t("MAIN_FLEET_SHIP_COUNT", String.valueOf(sending), String.valueOf(all));
             };
-            vt.announcements = Arrays.asList(new NodeAnnouncement(text, true, AnnouncementKinds.LABEL));
+            Supplier<String> design = () -> {
+                ShipDesign d = fl.visibleDesign(pl.id, index);
+                return d == null ? "" : d.name();
+            };
+            vt.announcements = Arrays.asList(new NodeAnnouncement(design, false, AnnouncementKinds.LABEL),
+                    new NodeAnnouncement(text, true, AnnouncementKinds.VALUE));
             vt.stateText = text;
             rotpa.module.game.Sliders.withEnds(vt);
             vt.onAdjust = (sign, large) -> {
@@ -525,8 +529,7 @@ final class Orders {
         Supplier<String> text = () -> {
             // The slider's label and the amount drawn beside it (no maximum is drawn;
             // the prompt above says "up to half").
-            String v = Loc.get("ui", "panel.value", "label", GameText.t("MAIN_TRANSPORT_POP_LABEL"),
-                    "value", spr.amt());
+            String v = String.valueOf(spr.amt());
             return from.transportAutoEco() ? Loc.get("ui", "panel.slider_value", "pct", v, "result",
                     Loc.get("ui", "order.auto_eco")) : v;
         };
@@ -534,7 +537,9 @@ final class Orders {
                 .add("hint.delete", Loc.get("ui", "order.max_no_loss"))
                 .add("hint.backslash", Loc.get("ui", "order.max_to_fill"))
                 .add("hint.ctrl_enter", Loc.get("ui", "order.toggle_auto_eco")).lines();
-        vt.announcements = Arrays.asList(new NodeAnnouncement(text, true, AnnouncementKinds.LABEL),
+        vt.announcements = Arrays.asList(
+                new NodeAnnouncement(() -> GameText.t("MAIN_TRANSPORT_POP_LABEL"), false, AnnouncementKinds.LABEL),
+                new NodeAnnouncement(text, true, AnnouncementKinds.VALUE),
                 NodeAnnouncement.kinded(() -> String.join(". ", hints), Hints.KIND));
         vt.details = () -> hints;
         vt.stateText = text;

@@ -341,11 +341,19 @@ final class RacesScreen extends GameScreen {
         return Game.t(ids[i]);
     }
 
-    // The empire's colour icon in the list: a click opens the colour picker.
+    // The empire's colour icon in the list, as a dropdown (owner, 2026-12-01:
+    // dropdowns work the same everywhere): Enter is the icon's click, which
+    // opens the game's colour picker (RacesDialogs.SetColor), its list.
     private NodeVtable colorNode() {
-        Supplier<String> label = () -> Loc.get("ui", "races.color", "empire", selected().raceName(),
-                "color", rotpa.module.game.EmpireColors.name(GameSession.instance().options().color(selected().colorId())));
+        Supplier<String> label = () -> Loc.get("ui", "races.color", "empire", selected().raceName());
+        Supplier<String> value = () -> rotpa.module.game.EmpireColors.name(
+                GameSession.instance().options().color(selected().colorId()));
         NodeVtable vt = Ctl.button(label, null, () -> clickColor(1, 0));
+        vt.controlType = rotpa.core.graph.ControlTypes.DROPDOWN;
+        vt.announcements = new java.util.ArrayList<rotpa.core.graph.NodeAnnouncement>(vt.announcements);
+        vt.announcements.add(1, new rotpa.core.graph.NodeAnnouncement(value, true,
+                rotpa.core.graph.AnnouncementKinds.VALUE));
+        vt.onAdjust = rotpa.module.game.Dropdown.NO_ARROWS;
         // Every click goes to the icon as the mouse's would: Ctrl+Shift+right
         // click there is the game's empire swap (RACES_HELP_0H).
         vt.onClick = this::clickColor;

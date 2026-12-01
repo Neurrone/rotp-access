@@ -331,6 +331,9 @@ final class RacesDialogs {
                     return now != null && c < now.size() ? now.get(c) : null;
                 }, null); // every colour the game offers is drawn; its shape exists once the dialog painted
                 // (a click before that says unavailable, as for any undrawn shape)
+                // The colour dropdown's open list: its choices are radio buttons.
+                vt.controlType = rotpa.core.graph.ControlTypes.RADIO;
+                vt.onAdjust = rotpa.module.game.Dropdown.NO_ARROWS;
                 vt.announcements = new ArrayList<NodeAnnouncement>(vt.announcements);
                 vt.announcements.add(new NodeAnnouncement(() -> iconEmpire().colorId() == c
                         ? Loc.get("ui", "state.selected") : null, true, rotpa.core.graph.AnnouncementKinds.SELECTED));

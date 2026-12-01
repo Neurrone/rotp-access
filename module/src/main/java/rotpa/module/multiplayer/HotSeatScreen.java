@@ -490,6 +490,22 @@ public final class HotSeatScreen extends AccessScreen {
         }
     }
 
+    // The first button under c (depth first), or null.
+    private static javax.swing.JButton firstButton(Component c) {
+        if (c instanceof javax.swing.JButton) {
+            return (javax.swing.JButton) c;
+        }
+        if (c instanceof Container) {
+            for (Component child : ((Container) c).getComponents()) {
+                javax.swing.JButton found = firstButton(child);
+                if (found != null) {
+                    return found;
+                }
+            }
+        }
+        return null;
+    }
+
     // The PIN: a field the player types into (it holds the real focus); the
     // mod says only how many characters it holds, and echoes each as hidden.
     private void pin(GraphBuilder b, JPasswordField field) {
@@ -539,6 +555,14 @@ public final class HotSeatScreen extends AccessScreen {
             }
         };
         vt.onActivate = vt.onFocus;
+        // Enter in the field is the pane's button (HotSeatPrivacyPane: the field's action clicks it).
+        final javax.swing.JButton proceed = firstButton(javax.swing.SwingUtilities.getAncestorOfClass(
+                rotp.ui.multiplayer.HotSeatPrivacyPane.class, field));
+        final java.util.function.Supplier<List<String>> hints = () -> rotpa.module.game.Hints.of()
+                .add("hint.enter", proceed == null ? null : SwingNodes.name(proceed)).lines();
+        vt.announcements.add(NodeAnnouncement.kinded(() -> String.join(". ", hints.get()),
+                rotpa.module.game.Hints.KIND));
+        vt.details = hints;
         vt.hotspot = GameControls.spot(field);
         b.addItem(SwingNodes.id(field), vt);
     }

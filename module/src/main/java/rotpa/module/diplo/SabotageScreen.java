@@ -239,7 +239,9 @@ final class SabotageScreen extends NoticeScreen {
         b.beginStop("targets");
         b.pushContext(Game.t("SABOTAGE_SELECT_TARGET"), Loc.get("ui", "role.list"));
         for (final StarSystem sys : targets()) {
+            // One target of the game's choice of one: radio buttons, the chosen one "selected".
             rotpa.core.graph.NodeVtable vt = Ctl.button(() -> mapName(sys), null, () -> pick(sys));
+            vt.controlType = rotpa.core.graph.ControlTypes.RADIO;
             vt.announcements = new ArrayList<rotpa.core.graph.NodeAnnouncement>(vt.announcements);
             vt.announcements.add(new rotpa.core.graph.NodeAnnouncement(
                     () -> ui().systemToDisplay() == sys ? Loc.get("ui", "state.selected") : null, true,

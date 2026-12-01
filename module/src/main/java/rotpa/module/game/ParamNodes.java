@@ -59,6 +59,12 @@ public final class ParamNodes {
     private ParamNodes() {
     }
 
+    /** A yes/no setting that says more after its checked state (the mod's inheriting settings). */
+    public interface ToggleNote {
+        /** What follows the state ("as the global setting"), or null. */
+        String toggleNote();
+    }
+
     /** Where the game painted the control (read live; null or empty = not drawn). */
     public interface Where extends Supplier<Rectangle> {
     }
@@ -175,13 +181,26 @@ public final class ParamNodes {
     private static NodeVtable control(final Spec s) {
         final IParam<?> p = s.param;
         final Supplier<String> label = s.label;
-        final Supplier<String> value = s.value;
         final Component panel = s.panel;
         final Where where = s.where;
         final Consumer<String> feedback = s.feedback;
+        // A yes/no setting (owner, 2026-12-01): a toggle, "checked"/"unchecked",
+        // Enter flips it, Left/Right do nothing. One whose two values have names
+        // of their own ("Original" / "All Species") is a choice between them:
+        // a dropdown of the two.
+        final ParamBoolean bool = p instanceof ParamBoolean && (s.type == null || s.type == ControlTypes.TOGGLE)
+                ? (ParamBoolean) p : null;
+        final String[] named = bool != null ? namedValues(bool) : null;
+        final boolean toggle = bool != null && named == null;
+        final Supplier<String> value = toggle ? () -> {
+                    String st = Loc.get("ui", Boolean.TRUE.equals(bool.get()) ? "state.checked" : "state.unchecked");
+                    String note = bool instanceof ToggleNote ? ((ToggleNote) bool).toggleNote() : null;
+                    return note == null ? st : Loc.get("ui", "param.toggle_note", "state", st, "note", note);
+                }
+                : named != null ? () -> boolText(bool, Boolean.TRUE.equals(bool.get())) : s.value;
         NodeVtable vt = new NodeVtable();
         vt.hotspot = where == null ? null : new Hotspot(panel, where);
-        vt.controlType = s.type != null ? s.type : type(p);
+        vt.controlType = named != null ? ControlTypes.DROPDOWN : s.type != null ? s.type : type(p);
         List<NodeAnnouncement> parts = new ArrayList<NodeAnnouncement>();
         parts.add(new NodeAnnouncement(label, false, AnnouncementKinds.LABEL));
         if (value != null) {
@@ -204,7 +223,9 @@ public final class ParamNodes {
             // while the Guide is on: its tooltip.
             vt.tooltip = Guide.gated(() -> guide(p));
         }
-        final Supplier<List<String>> hints = s.hints != null ? s.hints : () -> hints(p);
+        final Supplier<List<String>> hints = s.hints != null ? s.hints
+                : bool != null ? () -> Hints.of().add("hint.delete", Loc.get("ui", "hint.act.default")).lines()
+                : () -> hints(p);
         parts.add(NodeAnnouncement.kinded(() -> String.join(". ", hints.get()), Hints.KIND));
         vt.announcements = parts;
         vt.searchText = label;
@@ -216,15 +237,13 @@ public final class ParamNodes {
         };
         vt.onFocus = () -> hoverWhenDrawn(panel, where);
         vt.onClick = (button, mods) -> SwingUtilities.invokeLater(() -> {
-            Rectangle r = where.get();
-            if (!shown(r)) {
-                ModLog.error("click on '" + safe(label) + "': the game has not drawn it", null);
-                Speech.say(Loc.get("ui", "state.unavailable"));
-                return;
+            if (bool != null && button == 3 && s.hints == null) {
+                return; // a toggle's right click flips it as Enter does: not offered
             }
             String before = value != null ? safe(value) : null;
-            Point at = ModPanels.hitPoint(panel, r);
-            Modifiers.around(mods, () -> Mouse.click(panel, at, button, mods));
+            if (!click(panel, where, label, button, mods)) {
+                return;
+            }
             if (value != null && panel.isShowing()) {
                 String after = safe(value);
                 if (!after.equals(before)) {
@@ -232,8 +251,12 @@ public final class ParamNodes {
                 }
             }
         });
+        if (named != null) {
+            boolChoice(vt, bool, named, label, value, panel, where);
+            return vt;
+        }
         final int away = s.invertWheel ? 1 : -1;
-        if (s.adjusts && (s.forceAdjust || steps(p))) {
+        if (s.adjusts && bool == null && (s.forceAdjust || steps(p))) {
             vt.onAdjust = (sign, large) -> {
                 Rectangle r = where.get();
                 if (!shown(r)) {
@@ -254,6 +277,68 @@ public final class ParamNodes {
             gameListDropdown(vt);
         }
         return vt;
+    }
+
+    // The game's click on the control, now. False when the game has not drawn it (said).
+    private static boolean click(Component panel, Where where, Supplier<String> label, int button, int mods) {
+        Rectangle r = where.get();
+        if (!shown(r)) {
+            ModLog.error("click on '" + safe(label) + "': the game has not drawn it", null);
+            Speech.say(Loc.get("ui", "state.unavailable"));
+            return false;
+        }
+        Point at = ModPanels.hitPoint(panel, r);
+        Modifiers.around(mods, () -> Mouse.click(panel, at, button, mods));
+        return true;
+    }
+
+    // The game's words for one of a yes/no setting's values (ParamBoolean.guiValue).
+    private static String boolText(ParamBoolean p, boolean b) {
+        String s = Reflect.call(p, "guiValue", new Class<?>[] {boolean.class}, b);
+        return clean(s);
+    }
+
+    private static final java.util.Set<String> PLAIN_WORDS = new java.util.HashSet<String>(
+            java.util.Arrays.asList("yes", "no", "on", "off", "enabled", "disabled", "true", "false"));
+
+    // A yes/no setting's two values when they have names of their own (not the
+    // game's Yes/No, On/Off, Enabled/Disabled), true first; null otherwise.
+    static String[] namedValues(ParamBoolean p) {
+        String yes = boolText(p, true);
+        String no = boolText(p, false);
+        if (yes.isEmpty() || no.isEmpty() || PLAIN_WORDS.contains(yes.toLowerCase())
+                || PLAIN_WORDS.contains(no.toLowerCase()) || yes.contains("%")) {
+            return null;
+        }
+        return new String[] {yes, no};
+    }
+
+    // A yes/no setting with named values, as a dropdown of the two: Enter opens
+    // the list, choosing the other value is the game's click (which flips it);
+    // Delete (the default) stays; Backslash, Left and Right do nothing.
+    private static void boolChoice(final NodeVtable vt, final ParamBoolean p, final String[] named,
+            final Supplier<String> label, final Supplier<String> value, final Component panel, final Where where) {
+        final NodeVtable.Click click = vt.onClick;
+        vt.onClick = (button, mods) -> {
+            if (button == 1 && mods == 0) {
+                List<Dropdown.Option> options = new ArrayList<Dropdown.Option>();
+                for (int i = 0; i < 2; i++) {
+                    final boolean b = i == 0;
+                    final String name = named[i];
+                    options.add(new Dropdown.Option(
+                            rotpa.core.graph.ControlId.structural(rotpa.core.graph.CompositeKey.of(
+                                    "bool-choice", p.getLangLabel(), i)),
+                            () -> name, () -> Boolean.valueOf(b).equals(p.get()),
+                            (btn, m) -> click(panel, where, label, 1, 0),
+                            null, vt.hotspot));
+                }
+                rotpa.module.screens.DropdownScreen.open(safe(label), options, value, null, null);
+            } else if (button == 2) {
+                click.click(button, mods);
+            }
+        };
+        vt.onActivate = () -> vt.onClick.click(1, 0);
+        vt.onAdjust = Dropdown.NO_ARROWS;
     }
 
     /**

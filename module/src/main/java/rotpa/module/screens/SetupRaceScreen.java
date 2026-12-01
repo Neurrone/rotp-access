@@ -196,7 +196,6 @@ public final class SetupRaceScreen extends GameScreen {
             NodeVtable vt = ModBoxes.control(ui, check, ControlTypes.TOGGLE,
                     () -> Loc.get("ui", "setup.custom_species"), null);
             addState(vt, () -> Loc.get("ui", IRaceOptions.playerIsCustom.get() ? "state.checked" : "state.unchecked"));
-            ModBoxes.wheelAdjust(vt, ui, check);
             b.addItem(ControlId.structural(CompositeKey.of("setup-race", "custom")), vt);
         }
         button(b, ui, "playerRaceSettingBox", "dna", () -> GameText.t("SETUP_BUTTON_CUSTOM_PLAYER_RACE"), null);

@@ -398,8 +398,17 @@ public final class DialogScreen extends AccessScreen implements WindowScreen {
     }
 
     private NodeVtable button(AbstractButton button) {
-        boolean toggle = button instanceof JToggleButton;
-        NodeVtable vt = node(toggle ? ControlTypes.TOGGLE : ControlTypes.BUTTON, () -> nameOf(button));
+        // A radio button is one choice of a group, "selected" when it is the
+        // group's (as extras/SwingNodes reads them); a check box or other
+        // toggle button is a toggle, checked or unchecked.
+        boolean radio = button instanceof javax.swing.JRadioButton;
+        boolean toggle = !radio && button instanceof JToggleButton;
+        NodeVtable vt = node(radio ? ControlTypes.RADIO : toggle ? ControlTypes.TOGGLE : ControlTypes.BUTTON,
+                () -> nameOf(button));
+        if (radio) {
+            vt.announcements.add(new NodeAnnouncement(() -> button.isSelected() ? Loc.get("ui", "state.selected")
+                    : null, true, AnnouncementKinds.SELECTED));
+        }
         if (toggle) {
             vt.announcements.add(new NodeAnnouncement(() -> Loc.get("ui",
                     button.isSelected() ? "state.checked" : "state.unchecked"), true, AnnouncementKinds.VALUE));
@@ -462,6 +471,21 @@ public final class DialogScreen extends AccessScreen implements WindowScreen {
                 return dot == mark ? -1 : mark;
             }
         };
+        // What the field's other keys do: Enter is the dialog's default button
+        // (the field's own Enter, or the activation below), Escape its cancel.
+        final Supplier<List<String>> hints = () -> {
+            JButton def = d instanceof JDialog ? ((JDialog) d).getRootPane().getDefaultButton() : null;
+            AbstractButton cancel = cancelButton(d);
+            rotpa.module.game.Hints h = rotpa.module.game.Hints.of();
+            if (def != null) {
+                h.add("hint.enter", nameOf(def));
+            }
+            h.add("hint.escape", cancel != null ? nameOf(cancel) : Loc.get("ui", "dialog.close_hint"));
+            return h.lines();
+        };
+        vt.announcements.add(NodeAnnouncement.kinded(() -> String.join(". ", hints.get()),
+                rotpa.module.game.Hints.KIND));
+        vt.details = hints;
         vt.onFocus = () -> focusReal(t);
         // Reached only while the field lacks the real focus (else it takes Enter itself).
         vt.onActivate = () -> {

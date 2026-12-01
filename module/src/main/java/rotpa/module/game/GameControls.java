@@ -195,6 +195,32 @@ public final class GameControls {
         return vt;
     }
 
+    /**
+     * A slider: "label, slider, value", the value live and spoken after each
+     * step (its stateText). The label loses a trailing colon (the game's
+     * "Build Limit:").
+     */
+    public static NodeVtable slider(Supplier<String> label, Supplier<String> value) {
+        NodeVtable vt = new NodeVtable();
+        vt.controlType = ControlTypes.SLIDER;
+        Supplier<String> name = () -> noColon(label.get());
+        vt.announcements = new ArrayList<NodeAnnouncement>(Arrays.asList(
+                new NodeAnnouncement(name, false, AnnouncementKinds.LABEL),
+                new NodeAnnouncement(value, true, AnnouncementKinds.VALUE)));
+        vt.stateText = value;
+        vt.searchText = name;
+        return vt;
+    }
+
+    /** The text without a trailing colon. */
+    public static String noColon(String s) {
+        String t = s == null ? "" : s.trim();
+        while (t.endsWith(":")) {
+            t = t.substring(0, t.length() - 1).trim();
+        }
+        return t;
+    }
+
     /** A check box: its label and checked state (live). */
     public static NodeVtable check(Supplier<String> label, BooleanSupplier checked) {
         NodeVtable vt = new NodeVtable();

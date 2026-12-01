@@ -214,14 +214,21 @@ final class SpyReportScreen extends NoticeScreen {
         if (!emps.isEmpty()) {
             b.beginStop("empires");
             for (final Empire e : emps) {
-                NodeVtable vt = Ctl.button(e::raceName, null, () -> {
-                    overlay().selectEmpire(e);
-                    Speech.say(Game.sentences(report(e)));
-                });
-                vt.announcements = new ArrayList<NodeAnnouncement>(vt.announcements);
-                vt.announcements.add(new NodeAnnouncement(
-                        () -> selected() == e ? Loc.get("ui", "state.selected") : null, true,
-                        AnnouncementKinds.SELECTED));
+                // A tab, as the game draws them: moving onto one shows its
+                // report (selection follows focus, as on every tab row), which
+                // is then read after the tab's name.
+                NodeVtable vt = new NodeVtable();
+                vt.controlType = rotpa.core.graph.ControlTypes.TAB;
+                vt.announcements = new ArrayList<NodeAnnouncement>(java.util.Arrays.asList(
+                        new NodeAnnouncement(e::raceName, false, AnnouncementKinds.LABEL)));
+                vt.searchText = e::raceName;
+                vt.selected = () -> selected() == e;
+                vt.onActivate = () -> {
+                    if (selected() != e) {
+                        overlay().selectEmpire(e);
+                        Speech.queue(Game.sentences(report(e)));
+                    }
+                };
                 // Where the game drew this empire's tab (its tabs follow the empire list).
                 final int index = emps.indexOf(e);
                 vt.hotspot = new rotpa.module.game.Hotspot(rotp.ui.RotPUI.instance().mainUI().map(), () -> {

@@ -411,11 +411,7 @@ final class ColonyPanes {
     }
 
     private static void governorRow(GraphBuilder b, Object prefix, SystemViewer v, Container pane, Component row) {
-        Supplier<String> gov = () -> {
-            List<Colony> c = colonies(v);
-            return W.t(!c.isEmpty() && c.get(0).isGovernor() ? "GOVERNOR_IS_ON_BUTTON" : "GOVERNOR_IS_OFF_BUTTON");
-        };
-        b.addItem(W.id(prefix, "governor"), painted(gov, row, () -> W.field(pane, "governorBox"), null));
+        b.addItem(W.id(prefix, "governor"), governor(v, row, () -> W.field(pane, "governorBox")));
         // The subsidy coin is drawn only for a governed colony (drawCoinButton).
         List<Colony> cols = colonies(v);
         if (!cols.isEmpty() && cols.get(0).isGovernor()) {
@@ -470,6 +466,35 @@ final class ColonyPanes {
     }
 
     /** A painted button whose label is read back after its click. */
+    /**
+     * The governor button (the game draws "Governed" / "Ungoverned", or
+     * "Governor" when the shown colonies differ), as a toggle named by the
+     * game's word "Governor": checked, unchecked, or partly checked when the
+     * shown colonies differ. Enter is the game's click.
+     */
+    static NodeVtable governor(SystemViewer v, Component owner, Supplier<? extends Shape> shape) {
+        Supplier<String> state = () -> {
+            boolean yes = false;
+            boolean no = false;
+            for (Colony c : colonies(v)) {
+                if (c.isGovernor()) {
+                    yes = true;
+                } else {
+                    no = true;
+                }
+            }
+            return Loc.get("ui", yes && no ? "state.partly_checked" : yes ? "state.checked" : "state.unchecked");
+        };
+        NodeVtable vt = new NodeVtable();
+        vt.controlType = ControlTypes.TOGGLE;
+        vt.announcements = new ArrayList<NodeAnnouncement>(Arrays.asList(
+                new NodeAnnouncement(() -> W.t("GOVERNOR_IS_ON_AND_OFF_BUTTON"), false, AnnouncementKinds.LABEL),
+                new NodeAnnouncement(state, true, AnnouncementKinds.VALUE)));
+        vt.stateText = state;
+        vt.searchText = () -> W.t("GOVERNOR_IS_ON_AND_OFF_BUTTON");
+        return W.painted(vt, owner, shape, owner::repaint);
+    }
+
     static NodeVtable painted(Supplier<String> label, Component owner, Supplier<? extends Shape> shape,
             List<String> hints) {
         NodeVtable vt = GameControls.button(label, null, null);
@@ -595,21 +620,7 @@ final class ColonyPanes {
         if (pane == null) {
             return;
         }
-        Supplier<String> gov = () -> {
-            List<Colony> cols = colonies(v);
-            boolean yes = false;
-            boolean no = false;
-            for (Colony c : cols) {
-                if (c.isGovernor()) {
-                    yes = true;
-                } else {
-                    no = true;
-                }
-            }
-            return W.t(yes && no ? "GOVERNOR_IS_ON_AND_OFF_BUTTON" : yes ? "GOVERNOR_IS_ON_BUTTON"
-                    : "GOVERNOR_IS_OFF_BUTTON");
-        };
-        b.addItem(W.id(prefix, "m.governor"), painted(gov, pane, () -> W.field(pane, "governorBox"), null));
+        b.addItem(W.id(prefix, "m.governor"), governor(v, pane, () -> W.field(pane, "governorBox")));
         // Drawn while any shown colony is governed (MultiColonySpendingPane.drawCoinButton).
         if (!governed(v).isEmpty()) {
             b.addItem(W.id(prefix, "m.coin"), coin(v, pane, () -> W.field(pane, "coinBox")));
@@ -843,14 +854,9 @@ final class ColonyPanes {
             for (Colony c : cols) {
                 lim = Math.min(lim, c.shipyard().buildLimit());
             }
-            return Loc.get("ui", "panel.limit", "label", W.t("MAIN_COLONY_SHIPYARD_LIMIT"), "value",
-                    lim == 0 ? W.t("MAIN_COLONY_SHIPYARD_LIMIT_NONE") : String.valueOf(lim));
+            return lim == 0 ? W.t("MAIN_COLONY_SHIPYARD_LIMIT_NONE") : String.valueOf(lim);
         };
-        NodeVtable lvt = new NodeVtable();
-        lvt.controlType = ControlTypes.SLIDER;
-        lvt.announcements = new ArrayList<NodeAnnouncement>(
-                Arrays.asList(new NodeAnnouncement(limit, true, AnnouncementKinds.LABEL)));
-        lvt.stateText = limit;
+        NodeVtable lvt = GameControls.slider(() -> W.t("MAIN_COLONY_SHIPYARD_LIMIT"), limit);
         W.painted(lvt, pane, () -> W.field(pane, "limitBox"), null);
         lvt.onAdjust = (sign, large) -> {
             if (!W.busy()) {
@@ -881,14 +887,9 @@ final class ColonyPanes {
             for (Colony c : cols) {
                 spare = Math.min(spare, c.govShipBuildSparePct());
             }
-            return Loc.get("ui", "panel.limit", "label", W.t("MAIN_COLONY_SHIPYARD_GOV_PCT"), "value",
-                    W.t("MAIN_COLONY_SHIPYARD_GOV_PCT_VAL", 100 - spare));
+            return W.t("MAIN_COLONY_SHIPYARD_GOV_PCT_VAL", 100 - spare);
         };
-        NodeVtable vt = new NodeVtable();
-        vt.controlType = ControlTypes.SLIDER;
-        vt.announcements = new ArrayList<NodeAnnouncement>(
-                Arrays.asList(new NodeAnnouncement(text, true, AnnouncementKinds.LABEL)));
-        vt.stateText = text;
+        NodeVtable vt = GameControls.slider(() -> W.t("MAIN_COLONY_SHIPYARD_GOV_PCT"), text);
         Supplier<Shape> box = () -> W.field(pane, "limitBox");
         vt.onFocus = () -> W.hover(pane, box.get());
         vt.onActivate = () -> {

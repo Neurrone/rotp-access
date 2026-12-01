@@ -401,7 +401,7 @@ final class DesignScreen extends GameScreen {
         b.addItem(ControlId.structural("design.size"), part("size", () -> GameText.t("SHIP_DESIGN_SIZE_LABEL"),
                 () -> des().sizeDesc(), "sizeFieldArea", false, null));
         if (editable) {
-            b.addItem(ControlId.structural("design.image"), imageNode());
+            imageNode(b);
             tint(b);
         }
         b.addItem(ControlId.structural("design.engine"), part("engine",
@@ -596,21 +596,45 @@ final class DesignScreen extends GameScreen {
         return vt;
     }
 
-    private NodeVtable imageNode() {
-        final Supplier<String> label = () -> Loc.get("ui", "design.image");
-        final Supplier<String> value = () -> Loc.get("ui", "design.of", "n", des().seq() + 1, "count", 6);
-        NodeVtable vt = new NodeVtable();
-        vt.controlType = ControlTypes.SLIDER;
-        vt.announcements = new ArrayList<NodeAnnouncement>(Arrays.asList(
-                new NodeAnnouncement(label, false, AnnouncementKinds.LABEL),
-                new NodeAnnouncement(value, true, AnnouncementKinds.VALUE)));
-        vt.onFocus = () -> GameControls.hover(config(), (Shape) area("shipImageArea"));
-        vt.hotspot = GameControls.spot(config(), () -> (Shape) area("shipImageArea"), () -> (Shape) area("shipImageDecr"),
-                () -> (Shape) area("shipImageIncr"));
-        vt.onAdjust = (sign, large) -> GameControls.click(config(),
-                (Shape) area(sign < 0 ? "shipImageDecr" : "shipImageIncr"), 1, 0, "ship image arrow");
-        vt.stateText = () -> label.get() + " " + value.get();
-        return vt;
+    // The ship image: the game's arrows cycle its six pictures round
+    // (ShipDesign.nextImage), so it is a dropdown of the six, "3 of 6";
+    // choosing one steps the game's right arrow until it is current.
+    private void imageNode(GraphBuilder b) {
+        final int count = 6; // ShipDesign.seq: i % 6
+        rotpa.module.game.CycleChoice.build(b, ControlId.structural("design.image"),
+                () -> Loc.get("ui", "design.image"), () -> imageName(des().seq()),
+                GameControls.spot(config(), () -> (Shape) area("shipImageArea"),
+                        () -> (Shape) area("shipImageDecr"), () -> (Shape) area("shipImageIncr")),
+                () -> GameControls.hover(config(), (Shape) area("shipImageArea")),
+                new rotpa.module.game.CycleChoice.Source<Integer>() {
+                    @Override
+                    public List<Integer> choices() {
+                        List<Integer> out = new ArrayList<Integer>();
+                        for (int i = 0; i < count; i++) {
+                            out.add(i);
+                        }
+                        return out;
+                    }
+
+                    @Override
+                    public Integer current() {
+                        return des().seq();
+                    }
+
+                    @Override
+                    public boolean step() {
+                        return GameControls.click(config(), (Shape) area("shipImageIncr"), 1, 0, "ship image arrow");
+                    }
+
+                    @Override
+                    public String name(Integer i) {
+                        return imageName(i);
+                    }
+                }, null);
+    }
+
+    private static String imageName(int seq) {
+        return Loc.get("ui", "design.of", "n", seq + 1, "count", 6);
     }
 
     // The tint: the game's colour squares (shipColorArea), each clicked on
@@ -796,9 +820,12 @@ final class DesignScreen extends GameScreen {
         b.addItem(ControlId.structural("design.exit"), exit);
     }
 
-    // An automation button of a deployed design: Enter toggles it; Delete
-    // binds its count to the governor's and switches it on; Backslash
-    // switches the governor's own automation; Left/Right step the count.
+    // An automation button of a deployed design, as a toggle (Enter switches
+    // it; Delete binds its count to the governor's and switches it on;
+    // Backslash switches the governor's own automation), then, while it is on
+    // (the game draws the count on the design then), its ship count as a
+    // slider: Left/Right the game's wheel over the button, one ship a notch,
+    // Shift five.
     private void autoToggle(GraphBuilder b, final String id, final String labelKey, final String areaField,
             final String helpKey) {
         final Supplier<Boolean> on = () -> {
@@ -806,22 +833,21 @@ final class DesignScreen extends GameScreen {
             return "scout".equals(id) ? d.isAutoScout() : "attack".equals(id) ? d.isAutoAttack() : d.isAutoColonize();
         };
         final Supplier<String> state = () -> {
-            ShipDesign d = des();
             GovernorOptions gov = GameSession.instance().getGovernorOptions();
             String onOff = Loc.get("ui", on.get() ? "state.checked" : "state.unchecked");
-            int count = "scout".equals(id) ? d.autoScoutShipCount()
+            boolean govOn = "scout".equals(id) ? gov.isAutoScout()
+                    : "attack".equals(id) ? gov.isAutoAttack() : gov.isAutoColonize();
+            return Loc.get("ui", "design.auto_state_off", "state", onOff,
+                    "governor", Loc.get("ui", govOn ? "design.governor_on" : "design.governor_off"));
+        };
+        final Supplier<String> count = () -> {
+            ShipDesign d = des();
+            int n = "scout".equals(id) ? d.autoScoutShipCount()
                     : "attack".equals(id) ? d.autoAttackShipCount() : d.autoColonizeShipCount();
             boolean govCount = "scout".equals(id) ? d.isDefaultAutoScoutShipCount()
                     : "attack".equals(id) ? d.isDefaultAutoAttackShipCount() : d.isDefaultAutoColonizeShipCount();
-            boolean govOn = "scout".equals(id) ? gov.isAutoScout()
-                    : "attack".equals(id) ? gov.isAutoAttack() : gov.isAutoColonize();
-            if (!on.get()) {
-                return Loc.get("ui", "design.auto_state_off", "state", onOff,
-                        "governor", Loc.get("ui", govOn ? "design.governor_on" : "design.governor_off"));
-            }
-            return Loc.plural("ui", "design.auto_state", count, "state", onOff,
-                    "source", Loc.get("ui", govCount ? "design.auto_governor_count" : "design.auto_own_count"),
-                    "governor", Loc.get("ui", govOn ? "design.governor_on" : "design.governor_off"));
+            return Loc.plural("ui", "design.auto_count_value", n,
+                    "source", Loc.get("ui", govCount ? "design.auto_governor_count" : "design.auto_own_count"));
         };
         final Supplier<List<String>> hints = () -> Hints.of()
                 .add("hint.delete", Loc.get("ui", "design.auto_bind"))
@@ -837,11 +863,23 @@ final class DesignScreen extends GameScreen {
         vt.hotspot = GameControls.spot(config(), () -> (Shape) area(areaField));
         vt.onClick = (button, mods) -> GameControls.click(config(), (Shape) area(areaField), button, 0,
                 GameText.t(labelKey));
-        // The game's wheel over the button: one ship a notch, Shift five.
-        vt.onAdjust = (sign, large) -> GameControls.wheel(config(), (Shape) area(areaField), -sign,
-                large ? InputEvent.SHIFT_DOWN_MASK : 0, GameText.t(labelKey));
         vt.stateText = state;
         b.addItem(ControlId.structural("design.auto." + id), vt);
+        if (on.get()) {
+            NodeVtable cvt = new NodeVtable();
+            cvt.controlType = ControlTypes.SLIDER;
+            cvt.announcements = new ArrayList<NodeAnnouncement>(Arrays.asList(
+                    new NodeAnnouncement(() -> Loc.get("ui", "design.auto_count", "label", GameText.t(labelKey)),
+                            false, AnnouncementKinds.LABEL),
+                    new NodeAnnouncement(count, true, AnnouncementKinds.VALUE)));
+            cvt.onFocus = vt.onFocus;
+            cvt.hotspot = vt.hotspot;
+            // The game's wheel over the button: one ship a notch, Shift five.
+            cvt.onAdjust = (sign, large) -> GameControls.wheel(config(), (Shape) area(areaField), -sign,
+                    large ? InputEvent.SHIFT_DOWN_MASK : 0, GameText.t(labelKey));
+            cvt.stateText = count;
+            b.addItem(ControlId.structural("design.autocount." + id), cvt);
+        }
 
         // The governor's own count for this automation: the game's Alt+wheel
         // over the same button (GovernorOptions.autoScout/autoColony/autoAttack).
@@ -851,12 +889,16 @@ final class DesignScreen extends GameScreen {
             GovernorOptions gov = GameSession.instance().getGovernorOptions();
             int n = "scout".equals(id) ? gov.getAutoScoutShipCount()
                     : "attack".equals(id) ? gov.getAutoAttackShipCount() : gov.getAutoColonyShipCount();
-            return Loc.get("ui", "design.governor_count_value", "count", GameText.t(govKey, String.valueOf(n)));
+            return String.valueOf(n);
         };
+        // "Governor's Scout Count", the game's "Scout Count: %1" without its value.
+        final Supplier<String> govLabel = () -> Loc.get("ui", "design.governor_count_value", "count",
+                GameText.t(govKey, "").replaceAll("[:\\s]+$", ""));
         NodeVtable gvt = new NodeVtable();
         gvt.controlType = ControlTypes.SLIDER;
         gvt.announcements = new ArrayList<NodeAnnouncement>(Arrays.asList(
-                new NodeAnnouncement(govCount, true, AnnouncementKinds.LABEL)));
+                new NodeAnnouncement(govLabel, false, AnnouncementKinds.LABEL),
+                new NodeAnnouncement(govCount, true, AnnouncementKinds.VALUE)));
         gvt.onFocus = vt.onFocus;
         gvt.hotspot = vt.hotspot;
         gvt.onAdjust = (sign, large) -> GameControls.wheel(config(), (Shape) area(areaField), -sign,

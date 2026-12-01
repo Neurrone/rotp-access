@@ -73,7 +73,7 @@ final class ModParams {
     }
 
     /** An on/off setting. An inheriting one says when it follows its global setting. */
-    static final class Bool extends ParamBoolean {
+    static final class Bool extends ParamBoolean implements rotpa.module.game.ParamNodes.ToggleNote {
         private final BoolSetting s;
 
         Bool(String name, BoolSetting s) {
@@ -119,6 +119,10 @@ final class ModParams {
         @Override public String guideValue() {
             String v = onOff(s.get());
             return s.inherits() ? Loc.get("ui", "settings.inherited", "value", v) : v;
+        }
+
+        @Override public String toggleNote() {
+            return s.inherits() ? Loc.get("ui", "settings.as_global") : null;
         }
 
         @Override public String guideDefaultValue() {

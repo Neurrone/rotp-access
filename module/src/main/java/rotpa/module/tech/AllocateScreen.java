@@ -150,15 +150,17 @@ final class AllocateScreen extends GameScreen {
     }
 
     // A field's header bar on the left (AllocateTechUI.drawCategorySummary):
-    // its project and level effects; clicking a closed one opens that field's tree.
+    // its project and level effects; clicking a closed one opens that field's
+    // tree. One field is open at a time: the six are radio buttons, the open
+    // one "selected"; Enter opens one (owner's model, 2026-11-29).
     private NodeVtable header(final AllocateTechUI ui, final int i) {
         final TechCategory cat = tree().category(i);
         NodeVtable vt = new NodeVtable();
-        vt.controlType = ControlTypes.BUTTON;
+        vt.controlType = ControlTypes.RADIO;
         List<NodeAnnouncement> parts = new ArrayList<NodeAnnouncement>();
         parts.add(new NodeAnnouncement(() -> TechText.field(cat), false, AnnouncementKinds.LABEL));
-        parts.add(new NodeAnnouncement(() -> ui().selectedTechCategory() == i ? Loc.get("ui", "state.expanded")
-                : Loc.get("ui", "state.collapsed"), true, AnnouncementKinds.VALUE));
+        parts.add(new NodeAnnouncement(() -> ui().selectedTechCategory() == i ? Loc.get("ui", "state.selected")
+                : null, true, AnnouncementKinds.SELECTED));
         // As the header bar draws it: the research bubble, "Researching: X"
         // (or "Research Completed"), the level effects.
         parts.add(NodeAnnouncement.kinded(() -> bubble(ui(), cat), "bubble"));
@@ -200,6 +202,11 @@ final class AllocateScreen extends GameScreen {
         // (The project is the field header's; the info panel is read only
         // while the game shows it, by the help overlay.)
         parts.add(NodeAnnouncement.kinded(() -> levelAndRp(cat), "research"));
+        // Enter is the label's click: it locks or unlocks the field's share (as on the spending sliders).
+        final java.util.function.Supplier<List<String>> hints = () -> rotpa.module.game.Hints.of()
+                .add("hint.enter", Loc.get("ui", "hint.act.lock")).lines();
+        parts.add(NodeAnnouncement.kinded(() -> String.join(". ", hints.get()), rotpa.module.game.Hints.KIND));
+        vt.details = hints;
         vt.announcements = parts;
         vt.searchText = () -> TechText.field(cat);
         vt.onFocus = () -> {

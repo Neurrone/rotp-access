@@ -273,15 +273,13 @@ final class TransferReserveScreen extends AccessScreen {
     // A limit the governor works within: its value as the box shows it; Left/Right turn its wheel.
     private static NodeVtable param(BasePanel p, Object box) {
         Object param = Reflect.call(box, "getParam");
-        Supplier<String> text = () -> {
-            String l = param instanceof rotp.ui.util.IParam ? ((rotp.ui.util.IParam<?>) param).getGuiDisplay() : "";
-            return l == null ? "" : W.clean(l);
-        };
-        NodeVtable vt = new NodeVtable();
-        vt.controlType = ControlTypes.SLIDER;
-        vt.announcements = new ArrayList<NodeAnnouncement>(
-                Arrays.asList(new NodeAnnouncement(text, true, AnnouncementKinds.LABEL)));
-        vt.stateText = text;
+        // The box's line, "Name: value", as label and value (as the options pages read it).
+        boolean isParam = param instanceof rotp.ui.util.IParam;
+        Supplier<String> label = () -> isParam
+                ? rotpa.module.game.ParamNodes.label((rotp.ui.util.IParam<?>) param, false) : "";
+        Supplier<String> text = () -> isParam
+                ? rotpa.module.game.ParamNodes.value((rotp.ui.util.IParam<?>) param, false) : "";
+        NodeVtable vt = GameControls.slider(label, text);
         W.painted(vt, p, () -> (Shape) box, null);
         W.wheel(vt, p, () -> (Shape) box, true, null);
         if (param instanceof rotp.ui.util.IParam && rotpa.module.game.ParamNodes.hasEnds((rotp.ui.util.IParam<?>) param)) {
@@ -302,13 +300,9 @@ final class TransferReserveScreen extends AccessScreen {
             Float playerRsv = Reflect.get(now, "playerRsv");
             Integer amt = Reflect.get(now, "amt");
             int transfer = (int) ((playerRsv == null ? 0 : playerRsv) * (amt == null ? 0 : amt) / 50);
-            return Loc.get("ui", "empire.transfer.amount", "amount", W.t("PLANETS_AMT_BC", transfer));
+            return W.t("PLANETS_AMT_BC", transfer);
         };
-        NodeVtable vt = new NodeVtable();
-        vt.controlType = ControlTypes.SLIDER;
-        vt.announcements = new ArrayList<NodeAnnouncement>(
-                Arrays.asList(new NodeAnnouncement(text, true, AnnouncementKinds.LABEL)));
-        vt.stateText = text;
+        NodeVtable vt = GameControls.slider(() -> Loc.get("ui", "empire.transfer.label"), text);
         vt.onFocus = () -> W.hover(p, W.field(p, "reserveSlider"));
         rotpa.module.game.Sliders.withEnds(vt);
         vt.onAdjust = (sign, large) -> {

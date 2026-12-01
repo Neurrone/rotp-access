@@ -335,14 +335,9 @@ final class PlanetsScreen extends GameScreen {
             float taxOnly = pl.empireTaxOnlyIncome(rotp.model.game.GameSession.instance().options().shieldAlones());
             String result = taxOnly > 0 ? ui.compactFmt(taxOnly, 0, "PLANETS_RESERVE_INCREASE")
                     : W.t("PLANETS_RESERVE_NO_TAX");
-            return W.join(Loc.get("ui", "diplo.pair", "label", W.t("PLANETS_RESERVE_TAX"), "value",
-                    W.t("PLANETS_AMT_PCT", pl.empireTaxLevel())), result);
+            return W.join(W.t("PLANETS_AMT_PCT", pl.empireTaxLevel()), result);
         };
-        NodeVtable slider = new NodeVtable();
-        slider.controlType = ControlTypes.SLIDER;
-        slider.announcements = new ArrayList<NodeAnnouncement>(
-                Arrays.asList(new NodeAnnouncement(tax, true, AnnouncementKinds.LABEL)));
-        slider.stateText = tax;
+        NodeVtable slider = GameControls.slider(() -> W.t("PLANETS_RESERVE_TAX"), tax);
         Supplier<Shape> box = () -> W.field(pane, "sliderBox");
         slider.onFocus = () -> W.hover(pane, box.get());
         rotpa.module.game.Sliders.withEnds(slider);

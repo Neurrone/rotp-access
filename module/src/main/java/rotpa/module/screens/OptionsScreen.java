@@ -258,11 +258,16 @@ public final class OptionsScreen extends AccessScreen {
             return;
         }
         b.beginStop("search");
+        // A text field (as game/TextEdit's): Enter edits it, in a box of its own (below).
         NodeVtable vt = new NodeVtable();
-        vt.controlType = ControlTypes.BUTTON;
+        vt.controlType = ControlTypes.TEXT_FIELD;
+        java.util.function.Supplier<List<String>> hints = () -> rotpa.module.game.Hints.of()
+                .add("hint.enter", Loc.get("ui", "text.edit")).lines();
         vt.announcements = java.util.Arrays.asList(
                 new NodeAnnouncement(() -> Loc.get("ui", "options.search"), false, AnnouncementKinds.LABEL),
-                new NodeAnnouncement(() -> searchValue(field), true, AnnouncementKinds.VALUE));
+                new NodeAnnouncement(() -> searchValue(field), true, AnnouncementKinds.VALUE),
+                NodeAnnouncement.kinded(() -> String.join(". ", hints.get()), rotpa.module.game.Hints.KIND));
+        vt.details = hints;
         // No buffer text: the magnifier's guide (SETTINGS_SEARCH_ICON) shows only over the icon, which focus does not hover.
         // The game focuses its field only while the mouse is over it (and its
         // RotPUI takes focus back on every paint), so the query is asked for in

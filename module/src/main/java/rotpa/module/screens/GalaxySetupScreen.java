@@ -208,21 +208,70 @@ public final class GalaxySetupScreen extends GameScreen {
         return GameText.t("SETTINGS_MOD_GALAXY_RAND_WYSIWYG", p.guideValue());
     }
 
-    // The preview, in words: the shape, its size in light years, the systems
-    // and opponents the game prints under it, the empires' spread.
+    // The preview (galaxyBox) is three controls in one box, each of its own
+    // kind: the words it shows (the systems and opponents under it, the size
+    // and the empires' spacing written on it), the empires' spacing (its
+    // wheel; its middle click the default) and the grid (its left click).
     private void preview(GraphBuilder b, SetupGalaxyUI g, IGameOptions opts) {
-        Supplier<String> value = () -> previewText(opts);
-        NodeVtable vt = spec(g, "galaxyBox")
+        Rectangle box = Reflect.get(g, "galaxyBox");
+        if (!ParamNodes.shown(box)) {
+            return;
+        }
+        NodeVtable text = spec(g, "galaxyBox")
                 .label(() -> Loc.get("ui", "galaxy.preview"))
-                .value(value)
-                .hints(() -> Hints.of()
-                        .add("hint.enter", Loc.get("ui", "hint.act.grid"))
-                        .add("hint.delete", Loc.get("ui", "hint.act.spread")).lines())
-                .tooltip(ModBoxes.tooltip(Reflect.get(g, "galaxyBox")))
+                .value(() -> previewText(opts))
+                .hints(ArrayList::new)
+                .tooltip(ModBoxes.tooltip(box))
+                .type(ControlTypes.TEXT)
+                .noAdjust()
+                .build();
+        text.onClick = null;
+        text.onActivate = null;
+        b.addItem(ControlId.structural(CompositeKey.of("galaxy-setup", "galaxyBox")), text);
+
+        final IParam<?> spread = rotp.model.game.IPreGameOptions.empiresSpreadingFactor;
+        Supplier<String> spacing = () -> GameText.t(opts.empireSpreadingFactorMapKey(),
+                String.valueOf(opts.selectedEmpireSpreadingPct()), String.format("%.01f", opts.galaxyShape().empireBuffer()));
+        NodeVtable slider = spec(g, "galaxyBox")
+                .label(() -> noColon(spacing.get().split(":")[0]))
+                .value(() -> {
+                    String s = spacing.get();
+                    int c = s.indexOf(':');
+                    return c < 0 ? s : s.substring(c + 1).trim();
+                })
+                .hints(() -> Hints.of().add("hint.delete", Loc.get("ui", "hint.act.default")).lines())
+                .tooltip(ModBoxes.tooltip(box))
                 .type(ControlTypes.SLIDER)
                 .wheel()
                 .build();
-        add(b, g, "galaxyBox", vt);
+        final NodeVtable.Click sliderClick = slider.onClick;
+        slider.onClick = (button, mods) -> {
+            if (button == 2) {
+                sliderClick.click(button, mods); // the middle click: the default spacing
+            }
+        };
+        slider.onActivate = null;
+        if (ParamNodes.hasEnds(spread)) {
+            rotpa.module.game.Sliders.withEnds(slider);
+        }
+        b.addItem(ControlId.structural(CompositeKey.of("galaxy-setup", "spacing")), slider);
+
+        NodeVtable grid = spec(g, "galaxyBox")
+                .label(() -> Loc.get("ui", "galaxy.grid"))
+                .value(() -> checked(gridShown(g)))
+                .hints(ArrayList::new)
+                .tooltip(ModBoxes.tooltip(box))
+                .type(ControlTypes.TOGGLE)
+                .noAdjust()
+                .build();
+        final NodeVtable.Click gridClick = grid.onClick;
+        grid.onClick = (button, mods) -> {
+            if (button == 1 && mods == 0) {
+                gridClick.click(button, mods);
+            }
+        };
+        grid.onActivate = () -> grid.onClick.click(1, 0);
+        b.addItem(ControlId.structural(CompositeKey.of("galaxy-setup", "grid")), grid);
     }
 
     /**
@@ -535,6 +584,14 @@ public final class GalaxySetupScreen extends GameScreen {
                         : Hints.of().add("hint.backslash", Loc.get("ui", rightHint)).lines())
                 .tooltip(ModBoxes.tooltip((Rectangle) box))
                 .build());
+    }
+
+    private static boolean gridShown(SetupGalaxyUI g) {
+        return Boolean.TRUE.equals(Reflect.get(g, "showGrid"));
+    }
+
+    private static String checked(boolean on) {
+        return Loc.get("ui", on ? "state.checked" : "state.unchecked");
     }
 
     // A heading the game paints with its colon ("Play against:") used as a control's name.

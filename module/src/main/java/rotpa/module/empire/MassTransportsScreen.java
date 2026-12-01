@@ -189,8 +189,9 @@ final class MassTransportsScreen extends GameScreen {
         Supplier<String> text = () -> transportText(sys);
         NodeVtable vt = new NodeVtable();
         vt.controlType = ControlTypes.SLIDER;
+        // A table cell: its column's header names it (said on moving into the column), so it reads its value.
         vt.announcements = new ArrayList<NodeAnnouncement>(
-                Arrays.asList(new NodeAnnouncement(text, true, AnnouncementKinds.LABEL)));
+                Arrays.asList(new NodeAnnouncement(text, true, AnnouncementKinds.VALUE)));
         vt.stateText = text;
         vt.subject = sys;
         vt.onFocus = () -> ColonyTable.scrollTo(listing, sys);

@@ -459,7 +459,9 @@ final class Examine {
         };
         List<String> basesHints = rotpa.module.game.Hints.of()
                 .add("hint.backslash", Loc.get("ui", "hint.act.bases_now")).lines();
-        bases.announcements = Arrays.asList(new NodeAnnouncement(basesText, true, AnnouncementKinds.LABEL),
+        bases.announcements = Arrays.asList(
+                new NodeAnnouncement(() -> GameText.t("MAIN_COLONY_BASES"), false, AnnouncementKinds.LABEL),
+                new NodeAnnouncement(basesText, true, AnnouncementKinds.VALUE),
                 NodeAnnouncement.kinded(() -> String.join(". ", basesHints), rotpa.module.game.Hints.KIND));
         bases.details = () -> basesHints;
         bases.stateText = basesText;
@@ -506,14 +508,10 @@ final class Examine {
     private static void spending(GraphBuilder b, final StarSystem sys) {
         b.beginStop("spending");
         b.pushContext(Loc.get("ui", "panel.spending"));
-        NodeVtable gov = new NodeVtable();
-        gov.controlType = ControlTypes.TOGGLE;
-        Supplier<String> govText = () -> {
-            Colony c = sys.colony();
-            return c == null ? "" : GameText.t(c.isGovernor() ? "GOVERNOR_IS_ON_BUTTON" : "GOVERNOR_IS_OFF_BUTTON");
-        };
-        gov.announcements = Arrays.asList(new NodeAnnouncement(govText, true, AnnouncementKinds.LABEL));
-        gov.stateText = govText;
+        // The governor button (the game draws "Governed" / "Ungoverned"): a
+        // toggle named by the game's own word for it, "Governor".
+        NodeVtable gov = rotpa.module.game.GameControls.check(() -> GameText.t("GOVERNOR_IS_ON_AND_OFF_BUTTON"),
+                () -> sys.colony() != null && sys.colony().isGovernor());
         gov.onActivate = () -> {
             Colony c = sys.colony();
             if (c == null) {
@@ -888,15 +886,15 @@ final class Examine {
                         return designName(d);
                     }
                 });
-        NodeVtable limit = new NodeVtable();
-        limit.controlType = ControlTypes.SLIDER;
-        Supplier<String> limitText = () -> {
-            Colony c = sys.colony();
-            return c == null ? "" : Loc.get("ui", "panel.limit", "label", GameText.t("MAIN_COLONY_SHIPYARD_LIMIT"),
-                    "value", c.shipyard().buildLimitStr());
-        };
-        limit.announcements = Arrays.asList(new NodeAnnouncement(limitText, true, AnnouncementKinds.LABEL));
-        limit.stateText = limitText;
+        NodeVtable limit = rotpa.module.game.GameControls.slider(() -> GameText.t("MAIN_COLONY_SHIPYARD_LIMIT"),
+                () -> sys.colony() == null ? "" : sys.colony().shipyard().buildLimitStr());
+        // Enter resets it (the limit box's click); Shift steps five, as the game's Shift+click on its arrows.
+        final Supplier<List<String>> limitHints = () -> rotpa.module.game.Hints.of()
+                .add("hint.enter", Loc.get("ui", "empire.limit.reset"))
+                .add("hint.shift_arrows", Loc.get("ui", "empire.limit.five")).lines();
+        limit.announcements.add(NodeAnnouncement.kinded(() -> String.join(". ", limitHints.get()),
+                rotpa.module.game.Hints.KIND));
+        limit.details = limitHints;
         limit.onAdjust = (sign, large) -> {
             Colony c = sys.colony();
             if (c == null) {
@@ -1212,7 +1210,7 @@ final class Examine {
         vt.controlType = ControlTypes.TOGGLE;
         Supplier<String> state = () -> Loc.get("ui", on.getAsBoolean() ? "state.checked" : "state.unchecked");
         vt.announcements = Arrays.asList(new NodeAnnouncement(label, false, AnnouncementKinds.LABEL),
-                new NodeAnnouncement(state, true, AnnouncementKinds.STATE));
+                new NodeAnnouncement(state, true, AnnouncementKinds.VALUE));
         vt.stateText = state;
         vt.onActivate = () -> {
             if (turnRunning()) {
