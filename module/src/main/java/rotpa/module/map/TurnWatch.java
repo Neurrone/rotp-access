@@ -138,7 +138,7 @@ final class TurnWatch {
             after = Snapshot.take();
         } catch (RuntimeException e) {
             ModLog.error("turn watch: snapshot after the turn failed", e);
-            events.say(Events.TURN, turnText(), false);
+            events.announce(Events.TURN, turnText(), false); // spoken, not logged: the turn line alone tells nothing
             return;
         }
         List<String> items = before == null ? new ArrayList<String>() : diff(before, after);
@@ -146,12 +146,13 @@ final class TurnWatch {
         takenAt = System.currentTimeMillis();
         String head = turnText();
         if (items.isEmpty()) {
-            events.say(Events.TURN, Loc.get("ui", "turn.summary.none", "turn", head), false);
+            // Spoken at the turn change, not kept: the event log holds events only (owner, 2026-12-01).
+            events.announce(Events.TURN, Loc.get("ui", "turn.summary.none", "turn", head), false);
             return;
         }
         events.announce(Events.TURN, Loc.plural("ui", "turn.summary", items.size(), "turn", head,
                 "items", String.join(". ", items)), false);
-        events.keep(Events.TURN, Loc.plural("ui", "turn.summary.head", items.size(), "turn", head));
+        // The log keeps the events themselves, not a turn header line (owner, 2026-12-01).
         for (String item : items) {
             events.keep(Events.TURN, item);
         }

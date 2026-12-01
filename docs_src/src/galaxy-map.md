@@ -131,7 +131,7 @@ When the turn is over you hear the turn summary, for example "Turn 42. 3 events"
 - systems that came into or left your ships' range
 - colonies newly under threat, or no longer threatened
 
-Every item is also a line in the log buffer.
+Every item is also a line in the log buffer. The turn line itself, and "No events" for a quiet turn, are only spoken, so the log holds events alone.
 
 ## Game hotkeys on the map
 
