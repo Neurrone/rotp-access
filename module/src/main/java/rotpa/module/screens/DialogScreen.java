@@ -70,10 +70,12 @@ import rotpa.module.game.Hotspot;
  */
 public final class DialogScreen extends AccessScreen implements WindowScreen {
     private final GraphNavigator nav;
+    private final rotpa.module.extras.SwingNodes swing;
     private Component swingFocus;
 
     public DialogScreen(GraphNavigator nav) {
         this.nav = nav;
+        this.swing = new rotpa.module.extras.SwingNodes(nav);
     }
 
     @Override
@@ -172,6 +174,9 @@ public final class DialogScreen extends AccessScreen implements WindowScreen {
         Dialog d = dialog();
         if (d == null) {
             return false;
+        }
+        if (rotpa.module.extras.SwingNodes.closePopup(d)) {
+            return true; // an open list closes unchanged
         }
         AbstractButton cancel = cancelButton(d);
         SwingUtilities.invokeLater(() -> {
@@ -277,7 +282,7 @@ public final class DialogScreen extends AccessScreen implements WindowScreen {
                     prompt = HtmlLines.flat(((JTextComponent) c).getText());
                 }
             } else if (c instanceof JComboBox) {
-                b.addItem(ControlId.forObject(c), combo((JComboBox<?>) c));
+                swing.combo(b, (JComboBox<?>) c, () -> nameOf(c)); // a dropdown, as everywhere
             } else if (c instanceof AbstractButton) {
                 b.addItem(ControlId.forObject(c), button((AbstractButton) c));
             }
@@ -470,32 +475,6 @@ public final class DialogScreen extends AccessScreen implements WindowScreen {
         return vt;
     }
 
-    private NodeVtable combo(JComboBox<?> box) {
-        NodeVtable vt = node(ControlTypes.DROPDOWN, () -> nameOf(box));
-        vt.hotspot = whole(box);
-        Supplier<String> value = () -> itemText(box, box.getSelectedIndex());
-        vt.announcements.add(new NodeAnnouncement(value, true, AnnouncementKinds.VALUE));
-        vt.onFocus = () -> focusReal(box);
-        vt.onAdjust = (sign, large) -> {
-            int n = box.getItemCount();
-            if (n == 0) {
-                return;
-            }
-            int i = Math.max(0, Math.min(n - 1, box.getSelectedIndex() + sign));
-            if (i != box.getSelectedIndex()) {
-                box.setSelectedIndex(i);
-            }
-            nav.speakState(value.get());
-        };
-        vt.onActivate = () -> {
-            int n = box.getItemCount();
-            if (n > 0) {
-                box.setSelectedIndex((box.getSelectedIndex() + 1) % n);
-                nav.speakState(value.get());
-            }
-        };
-        return vt;
-    }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
     private static String itemText(JComboBox box, int i) {

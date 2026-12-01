@@ -80,6 +80,16 @@ public final class Dropdown {
      */
     public void build(GraphBuilder b, Supplier<String> label, Supplier<String> value, Object hotspot,
             Runnable onFocus, final Runnable onOpen, Runnable onClose, final List<Option> options) {
+        build(b, label, value, hotspot, onFocus, onOpen, onClose, options, null);
+    }
+
+    /**
+     * As above; decorate: what the closed control adds of its own (a
+     * tooltip, hints, the game's other clicks), applied after it is made.
+     */
+    public void build(GraphBuilder b, Supplier<String> label, Supplier<String> value, Object hotspot,
+            Runnable onFocus, final Runnable onOpen, Runnable onClose, final List<Option> options,
+            java.util.function.Consumer<NodeVtable> decorate) {
         this.onClose = onClose == null ? () -> { } : onClose;
         optionIds.clear();
         for (Option o : options) {
@@ -113,6 +123,9 @@ public final class Dropdown {
         head.onExpand = () -> open(options, onOpen);
         head.onCollapse = () -> close(true);
         head.onAdjust = NO_ARROWS; // before the tree's Right (open) and Left (close)
+        if (decorate != null) {
+            decorate.accept(head);
+        }
         b.beginGroup(headerId, head, open, false);
         for (final Option o : options) {
             NodeVtable vt = new NodeVtable();

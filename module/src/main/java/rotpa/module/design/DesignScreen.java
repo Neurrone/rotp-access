@@ -532,6 +532,8 @@ final class DesignScreen extends GameScreen {
         // Not after Enter: that opens the picker, which reads itself.
         vt.stateText = () -> RotPUI.instance().glassPane() != null ? "" : changed(label.get(), value.get());
         if (opens) {
+            // A dropdown: Enter opens the game's picker; Left and Right do nothing (owner, 2026-12-01).
+            vt.onAdjust = rotpa.module.game.Dropdown.NO_ARROWS;
             vt.onActivate = () -> {
                 DesignResults.expect(() -> changed(label.get(), value.get()));
                 GameControls.click(config(), partArea(areaField), 1, 0, label.get());

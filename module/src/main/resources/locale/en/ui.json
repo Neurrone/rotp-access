@@ -1136,6 +1136,5 @@
   "dna.animate": "start or stop the animation",
   "governor.title": "Governor options",
   "hotseat.pin.count": "{count} characters",
-  "hotseat.pin.count.one": "1 character",
-  "hotseat.choice.position": "choice {index} of {count}"
+  "hotseat.pin.count.one": "1 character"
 }

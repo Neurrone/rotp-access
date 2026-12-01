@@ -476,8 +476,25 @@ public final class SwingNodes {
         b.addItem(id(s), vt);
     }
 
+    /**
+     * A combo box as a dropdown (owner, 2026-12-01: dropdowns work the same
+     * everywhere): Enter opens its list on the current choice, Enter on a
+     * choice picks it and closes the list, Escape closes it unchanged (the
+     * screen's closePopup), Left and Right do nothing. label null: the box has
+     * no name of its own and is said by its choice.
+     */
     @SuppressWarnings({"unchecked", "rawtypes"})
-    private void combo(GraphBuilder b, JComboBox box, Supplier<String> label) {
+    public void combo(GraphBuilder b, JComboBox box, Supplier<String> label) {
+        if (label == null) {
+            NodeVtable vt = base(ControlTypes.DROPDOWN, () -> itemText(box, box.getSelectedIndex()));
+            comboKeys(vt, box);
+            common(vt, box);
+            b.addItem(id(box), vt);
+            if (box.isPopupVisible()) {
+                choices(b, box, () -> itemText(box, box.getSelectedIndex()));
+            }
+            return;
+        }
         Supplier<String> name = () -> {
             String l = label.get();
             if (l.isEmpty() && box instanceof rotp.ui.components.RotPComponents) {
@@ -496,8 +513,18 @@ public final class SwingNodes {
         if (!fixedText) {
             vt.announcements.add(new NodeAnnouncement(value, true, AnnouncementKinds.VALUE));
         }
-        // A click opens (or closes) the list, as the mouse's does (BasicComboBoxUI); the
-        // choices are then declared after the box until it closes.
+        comboKeys(vt, box);
+        common(vt, box);
+        b.addItem(id(box), vt);
+        if (box.isPopupVisible()) {
+            choices(b, box, heading);
+        }
+    }
+
+    // A click opens (or closes) the list, as the mouse's does (BasicComboBoxUI); the
+    // choices are then declared after the box until it closes.
+    @SuppressWarnings("rawtypes")
+    private void comboKeys(NodeVtable vt, JComboBox box) {
         vt.onActivate = () -> {
             if (!box.isEnabled()) {
                 Speech.say(Loc.get("ui", "state.unavailable"));
@@ -509,11 +536,7 @@ public final class SwingNodes {
                 nav.focusNode(choiceId(box, box.getSelectedIndex()), true);
             }
         };
-        common(vt, box);
-        b.addItem(id(box), vt);
-        if (box.isPopupVisible()) {
-            choices(b, box, heading);
-        }
+        vt.onAdjust = rotpa.module.game.Dropdown.NO_ARROWS;
     }
 
     // What RComboBox paints on a closed box.
@@ -572,6 +595,7 @@ public final class SwingNodes {
                     return d.isEmpty() ? null : String.join(" ", d);
                 }, AnnouncementKinds.TOOLTIP));
             }
+            vt.onAdjust = rotpa.module.game.Dropdown.NO_ARROWS;
             vt.onActivate = () -> {
                 box.setSelectedIndex(index); // fires the box's action listeners, as a click in its list does
                 box.setPopupVisible(false);

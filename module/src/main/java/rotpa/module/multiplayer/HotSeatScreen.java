@@ -86,6 +86,13 @@ public final class HotSeatScreen extends AccessScreen {
         return "hot-seat";
     }
 
+    /** Escape closes an open list unchanged; otherwise it is the screen's as before. */
+    @Override
+    public boolean onCancel() {
+        BasePanel p = pane();
+        return (p != null && SwingNodes.closePopup(p)) || super.onCancel();
+    }
+
     @Override
     public int layer() {
         return 55; // over every game screen (the cover hides them), under the key help
@@ -417,37 +424,10 @@ public final class HotSeatScreen extends AccessScreen {
     }
 
     // A fallback decision's list (the technology to steal, whom to frame):
-    // no label names it, so it is said by its choice.
-    @SuppressWarnings({"unchecked", "rawtypes"})
+    // no label names it, so it is said by its choice; a dropdown as everywhere.
+    @SuppressWarnings("rawtypes")
     private void combo(GraphBuilder b, JComboBox box) {
-        java.util.function.Supplier<String> value = () -> {
-            int i = box.getSelectedIndex();
-            if (i < 0) {
-                return Loc.get("ui", "text.blank");
-            }
-            Object item = box.getItemAt(i);
-            javax.swing.ListCellRenderer r = box.getRenderer();
-            if (r != null) {
-                Component rc = r.getListCellRendererComponent(new javax.swing.JList(), item, i, false, false);
-                if (rc instanceof JLabel && ((JLabel) rc).getText() != null) {
-                    return HtmlLines.flat(((JLabel) rc).getText());
-                }
-            }
-            return item == null ? "" : HtmlLines.flat(item.toString());
-        };
-        NodeVtable vt = SwingNodes.base(ControlTypes.DROPDOWN, value);
-        vt.announcements.add(new NodeAnnouncement(() -> Loc.get("ui", "hotseat.choice.position",
-                "index", box.getSelectedIndex() + 1, "count", box.getItemCount()), true, AnnouncementKinds.VALUE));
-        vt.onAdjust = (sign, large) -> {
-            int n = box.getItemCount();
-            int i = Math.max(0, Math.min(n - 1, box.getSelectedIndex() + sign));
-            if (n > 0 && i != box.getSelectedIndex()) {
-                box.setSelectedIndex(i); // the box's own model, as a choice in its list
-            }
-            nav.speakState(value.get());
-        };
-        swing.common(vt, box);
-        b.addItem(SwingNodes.id(box), vt);
+        swing.combo(b, box, null);
     }
 
     // A text area read a line at a time (the reports, a turn file's detail):

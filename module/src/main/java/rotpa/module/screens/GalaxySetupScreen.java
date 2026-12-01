@@ -279,7 +279,7 @@ public final class GalaxySetupScreen extends GameScreen {
             }
             final int slot = i;
             b.pushContext(CompositeKey.of("opponent", i), () -> Loc.get("ui", "galaxy.opponent", "n", slot + 1));
-            b.addItem(ControlId.structural(CompositeKey.of("opp-species", i)), species(g, opts, species[i], slot));
+            speciesDropdown(b, g, opts, species[i], slot);
             // drawOpponentBoxes bounds every slot box but draws the AI and the abilities only when selectable.
             if (opts.selectableAI() && ParamNodes.shown(ai[i])) {
                 b.addItem(ControlId.structural(CompositeKey.of("opp-ai", i)), slotAi(g, opts, ai[i], slot));
@@ -307,6 +307,101 @@ public final class GalaxySetupScreen extends GameScreen {
         return key == null ? Loc.get("ui", "galaxy.random") : Species.getSpeciesName(key);
     }
 
+    // The species slots' dropdowns, one per slot (their open state is the mod's).
+    private final java.util.Map<Integer, rotpa.module.game.Dropdown> speciesLists =
+            new java.util.HashMap<Integer, rotpa.module.game.Dropdown>();
+
+    /** Escape on the screen: an open species list closes unchanged (true). */
+    boolean closeSpeciesList() {
+        for (rotpa.module.game.Dropdown d : speciesLists.values()) {
+            if (d.cancel()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // A species slot as a dropdown (owner, 2026-12-01: dropdowns work the same everywhere).
+    // The game only cycles it (IGameOptions.nextOpponent); the list is what that cycle
+    // reaches (random, then each species with room for another, MAX_OPPONENT_TYPE),
+    // and choosing one steps the game's own click until it is the slot's.
+    private void speciesDropdown(GraphBuilder b, SetupGalaxyUI g, IGameOptions opts, Rectangle box, int slot) {
+        ControlId id = ControlId.structural(CompositeKey.of("opp-species", slot));
+        rotpa.module.game.Dropdown dd = speciesLists.get(slot);
+        if (dd == null) {
+            dd = new rotpa.module.game.Dropdown(nav, id);
+            speciesLists.put(slot, dd);
+        }
+        final NodeVtable game = species(g, opts, box, slot); // its hints, tooltip, hover and other clicks
+        List<rotpa.module.game.Dropdown.Option> options = new java.util.ArrayList<rotpa.module.game.Dropdown.Option>();
+        for (final String key : speciesChoices(opts, slot)) {
+            options.add(new rotpa.module.game.Dropdown.Option(
+                    ControlId.structural(CompositeKey.of("opp-species", slot, "choice", String.valueOf(key))),
+                    () -> key == null ? Loc.get("ui", "galaxy.random") : Species.getSpeciesName(key),
+                    () -> java.util.Objects.equals(opts.selectedOpponentRace(slot), key),
+                    (button, mods) -> {
+                        if (button == 1) {
+                            chooseSpecies(g, opts, slot, key);
+                        }
+                    }, null, game.hotspot));
+        }
+        dd.build(b, () -> Loc.get("ui", "galaxy.opponent", "n", slot + 1), () -> speciesName(opts, slot),
+                game.hotspot, game.onFocus, null, null, options, head -> {
+                    head.tooltip = game.tooltip;
+                    head.details = game.details;
+                    for (rotpa.core.graph.NodeAnnouncement a : game.announcements) {
+                        if (Hints.KIND.equals(a.kind)) {
+                            head.announcements.add(a);
+                        }
+                    }
+                    // Enter opens the list; the game's other clicks (Delete: random, Shift+Enter, Ctrl+Delete) stay.
+                    final NodeVtable.Click open = head.onClick;
+                    head.onClick = (button, mods) -> {
+                        if (button == 1 && mods == 0) {
+                            open.click(button, mods);
+                        } else if (button != 3) {
+                            game.onClick.click(button, mods);
+                        }
+                    };
+                });
+    }
+
+    // What the game's cycle reaches for a slot: random, then each species another of may join.
+    private static List<String> speciesChoices(IGameOptions opts, int slot) {
+        List<String> out = new java.util.ArrayList<String>();
+        out.add(null);
+        String player = opts.selectedPlayerRace();
+        String[] chosen = opts.selectedOpponentRaces();
+        for (String s : opts.getInternalSpeciesList()) {
+            int count = s.equals(player) ? 1 : 0;
+            for (int i = 0; i < chosen.length; i++) {
+                if (i != slot && s.equals(chosen[i])) {
+                    count++;
+                }
+            }
+            if (count < IGameOptions.MAX_OPPONENT_TYPE) {
+                out.add(s);
+            }
+        }
+        return out;
+    }
+
+    // The game's own left click on the slot (toggleOpponent), until the slot holds key.
+    private void chooseSpecies(SetupGalaxyUI g, IGameOptions opts, int slot, String key) {
+        int limit = opts.getInternalSpeciesList().size() + 2;
+        for (int i = 0; i < limit && !java.util.Objects.equals(opts.selectedOpponentRace(slot), key); i++) {
+            if (!rotpa.module.game.Invoke.call(g, "toggleOpponent",
+                    new Class<?>[] {int.class, boolean.class, boolean.class, boolean.class}, slot, false, true, false)) {
+                break;
+            }
+        }
+        if (!java.util.Objects.equals(opts.selectedOpponentRace(slot), key)) {
+            rotpa.contracts.ModLog.error("galaxy setup: the slot's cycle never reached " + key, null);
+            rotpa.module.Speech.say(Loc.get("ui", "state.unavailable"));
+        }
+        g.repaint();
+    }
+
     // A species slot: the portrait the game draws, by name (toggleOpponent and mouseReleased).
     private NodeVtable species(SetupGalaxyUI g, IGameOptions opts, Rectangle box, int slot) {
         return new ParamNodes.Spec(g, ModPanels.box(box), nav::speakState)
@@ -314,7 +409,6 @@ public final class GalaxySetupScreen extends GameScreen {
                 .value(() -> speciesName(opts, slot))
                 .type(ControlTypes.DROPDOWN)
                 .hints(() -> Hints.of()
-                        .add("hint.backslash", Loc.get("ui", "hint.act.previous"))
                         .add("hint.delete", Loc.get("ui", "galaxy.random"))
                         .add("hint.shift_enter", Loc.get("ui", "hint.act.fill_empty"))
                         .add("hint.ctrl_delete", Loc.get("ui", "hint.act.random_all")).lines())
@@ -475,7 +569,7 @@ public final class GalaxySetupScreen extends GameScreen {
 
     @Override
     public boolean onCancel() {
-        return false; // Escape is the game's Back
+        return closeSpeciesList(); // an open species list closes; otherwise Escape is the game's Back
     }
 
     /** The game's own hot keys here, in its words (SETUP_GALAXY_HELP_HK, its Shift+F1 list); F1 is the mod's key help. */
