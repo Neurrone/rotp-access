@@ -310,6 +310,7 @@ public final class GalaxyMap {
         game = g;
         sweep.end();
         scanner.forget();
+        findQuery = null; // a search of the last game is not a category of this one
         surveyor.reset();
         backSet = false;
         lastInRange = null;
@@ -918,10 +919,21 @@ public final class GalaxyMap {
      * Leaving the category with Ctrl+PgUp/PgDn ends the search.
      */
     public void find(String q) {
+        String before = findQuery;
         findQuery = q;
         Scanner.Query query = query();
-        if (!scanner.open(ScannerSearch.ID, query)) {
-            findQuery = null;
+        // Count first: with nothing found the scanner stays where it was (and
+        // on the earlier results, if any), rather than opening an empty
+        // category and falling through to the next one that holds something.
+        int last = query.taxonomy().size() - 1;
+        int total = 0;
+        if (last >= 0 && ScannerSearch.ID.equals(query.taxonomy().get(last).id())) {
+            for (int sub = 0; sub < query.taxonomy().get(last).subcategories().size(); sub++) {
+                total += Scanner.scope(query, last, sub).size();
+            }
+        }
+        if (total == 0 || !scanner.open(ScannerSearch.ID, query)) {
+            findQuery = before;
             speech.speak(Loc.get("ui", "find.none", "query", q), true);
             return;
         }
@@ -930,10 +942,6 @@ public final class GalaxyMap {
             findQuery = null;
             speech.speak(Loc.get("ui", "find.none", "query", q), true);
             return;
-        }
-        int total = 0;
-        for (int sub = 0; sub < r.category().subcategories().size(); sub++) {
-            total += Scanner.scope(query, query.taxonomy().size() - 1, sub).size();
         }
         speech.speak(Loc.plural("ui", "find.matches", total, "query", q) + ". "
                 + Glance.scope(r.category().labelText(), r.subcategory().labelText(), scanItemText(r)), true);
