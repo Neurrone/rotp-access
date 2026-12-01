@@ -165,6 +165,9 @@ public final class MapScreen extends AccessScreen {
 
     @Override
     public boolean onCancel() {
+        if (rotpa.module.game.DesignChoice.cancel()) {
+            return true; // an open design list closes unchanged
+        }
         if (map.targeting() != null) {
             map.cancelTargeting(); // back to the action list
             return true;

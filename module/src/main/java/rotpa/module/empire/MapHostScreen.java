@@ -121,6 +121,9 @@ abstract class MapHostScreen extends GameScreen implements MapHost {
 
     @Override
     public boolean onCancel() {
+        if (rotpa.module.game.DesignChoice.cancel()) {
+            return true; // an open design list closes unchanged
+        }
         if (inPanels()) {
             leavePanels();
             return true;

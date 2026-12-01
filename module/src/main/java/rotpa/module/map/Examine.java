@@ -814,57 +814,76 @@ final class Examine {
 
     // ---- ship building (EmpireShipPane) ----
 
+    // A design's name; the default design with the green icon the panel draws on it (EmpireSystemPanel).
+    private static String designName(rotp.model.ships.Design d) {
+        return d.isDefaultDesign() ? Loc.get("ui", "design.with_default", "name", d.name()) : d.name();
+    }
+
     private static void shipyard(GraphBuilder b, final StarSystem sys) {
         b.beginStop("ships");
         b.pushContext(GameText.t("MAIN_COLONY_SHIPYARD_CONSTRUCTION"));
-        NodeVtable design = new NodeVtable();
-        design.controlType = ControlTypes.SLIDER;
         Supplier<String> designText = () -> {
             Colony c = sys.colony();
             if (c == null) {
                 return "";
             }
             ColonyShipyard y = c.shipyard();
-            String name = y.design().scrapped() ? GameText.t("MAIN_COLONY_SHIP_SCRAPPED") : y.design().name();
-            if (!y.design().scrapped() && y.design().isDefaultDesign()) {
-                // The green icon the panel draws on the default design (EmpireSystemPanel).
-                name = Loc.get("ui", "design.with_default", "name", name);
-            }
-            String line = Loc.get("ui", "panel.design", "design", name);
+            String line = y.design().scrapped() ? GameText.t("MAIN_COLONY_SHIP_SCRAPPED") : designName(y.design());
             // The count the pane draws over the ship image (EmpireShipPane.drawShipIcon):
             // only when ships are expected; nothing is drawn for none.
             int n = y.design().scrapped() ? 0 : y.upcomingShipCount();
             return n > 0 ? Loc.get("ui", "panel.slider_value", "pct", line, "result",
                     Loc.plural("ui", "empire.ships_expected", n)) : line;
         };
-        design.announcements = Arrays.asList(new NodeAnnouncement(designText, true, AnnouncementKinds.LABEL));
-        design.stateText = designText;
-        design.onAdjust = (sign, large) -> {
-            Colony c = sys.colony();
-            if (c == null) {
-                return;
-            }
-            if (turnRunning()) {
-                refuseInTurn();
-                return;
-            }
-            ColonyShipyard y = c.shipyard();
-            if (!y.canCycleDesign()) {
-                Speech.say(Loc.get("ui", "state.unavailable"));
-                return;
-            }
-            if (sign > 0) {
-                y.goToNextDesign();
-            } else {
-                y.goToPrevDesign();
-            }
-            if (y.buildLimit() > 0) {
-                c.governIfNeeded();
-            }
-            repaint();
-        };
-        design.hotspot = SidePanes.spot(() -> SidePanes.find("EmpireShipPane"), "shipDesignBox", "shipNameBox", "prevDesign", "nextDesign");
-        b.addItem(id("ships", "design"), design);
+        // The pane's arrows (EmpireShipPane: the shipyard's next design), as a dropdown of the designs they reach.
+        rotpa.module.game.DesignChoice.build(b, id("ships", "design"), designText,
+                SidePanes.spot(() -> SidePanes.find("EmpireShipPane"), "shipDesignBox", "shipNameBox", "prevDesign",
+                        "nextDesign"), null,
+                new rotpa.module.game.DesignChoice.Source() {
+                    @Override
+                    public rotp.model.ships.Design current() {
+                        Colony c = sys.colony();
+                        return c == null ? null : c.shipyard().design();
+                    }
+
+                    @Override
+                    public rotp.model.ships.Design next(rotp.model.ships.Design d) {
+                        Colony c = sys.colony();
+                        if (c == null) {
+                            return null;
+                        }
+                        Boolean gate = rotpa.module.game.Reflect.get(c.shipyard(), "hasStargate");
+                        return c.empire().shipLab().nextDesignFrom(d, gate != null && gate);
+                    }
+
+                    @Override
+                    public boolean step() {
+                        Colony c = sys.colony();
+                        if (c == null) {
+                            return false;
+                        }
+                        if (turnRunning()) {
+                            refuseInTurn();
+                            return false;
+                        }
+                        ColonyShipyard y = c.shipyard();
+                        if (!y.canCycleDesign()) {
+                            Speech.say(Loc.get("ui", "state.unavailable"));
+                            return false;
+                        }
+                        y.goToNextDesign();
+                        if (y.buildLimit() > 0) {
+                            c.governIfNeeded();
+                        }
+                        repaint();
+                        return true;
+                    }
+
+                    @Override
+                    public String name(rotp.model.ships.Design d) {
+                        return designName(d);
+                    }
+                });
         NodeVtable limit = new NodeVtable();
         limit.controlType = ControlTypes.SLIDER;
         Supplier<String> limitText = () -> {

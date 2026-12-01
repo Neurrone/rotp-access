@@ -823,21 +823,35 @@ final class FleetsScreen extends MapHostScreen {
     // SystemMassQueryPanel.SystemAction: by the current pane.
     private void systemAction(GraphBuilder b, FleetUI ui, Component pane) {
         if (ui.showingQueryPanel()) {
-            Supplier<String> design = () -> Loc.get("ui", "panel.design", "design", ui().currDesign == null
-                    ? W.t("FLEETS_MULTIPLE_DESIGNS") : ui().currDesign.name());
-            NodeVtable dvt = GameControls.button(design, null, null);
-            W.painted(dvt, pane, () -> W.field(pane, "shipNameBox"), () -> Speech.say(design.get()));
-            dvt.onAdjust = (sign, large) -> {
-                if (!W.busy()) {
-                    W.click(pane, W.field(pane, sign > 0 ? "nextDesign" : "prevDesign"), 1, 0);
-                    Speech.say(design.get());
-                }
-            };
-            dvt.controlType = rotpa.core.graph.ControlTypes.SLIDER;
-            dvt.hotspot = GameControls.spot(pane, () -> W.field(pane, "shipNameBox"),
-                    () -> W.field(pane, "shipDesignBox"), () -> W.field(pane, "prevDesign"),
-                    () -> W.field(pane, "nextDesign"));
-            b.addItem(W.id("fleets", "sa.design"), dvt);
+            // The game's arrows (SystemMassQueryPanel's nextShipDesign, which switches every
+            // selected system at once), as a dropdown of the designs they reach.
+            Supplier<String> design = () -> ui().currDesign == null ? W.t("FLEETS_MULTIPLE_DESIGNS")
+                    : ui().currDesign.name();
+            rotpa.module.game.DesignChoice.build(b, W.id("fleets", "sa.design"), design,
+                    GameControls.spot(pane, () -> W.field(pane, "shipNameBox"), () -> W.field(pane, "shipDesignBox"),
+                            () -> W.field(pane, "prevDesign"), () -> W.field(pane, "nextDesign")),
+                    () -> GameControls.hover(pane, W.field(pane, "shipNameBox")),
+                    new rotpa.module.game.DesignChoice.Source() {
+                        @Override
+                        public rotp.model.ships.Design current() {
+                            return ui().currDesign;
+                        }
+
+                        @Override
+                        public rotp.model.ships.Design next(rotp.model.ships.Design d) {
+                            return Empire.thePlayer().shipLab().nextDesignFrom(d, false);
+                        }
+
+                        @Override
+                        public boolean step() {
+                            return !W.busy() && W.click(pane, W.field(pane, "nextDesign"), 1, 0);
+                        }
+
+                        @Override
+                        public String name(rotp.model.ships.Design d) {
+                            return d.name();
+                        }
+                    });
             // Drawn grey, and doing nothing, while the empire cannot rally or send transports
             // (SystemMassQueryPanel's rallyPointEnabled / transportEnabled).
             button(b, "sa.rally", pane, "rallyPointBox", () -> W.t("FLEETS_RELOCATE_LABEL"),

@@ -765,6 +765,25 @@ final class ColonyPanes {
 
     // ---- ColonyShipPane: the build queue ----
 
+    // The design every listed colony builds, or null when they differ.
+    private static rotp.model.ships.Design commonDesign(List<Colony> cols) {
+        if (cols.isEmpty()) {
+            return null;
+        }
+        rotp.model.ships.Design d = cols.get(0).shipyard().design();
+        for (Colony c : cols) {
+            if (c.shipyard().design() != d) {
+                return null;
+            }
+        }
+        return d;
+    }
+
+    // A design's name; the default design with the green icon PlanetsUI draws on it.
+    private static String designName(rotp.model.ships.Design d) {
+        return d.isDefaultDesign() ? Loc.get("ui", "design.with_default", "name", d.name()) : d.name();
+    }
+
     static void ships(GraphBuilder b, Object prefix, SystemViewer v, Component pane) {
         if (pane == null) {
             return;
@@ -774,19 +793,8 @@ final class ColonyPanes {
             if (cols.isEmpty()) {
                 return "";
             }
-            rotp.model.ships.Design d = cols.get(0).shipyard().design();
-            for (Colony c : cols) {
-                if (c.shipyard().design() != d) {
-                    d = null;
-                    break;
-                }
-            }
-            String name = d == null || d.scrapped() ? W.t("FLEETS_MULTIPLE_DESIGNS") : d.name();
-            if (d != null && !d.scrapped() && d.isDefaultDesign()) {
-                // The green icon PlanetsUI draws on the default design.
-                name = Loc.get("ui", "design.with_default", "name", name);
-            }
-            String line = Loc.get("ui", "panel.design", "design", name);
+            rotp.model.ships.Design d = commonDesign(cols);
+            String line = d == null || d.scrapped() ? W.t("FLEETS_MULTIPLE_DESIGNS") : designName(d);
             if (cols.size() == 1) {
                 int n = cols.get(0).shipyard().upcomingShipCount();
                 if (n > 0) {
@@ -795,22 +803,33 @@ final class ColonyPanes {
             }
             return line;
         };
-        NodeVtable dvt = new NodeVtable();
-        dvt.controlType = ControlTypes.SLIDER;
-        dvt.announcements = new ArrayList<NodeAnnouncement>(
-                Arrays.asList(new NodeAnnouncement(design, true, AnnouncementKinds.LABEL)));
-        dvt.stateText = design;
-        W.painted(dvt, pane, () -> W.field(pane, "shipNameBox"), null);
-        dvt.onAdjust = (sign, large) -> {
-            if (!W.busy()) {
-                W.click(pane, W.field(pane, sign > 0 ? "nextDesign" : "prevDesign"), 1, 0);
-            }
-        };
-        dvt.hotspot = GameControls.spot(pane, () -> W.field(pane, "shipNameBox"),
-                () -> W.field(pane, "shipDesignBox"), () -> W.field(pane, "prevDesign"),
-                () -> W.field(pane, "nextDesign"));
-        W.hints(dvt, () -> Hints.of().add("hint.backslash", Loc.get("ui", "hint.act.previous")).lines());
-        b.addItem(W.id(prefix, "ship.design"), dvt);
+        // The game's arrows (PlanetsUI's nextShipDesign), as a dropdown of the designs they reach.
+        rotpa.module.game.DesignChoice.build(b, W.id(prefix, "ship.design"), design,
+                GameControls.spot(pane, () -> W.field(pane, "shipNameBox"), () -> W.field(pane, "shipDesignBox"),
+                        () -> W.field(pane, "prevDesign"), () -> W.field(pane, "nextDesign")),
+                () -> GameControls.hover(pane, W.field(pane, "shipNameBox")),
+                new rotpa.module.game.DesignChoice.Source() {
+                    @Override
+                    public rotp.model.ships.Design current() {
+                        return commonDesign(colonies(v));
+                    }
+
+                    @Override
+                    public rotp.model.ships.Design next(rotp.model.ships.Design d) {
+                        Boolean gate = rotpa.module.game.Reflect.call(pane, "anyHaveStargate");
+                        return Empire.thePlayer().shipLab().nextDesignFrom(d, gate != null && gate);
+                    }
+
+                    @Override
+                    public boolean step() {
+                        return !W.busy() && W.click(pane, W.field(pane, "nextDesign"), 1, 0);
+                    }
+
+                    @Override
+                    public String name(rotp.model.ships.Design d) {
+                        return designName(d);
+                    }
+                });
 
         Supplier<String> limit = () -> {
             List<Colony> cols = colonies(v);

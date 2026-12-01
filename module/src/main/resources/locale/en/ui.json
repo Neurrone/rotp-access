@@ -523,7 +523,7 @@
   "panel.slider_locked": "Locked",
   "panel.lock_on": "{slider} locked",
   "panel.lock_off": "{slider} unlocked",
-  "panel.design": "Design: {design}",
+  "panel.design.label": "Design",
   "panel.design_count": "{count} {design}",
   "panel.limit": "{label} {value}",
   "action.done": "{action}: done",
