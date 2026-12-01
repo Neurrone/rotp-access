@@ -440,7 +440,7 @@
   "map.select.nothing": "Nothing here to select",
   "map.select.done": "{name} selected",
   "map.select.refused": "{name} cannot be selected",
-  "map.picker.closed": "Closed",
+  "map.picker.closed": "Cancelled",
   "map.endpoint.none": "No fleet here",
   "map.endpoint.no_destination": "Destination not known",
   "map.endpoint.no_origin": "Origin not shown",
