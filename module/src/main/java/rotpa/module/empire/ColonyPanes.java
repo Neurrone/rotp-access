@@ -211,14 +211,20 @@ final class ColonyPanes {
     /**
      * The flag painted at field on pane, as a dropdown (game/FlagChoice):
      * choosing steps the game's left click there; Delete is its middle click
-     * (no flag).
+     * (no flag). With several colonies shown it acts on them all, as the
+     * game's click does, and reads "Multiple" where they differ.
      */
     static void flag(GraphBuilder b, rotpa.core.graph.ControlId id, SystemViewer v, Component pane, String field) {
-        java.util.function.IntSupplier sys = () -> {
+        // Every colony shown: the game's click sets the first one's next colour on them all.
+        java.util.function.Supplier<int[]> sys = () -> {
             List<StarSystem> s = shown(v);
-            return s.isEmpty() ? -1 : s.get(0).id;
+            int[] ids = new int[s.size()];
+            for (int i = 0; i < ids.length; i++) {
+                ids[i] = s.get(i).id;
+            }
+            return ids;
         };
-        rotpa.module.game.FlagChoice.build(b, id, sys, W.at(new NodeVtable(), pane, () -> W.field(pane, field)).hotspot,
+        rotpa.module.game.FlagChoice.buildMany(b, id, sys, W.at(new NodeVtable(), pane, () -> W.field(pane, field)).hotspot,
                 () -> W.hover(pane, W.field(pane, field)),
                 mods -> {
                     boolean ok = !W.busy() && W.click(pane, W.field(pane, field), 1, mods);

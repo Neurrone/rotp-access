@@ -568,6 +568,8 @@
   "turn.busy": "Turn processing, try again when it ends",
   "turn.summary": "{turn}. {count} events: {items}",
   "turn.summary.one": "{turn}. 1 event: {items}",
+  "turn.summary.head": "{turn}, {count} events",
+  "turn.summary.head.one": "{turn}, 1 event",
   "turn.summary.none": "{turn}. No events",
   "turn.incoming": "Heading for your system: {line}",
   "turn.seen": "Newly seen: {items}",

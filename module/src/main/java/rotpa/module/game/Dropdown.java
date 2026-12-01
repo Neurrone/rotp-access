@@ -69,6 +69,17 @@ public final class Dropdown {
     public void build(GraphBuilder b, final Supplier<String> label, final Supplier<String> value, Object hotspot,
             Runnable onFocus, final Runnable onOpen, final Runnable onClose, final List<Option> options,
             java.util.function.Consumer<NodeVtable> decorate) {
+        build(b, label, value, hotspot, onFocus, onOpen, onClose, options, decorate, null);
+    }
+
+    /**
+     * As above; said: what is said once a choice has been applied (null: the
+     * value, as the control reads it).
+     */
+    public void build(GraphBuilder b, final Supplier<String> label, final Supplier<String> value, Object hotspot,
+            Runnable onFocus, final Runnable onOpen, final Runnable onClose, final List<Option> options,
+            java.util.function.Consumer<NodeVtable> decorate, Supplier<String> said) {
+        final Supplier<String> after = said != null ? said : value;
         NodeVtable head = new NodeVtable();
         head.controlType = ControlTypes.DROPDOWN;
         head.announcements = new ArrayList<NodeAnnouncement>();
@@ -79,7 +90,7 @@ public final class Dropdown {
         head.onFocus = onFocus;
         head.onClick = (button, mods) -> {
             if (button == 1) {
-                DropdownScreen.open(label.get(), options, value, onOpen, onClose);
+                DropdownScreen.open(label.get(), options, after, onOpen, onClose);
             }
         };
         head.onAdjust = NO_ARROWS;

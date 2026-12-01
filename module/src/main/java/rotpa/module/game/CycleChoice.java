@@ -67,6 +67,13 @@ public final class CycleChoice {
      */
     public static <T> void build(GraphBuilder b, ControlId id, Supplier<String> label, Supplier<String> value,
             Object hotspot, Runnable onFocus, final Source<T> src, Consumer<NodeVtable> decorate) {
+        build(b, id, label, value, hotspot, onFocus, src, decorate, null);
+    }
+
+    /** As above; said: what is said once a choice has been applied (null: the value). */
+    public static <T> void build(GraphBuilder b, ControlId id, Supplier<String> label, Supplier<String> value,
+            Object hotspot, Runnable onFocus, final Source<T> src, Consumer<NodeVtable> decorate,
+            Supplier<String> said) {
         Dropdown dd = DROPDOWNS.get(id);
         if (dd == null) {
             dd = new Dropdown(nav, id);
@@ -83,7 +90,7 @@ public final class CycleChoice {
                         }
                     }, null, hotspot));
         }
-        dd.build(b, label, value, hotspot, onFocus, null, null, options, decorate);
+        dd.build(b, label, value, hotspot, onFocus, null, null, options, decorate, said);
     }
 
     private static <T> void choose(Source<T> src, T target) {

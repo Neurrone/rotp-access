@@ -152,7 +152,8 @@ final class TurnWatch {
         }
         events.announce(Events.TURN, Loc.plural("ui", "turn.summary", items.size(), "turn", head,
                 "items", String.join(". ", items)), false);
-        // The log keeps the events themselves, not a turn header line (owner, 2026-12-01).
+        // The turn's header line heads its events in the log (a quiet turn keeps nothing).
+        events.keep(Events.TURN, Loc.plural("ui", "turn.summary.head", items.size(), "turn", head));
         for (String item : items) {
             events.keep(Events.TURN, item);
         }
