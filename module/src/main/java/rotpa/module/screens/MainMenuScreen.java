@@ -241,10 +241,4 @@ public final class MainMenuScreen extends GameScreen {
     public java.util.List<rotpa.core.nav.KeyOffer> keys() {
         return rotpa.module.game.HelpHotkeys.offers("SETUP_GAME_HELP_HK", "main-menu.game", rotpa.module.game.HelpHotkeys::modHelpKey);
     }
-
-    /** Escape closes an open dropdown; otherwise it is the game's. */
-    @Override
-    public boolean onCancel() {
-        return languages.cancel();
-    }
 }

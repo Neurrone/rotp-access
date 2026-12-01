@@ -22,7 +22,7 @@ import rotpa.module.Speech;
  * one), as a dropdown (owner, 2026-12-01: dropdowns work the same
  * everywhere): the list is what the cycle reaches, and choosing one steps
  * the game's own control until it is current, so the game applies it as a
- * click would. Escape is the navigator's (Dropdown.cancelAny).
+ * click would.
  */
 public final class CycleChoice {
     private static GraphNavigator nav;

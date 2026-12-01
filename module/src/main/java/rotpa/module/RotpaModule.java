@@ -50,7 +50,6 @@ public class RotpaModule implements ModModule {
         Locales.load(); // before anything speaks
         ModSettings settings = ModSettings.load();
         nav = new GraphNavigator(h.speech());
-        nav.addCancelFirst(rotpa.module.game.Dropdown::cancelAny); // Escape closes an open dropdown first
         rotpa.module.game.CycleChoice.install(nav);
         screens = new ScreenManager(nav, h.speech());
         Speech.install(h.speech());
@@ -59,6 +58,7 @@ public class RotpaModule implements ModModule {
         screens.register(new rotpa.module.screens.GalaxySetupScreen(nav));
         screens.register(new rotpa.module.screens.OptionsScreen(nav));
         screens.register(new rotpa.module.screens.DialogScreen(nav));
+        screens.register(new rotpa.module.screens.DropdownScreen(nav));
         screens.register(new rotpa.module.screens.HelpOverlayScreen());
         help = new HelpScreen(h, nav);
         screens.register(help);
@@ -126,6 +126,7 @@ public class RotpaModule implements ModModule {
         }
         rotpa.module.game.TextEdit.tick();
         screens.tick();
+        rotpa.module.screens.DropdownScreen.tick();
         if (covered()) {
             // The hot-seat cover is up: only its panel is read; nothing of the
             // game beneath it (the map, a battle's narration, the advisor).

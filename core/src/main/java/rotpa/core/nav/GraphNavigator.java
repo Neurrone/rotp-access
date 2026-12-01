@@ -422,11 +422,6 @@ public final class GraphNavigator {
                 return true;
             }
             case CANCEL:
-                for (java.util.function.BooleanSupplier first : cancelFirst) {
-                    if (first.getAsBoolean()) {
-                        return true; // an open list closed (a dropdown): the screen's Escape waits
-                    }
-                }
                 return screen != null && screen.onCancel();
             default:
                 return false;
@@ -547,15 +542,6 @@ public final class GraphNavigator {
     private static final int QUIET_LANDING_FRAMES = 90;
     private long quietLandingUntil = Long.MIN_VALUE;
 
-    // Escape's first takers, before the screen's own onCancel: each closes what
-    // it has open (a dropdown's list) and says true, or false to pass.
-    private final List<java.util.function.BooleanSupplier> cancelFirst =
-            new ArrayList<java.util.function.BooleanSupplier>();
-
-    /** Adds a first taker of Escape, asked before the screen's onCancel. */
-    public void addCancelFirst(java.util.function.BooleanSupplier taker) {
-        cancelFirst.add(taker);
-    }
     private FrameClock frames = new FrameClock() {
         @Override
         public long frame() {

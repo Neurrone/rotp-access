@@ -574,7 +574,7 @@ public final class SwingNodes {
             final int index = i;
             NodeVtable vt = base(ControlTypes.RADIO, () -> itemText(box, index));
             vt.announcements.add(new NodeAnnouncement(() -> box.getSelectedIndex() == index
-                    ? Loc.get("ui", "state.selected") : null, true, AnnouncementKinds.VALUE));
+                    ? Loc.get("ui", "state.selected") : null, true, AnnouncementKinds.SELECTED));
             vt.onFocus = () -> {
                 if (list != null && list.isShowing()) {
                     list.setSelectedIndex(index);

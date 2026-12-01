@@ -484,10 +484,4 @@ public final class SetupRaceScreen extends GameScreen {
         out.add(new KeyOffer("setup-race.guide", "G", GameText.t("SETTINGS_GUIDE"), () -> gameKey(KeyEvent.VK_G)));
         return out;
     }
-
-    /** Escape closes an open dropdown; otherwise it is the game's. */
-    @Override
-    public boolean onCancel() {
-        return colors.cancel();
-    }
 }

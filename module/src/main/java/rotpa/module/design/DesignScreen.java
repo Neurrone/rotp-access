@@ -63,12 +63,6 @@ final class DesignScreen extends GameScreen {
         tints = new Dropdown(nav, ControlId.structural("design.tint"));
     }
 
-    // Escape closes an open tint list first.
-    @Override
-    public boolean onCancel() {
-        return tints.cancel();
-    }
-
     @Override
     public String key() {
         return "design";
