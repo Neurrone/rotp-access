@@ -66,6 +66,7 @@ public final class RacesMilitaryTab {
                             () -> Reflect.get(panel(), sign > 0 ? "maxBasesIncr" : "maxBasesDecr"), 1,
                             large ? InputEvent.SHIFT_DOWN_MASK : 0));
             Ctl.atFields(bases, this::panel, "maxBasesDecr", "maxBasesIncr", "maxBasesBox");
+            rotpa.module.game.Sliders.withEnds(bases); // Home/End: 0 / the most
             Decl.item(b, "mil-bases", Ctl.hinted(bases, () -> Hints.of()
                     .add("races.hint.shift_arrows", Loc.get("ui", "races.hint.step5")).lines()));
         }

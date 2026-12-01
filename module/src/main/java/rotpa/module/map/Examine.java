@@ -486,7 +486,7 @@ final class Examine {
             repaint();
         };
         bases.onFocus = () -> SidePanes.hover(() -> SidePanes.find("EmpireBasesPane"), "titleBox");
-        b.addItem(id("col", "bases"), bases);
+        b.addItem(id("col", "bases"), rotpa.module.game.Sliders.withEnds(bases)); // Home/End: 0 / the most
         urgent(b, id("col", "bases"), "EmpireBasesPane", Colony::govUrgeBases, sys);
         b.popContext();
         urgeable(b, id("col", "prod"), "EmpireProductionPane", "MAIN_COLONY_PRODUCTION", () -> {
@@ -924,7 +924,7 @@ final class Examine {
             repaint();
         };
         limit.hotspot = SidePanes.spot(() -> SidePanes.find("EmpireShipPane"), "limitBox", "upArrow", "downArrow");
-        b.addItem(id("ships", "limit"), limit);
+        b.addItem(id("ships", "limit"), rotpa.module.game.Sliders.withEnds(limit));
         b.popContext();
     }
 

@@ -868,7 +868,7 @@ final class DesignScreen extends GameScreen {
         gvt.onAdjust = (sign, large) -> GameControls.wheel(config(), (Shape) area(areaField), -sign,
                 InputEvent.ALT_DOWN_MASK | (large ? InputEvent.SHIFT_DOWN_MASK : 0), govCount.get());
         gvt.stateText = govCount;
-        b.addItem(ControlId.structural("design.autogov." + id), gvt);
+        b.addItem(ControlId.structural("design.autogov." + id), rotpa.module.game.Sliders.withEnds(gvt));
     }
 
     // The design as it now stands, after an auto design: its parts and totals.

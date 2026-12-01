@@ -118,8 +118,8 @@ final class RacesIntelTab {
             return num == max ? String.valueOf(num) : Game.t("RACES_INTEL_SPIES", num, max);
         };
         if (!view.embassy().unity()) {
-            Decl.item(b, "int-network", arrows(() -> Game.t("RACES_INTEL_SPY_NETWORK"), network,
-                    "spyMaxDecr", "spyMaxIncr"));
+            Decl.item(b, "int-network", rotpa.module.game.Sliders.withEnds(arrows(
+                    () -> Game.t("RACES_INTEL_SPY_NETWORK"), network, "spyMaxDecr", "spyMaxIncr")));
             Decl.item(b, "int-spending", bar(() -> Game.t("RACES_INTEL_SPENDING"), () -> {
                 Float c = Reflect.get(panel(), "externalSpyingCost");
                 return Loc.get("ui", "races.spending", "expected", view.spies().newSpiesExpected(),

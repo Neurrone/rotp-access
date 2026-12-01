@@ -278,7 +278,7 @@ public final class ParamNodes {
 
     // A number setting with a minimum and a maximum that does not wrap
     // round (ParamInteger/ParamFloat.next), in reach of Home/End's steps.
-    private static boolean hasEnds(IParam<?> p) {
+    public static boolean hasEnds(IParam<?> p) {
         if (!(p instanceof ParamInteger || p instanceof ParamFloat)) {
             return false;
         }

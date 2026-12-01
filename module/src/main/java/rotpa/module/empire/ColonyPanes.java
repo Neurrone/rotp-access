@@ -375,6 +375,7 @@ final class ColonyPanes {
                 // The new value is read by the readout's live part.
                 GameControls.wheel(data, W.whole(data), -sign, mods, "bases");
             };
+            rotpa.module.game.Sliders.withEnds(vt); // Home/End: 0 / the most
         }
         Hints h = Hints.of();
         if (bases) {
@@ -859,9 +860,9 @@ final class ColonyPanes {
                 () -> W.field(pane, "downArrow"));
         W.hints(lvt, () -> Hints.of().add("hint.enter", Loc.get("ui", "empire.limit.reset"))
                 .add("hint.shift_arrows", Loc.get("ui", "empire.limit.five")).lines());
-        b.addItem(W.id(prefix, "ship.limit"), lvt);
+        b.addItem(W.id(prefix, "ship.limit"), rotpa.module.game.Sliders.withEnds(lvt));
         if (pane.getClass().getSimpleName().equals("ColonyShipPane")) {
-            b.addItem(W.id(prefix, "ship.take"), take(v, pane));
+            b.addItem(W.id(prefix, "ship.take"), rotpa.module.game.Sliders.withEnds(take(v, pane)));
         }
     }
 

@@ -284,6 +284,9 @@ final class TransferReserveScreen extends AccessScreen {
         vt.stateText = text;
         W.painted(vt, p, () -> (Shape) box, null);
         W.wheel(vt, p, () -> (Shape) box, true, null);
+        if (param instanceof rotp.ui.util.IParam && rotpa.module.game.ParamNodes.hasEnds((rotp.ui.util.IParam<?>) param)) {
+            rotpa.module.game.Sliders.withEnds(vt); // Home/End: its minimum / maximum, as on the options pages
+        }
         if (param instanceof rotp.ui.util.IParam) {
             W.hints(vt, () -> rotpa.module.game.ParamNodes.hints((rotp.ui.util.IParam<?>) param));
         }
