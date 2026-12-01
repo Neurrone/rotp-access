@@ -36,6 +36,12 @@
 - Key help (`F1`): the mod's keys come first and the game's own hotkeys for the screen last (the game's keys used to lead).
 - Main menu: `Page Up` and `Page Down`, alone or with `Ctrl`, `Shift` or `Alt`, no longer switch on the game's Command Console (a text console the mod does not support); they do nothing there.
 - Map scanner, Nebulae: a nebula is placed at a point inside it (its centre), so jumping to it with `Alt+Home` lands in the nebula and says "Entering nebula", and its distance is to the nebula itself. It used to be the corner of the nebula's box, outside the nebula.
+- Map range is read per object: a cell with a star says the star's own band, the one its side panel shows ("Reserve Fuel Tanks Required" is "In range with reserve fuel tanks"), so a star drawn inside the range circle no longer reads as outside it because part of its cell is. A cell with only fleets or transports uses their position, an empty cell its centre. Crossings and `Shift+C` follow the same rule.
+- Nebulae are named as the map labels them: "NGC 64 Nebula" (or the game's "Sol Nebula" once you know the star it is named after) in cells, the scanner and Find, "Entering NGC 64 Nebula" / "Leaving NGC 64 Nebula", and `Shift+C`'s "In NGC 64 Nebula". They were all just "Nebula".
+- The governor's ship share is named "Take: percentage for priority fleet construction and priority research" (game screen colony panel and Colonies screen), and is there whether the governor is on or off.
+- Flags: with the game's "Number of flags" setting above 1, each flag is a dropdown of its own ("Flag 1, top left", "Flag 2, top right", "Flag 3, bottom right", "Flag 4, bottom left"), and choosing a colour changes only that flag. `Delete` on a flag clears every flag of the system ("All flags cleared"); `Shift+Delete` applies the game's Auto-Flag again to a system you have scouted.
+- Flags are read in order: "Flag: White", or "Flags: White, none, Blue" when flags 1 and 3 are set (it was "flag White, flag 3 Blue"). The Colonies table's flag column reads "White, none, Blue".
+- Map scanner, Flagged systems: subcategories by flag ("Flag 1", "Flag 2", ...) and by flag and colour ("Flag 1: White"); with one flag per system, "Flag" and "Flag: White". The "all" subcategory is gone.
 - Map Find: when nothing matches, it says "Nothing matches" and the scanner stays where it was (it said "0 matches" and then read another category); a new game no longer keeps the last game's search as a scanner category.
 
 ## V0.2.0

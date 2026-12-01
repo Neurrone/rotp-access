@@ -12,7 +12,7 @@ Directions between two points are said as offsets, for example "4 east, 1 north"
 
 - Arrows: move one cell. The cell is described: star, owner, colony, fleets and more, then its coordinates. An empty cell says only its coordinates.
 - `Plus` / `Minus`: larger or smaller cells: 1, 3, 5 or 9 light years. A large cell summarises what it holds, which is faster over empty space.
-- `Shift+C`: the cursor's coordinates, which range band the cell is in, and "In nebula" when it is in one
+- `Shift+C`: the cursor's coordinates, which range band the cell is in, and the nebula it is in, if any ("In NGC 64 Nebula")
 - `Ctrl+C`: jump to your capital
 - `Backspace`: go back to where you were before the last jump
 - `Alt+Left` / `Alt+Right`: for the fleet or transport under the cursor, jump to where it came from or where it is going
@@ -23,7 +23,9 @@ Cells on a route line say so: when the map draws a fleet's or transports' route,
 
 Range is in three bands, the ones the game's "show ranges" display draws round your colonies and your allies': "In Range" (the filled area: your ships' fuel range), "In range with reserve fuel tanks" (out to the outer line: only ships with Reserve Fuel Tanks reach it) and "Out of Range". When the cursor crosses from one band to another the mod says the new one once. Nothing is said while it stays in one band.
 
-Nebulae are areas of the map, not points: when the cursor moves into one the mod says "Entering nebula", and "Leaving nebula" when it moves out, before the coordinates. When one step changes both, the range word comes first, for example "Out of Range. Entering nebula. (4, 0)". The same is said however the cursor got there: an arrow, a jump (the scanner, bookmarks, Ctrl+C, Backspace) or the game moving it to a selection. The scanner's Nebulae category finds each nebula.
+A cell's band is the band of what it holds. A cell with a star takes the star's own band, the one the star's side panel shows ("6.0 Light-Years, Reserve Fuel Tanks Required" is "In range with reserve fuel tanks"), even when part of the cell lies across a range line. A cell with only fleets or transports takes the band at their position, and an empty cell the band at its centre.
+
+Nebulae are areas of the map, not points: when the cursor moves into one the mod says "Entering", then its name, and "Leaving" with the name when it moves out, before the coordinates. A nebula is named as the map labels it: "NGC 64 Nebula" (the game writes "NGC 64" on the map), or the game's own "Sol Nebula" once you know the name of the star it is named after. When one step changes both, the range word comes first, for example "Out of Range. Entering NGC 64 Nebula. (4, 0)". The same is said however the cursor got there: an arrow, a jump (the scanner, bookmarks, Ctrl+C, Backspace) or the game moving it to a selection. The scanner's Nebulae category finds each nebula.
 
 ## Sweep
 
@@ -40,6 +42,8 @@ Nebulae are areas of the map, not points: when the cursor moves into one the mod
 ## Scanner
 
 The scanner lists everything on the map you can see, by category, nearest to the cursor first. Categories include your systems, other empires' systems, colonizable systems, fleets and transports; the systems of each other empire come last.
+
+Flagged systems are sorted by flag. With one flag per system (the game's "Number of flags" setting), the subcategories are "Flag" (every flagged system), then one per colour in use, such as "Flag: White". With more flags per system, they are "Flag 1", "Flag 2" and so on (the systems with that flag set, whatever its colour), then one per flag and colour, such as "Flag 1: White" or "Flag 3: Blue". Empty subcategories are skipped.
 
 - `Ctrl+PageUp` / `Ctrl+PageDown`: previous / next category
 - `Ctrl+Shift+PageUp` / `Ctrl+Shift+PageDown`: previous / next subcategory
@@ -95,6 +99,8 @@ Every selected fleet or colony has an action list in its side panel. It holds on
 - Your fleet: move, change ship counts, retreat or guard, undeploy.
 - Your colony: send transports, abandon, set or stop a rally point, move all rally points from here, the flag (a dropdown), automatic flag colours, colony view.
 - Other systems: the flag and automatic flag colours.
+
+Flags: with the game's "Number of flags" setting at 1, a system has one flag, a dropdown: "Flag, dropdown, White" (or "No flag"). With 2 to 4 flags, there is one dropdown per flag, with the place the game draws it: "Flag 1, top left", "Flag 2, top right", "Flag 3, bottom right", "Flag 4, bottom left". Each lists "No flag" and every colour; choosing one changes only that flag, and two flags may have the same colour. `Delete` on any of them clears every flag of the system ("All flags cleared", or "No flag" with one flag). `Shift+Delete` applies the game's Auto-Flag settings to the system again, when you have scouted it. Cells, the glance and the side panel read the flags in order: "Flag: White", or "Flags: White, none, Blue" when flags 1 and 3 are set (an unset flag before the last set one is "none"). A system with no flag says nothing about flags.
 
 ## Targeting orders
 

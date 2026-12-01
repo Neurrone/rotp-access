@@ -112,6 +112,7 @@ Action lists (inside the side panel, reached with Tab):
 - **Fleet:** Move (opens targeting), Change ship counts, Retreat / Guard, Undeploy, Info.
 - **Own colony:** Send transports, Abandon, Set / stop rally point, Flag colour, Colony view.
 - **Other systems:** Flag colour, Info.
+- Flag colour is one dropdown, or one per flag ("Flag 1, top left" .. "Flag 4, bottom left") when the game's "Number of flags" is above 1. On any of them, Delete (middle click) clears every flag and Shift+Delete (Shift+middle click) re-applies Auto-Flag to a scouted system: the mouse-button rule above, no new binding (owner, 2026-12-01).
 
 Choosing an action that needs a target (Move, Send transports, Set rally point, retreat destination) enters **targeting mode**. Focus moves to the map, and **the map's own label becomes the instruction** ("Select destination for <fleet>"). It is spoken on entering, and again whenever focus comes back to the map, until targeting ends. Then:
 
