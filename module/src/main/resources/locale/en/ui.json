@@ -266,8 +266,6 @@
   "tech.info_hint": "show its info panel",
   "tech.tier_locked": "{title} {desc}",
   "tech.status.known": "learned",
-  "tech.status.current": "in research, {cost}",
-  "tech.status.out_of_reach": "not researchable yet",
   "tech.not_selectable": "{tech}: {status}",
   "tech.equalize_shift": "equalize only the unlocked fields that already have a share",
   "tech.show_free": "Show free techs",

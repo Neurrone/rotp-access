@@ -351,8 +351,18 @@ final class ColonyPanes {
             String prefix = title == null ? null : Loc.get("ui", "diplo.pair", "label", title, "value", "");
             return prefix != null && line.startsWith(prefix) ? line.substring(prefix.length()) : line;
         };
-        vt.announcements = new ArrayList<NodeAnnouncement>(
-                Arrays.asList(new NodeAnnouncement(text, true, AnnouncementKinds.LABEL)));
+        if (bases) {
+            // A slider says its name first, as the map's bases slider does.
+            vt.announcements = new ArrayList<NodeAnnouncement>(Arrays.asList(
+                    new NodeAnnouncement(() -> {
+                        String t = Reflect.call(data, "titleString");
+                        return t == null ? "" : t;
+                    }, false, AnnouncementKinds.LABEL),
+                    new NodeAnnouncement(text, true, AnnouncementKinds.VALUE)));
+        } else {
+            vt.announcements = new ArrayList<NodeAnnouncement>(
+                    Arrays.asList(new NodeAnnouncement(text, true, AnnouncementKinds.LABEL)));
+        }
         Runnable after = () -> Speech.say(text.get());
         Supplier<Shape> title = () -> W.field(data, "titleBox");
         vt.onFocus = () -> W.hover(data, title.get());

@@ -113,9 +113,14 @@ final class AllocateScreen extends GameScreen {
         }
         b.setStart(headerId(ui.selectedTechCategory()));
 
-        // The open field's tree: a grid of tier columns.
+        // The open field's tree: a grid of tier columns, in a container named
+        // after the field, so arriving in it (Tab, Shift+Tab, Find) says
+        // which field's projects these are before the tier and the tech.
         b.beginStop("tree");
+        final TechCategory open = tree().category(ui.selectedTechCategory());
+        b.pushContext(CompositeKey.of("tech", "tree", ui.selectedTechCategory()), () -> TechText.field(open));
         buildTree(b, ui);
+        b.popContext();
 
         // The right-hand "Research Points" panel, one section: its top box
         // (Empire Tech Spending) and its bottom box (Allocate Research Points),
@@ -363,18 +368,28 @@ final class AllocateScreen extends GameScreen {
         return number == 0 ? GameText.t("TECH_FREE_TECH") : GameText.t("TECH_CHOOSE_RESEARCH_TIER", String.valueOf(number));
     }
 
+    // A tech's card as AllocateTechUI.drawTechBox draws it. The cards the
+    // game offers as a choice right now (its yellow "Click to Research this
+    // Technology" box: allowSelect) are buttons; the one in research is the
+    // field's selected card; a learned one says so; one the game greys out
+    // (not on this empire's tree, or past the tiers it can research) is
+    // unavailable; the rest are text with their cost.
     private NodeVtable techNode(final TechCategory cat, final Tech tech, final boolean asInfo) {
         NodeVtable vt = new NodeVtable();
         vt.subject = tech;
+        if (selectable(cat, tech, asInfo)) {
+            vt.controlType = ControlTypes.BUTTON;
+        }
         List<NodeAnnouncement> parts = new ArrayList<NodeAnnouncement>();
         parts.add(new NodeAnnouncement(tech::name, false, AnnouncementKinds.LABEL));
         parts.add(new NodeAnnouncement(() -> status(cat, tech, asInfo), true, AnnouncementKinds.VALUE));
+        parts.add(new NodeAnnouncement(() -> tech.id().equals(cat.currentTech())
+                ? Loc.get("ui", "state.selected") : null, true, AnnouncementKinds.SELECTED));
         // The description is drawn in the tech's box: part of the readout, not a tooltip.
         parts.add(NodeAnnouncement.kinded(tech::detail, "description").ownLine());
         parts.add(NodeAnnouncement.kinded(() -> String.join(". ",
                 Hints.of().add("hint.backslash", Loc.get("ui", "tech.info_hint")).lines()), Hints.KIND));
         vt.announcements = parts;
-        vt.selected = () -> tech.id().equals(cat.currentTech());
         vt.searchText = tech::name;
         vt.onFocus = () -> reveal(tech);
         // The game's right click (or G, H, I) over a tech: its info panel.
@@ -382,8 +397,13 @@ final class AllocateScreen extends GameScreen {
         vt.hotspot = new rotpa.module.game.Hotspot(ui(), () -> drawnBox(tech));
         vt.onActivate = () -> {
             if (!selectable(cat, tech, asInfo)) {
-                Narrate.say(Events.RESULT, Loc.get("ui", "tech.not_selectable", "tech", tech.name(),
-                        "status", status(cat, tech, asInfo)));
+                String status = status(cat, tech, asInfo);
+                if (tech.id().equals(cat.currentTech())) {
+                    status = status == null ? Loc.get("ui", "state.selected")
+                            : status + ", " + Loc.get("ui", "state.selected");
+                }
+                Narrate.say(Events.RESULT, status == null ? tech.name()
+                        : Loc.get("ui", "tech.not_selectable", "tech", tech.name(), "status", status));
                 return;
             }
             AllocateTechUI ui = ui();
@@ -402,11 +422,14 @@ final class AllocateScreen extends GameScreen {
         return cat.knownTechs().contains(tech.id());
     }
 
+    // drawTechBox's possible: drawn in white with its cost, not greyed.
     private static boolean possible(TechCategory cat, Tech tech, boolean asInfo) {
-        return !asInfo && (cat.possibleTechs().contains(tech.id()) || known(cat, tech));
+        return !asInfo && cat.possibleTechs().contains(tech.id());
     }
 
-    // AllocateTechUI.drawTechBox's allowSelect.
+    // AllocateTechUI.drawTechBox's allowSelect: the field's project was chosen
+    // this turn (TechCategory.researchStarted), so the game lets the player
+    // switch it to another tech it can research.
     private static boolean selectable(TechCategory cat, Tech tech, boolean asInfo) {
         return !known(cat, tech) && cat.researchStarted() && possible(cat, tech, asInfo)
                 && !tech.id().equals(cat.currentTech());
@@ -416,17 +439,10 @@ final class AllocateScreen extends GameScreen {
         if (known(cat, tech)) {
             return Loc.get("ui", "tech.status.known");
         }
-        if (tech.id().equals(cat.currentTech())) {
-            return Loc.get("ui", "tech.status.current", "cost", TechText.cost(cat, tech));
-        }
         if (!possible(cat, tech, asInfo)) {
-            return Loc.get("ui", "tech.status.out_of_reach");
+            return Loc.get("ui", "state.unavailable");
         }
-        String cost = TechText.cost(cat, tech);
-        if (selectable(cat, tech, asInfo)) {
-            return cost + ", " + GameText.t("TECH_CHANGE_RESEARCH");
-        }
-        return cost;
+        return TechText.cost(cat, tech);
     }
 
     // Where the tree draws the tech's box on the panel, or null when scrolled out of view.
