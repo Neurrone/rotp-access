@@ -86,7 +86,7 @@ final class FleetsScreen extends MapHostScreen {
     private String mode() {
         FleetUI ui = ui();
         if (ui == null || ui.showingQueryPanel()) {
-            return Loc.get("ui", "empire.fleets.mode.select");
+            return null; // selecting: the screen's name alone
         }
         String pane = Reflect.get(ui, "currentPane");
         if ("Spending".equals(pane)) {
@@ -740,18 +740,18 @@ final class FleetsScreen extends MapHostScreen {
                     () -> W.t("FLEETS_SYSTEMS_SELECTED", ui().filteredSystems.size()));
             button(b, "sys.deselect_all", sysQuery, "deselectAllBox", () -> W.t("FLEETS_DESELECT_ALL"),
                     () -> W.t("FLEETS_SYSTEMS_SELECTED", ui().filteredSystems.size()));
-            b.addItem(W.id("fleets", "sys.filter_by"), W.line(() -> W.t("FLEETS_FILTER_BY"), sysQuery,
-                    between(sysQuery, () -> W.field(sysQuery, "selectAllBox"), () -> W.field(ui.resourceFilter, "checkBox"))));
+            // The game's headings ("Filter by:", "And building:") name the checkboxes under them.
+            b.pushContext(heading("FLEETS_FILTER_BY"));
             filter(b, "f.resource", sysQuery, ui.resourceFilter, true);
             filter(b, "f.rally", sysQuery, ui.rallyPointFilter, true);
             filter(b, "f.stargate", sysQuery, ui.stargateFilter, true);
             filter(b, "f.transports", sysQuery, ui.transportsFilter, true);
-            b.addItem(W.id("fleets", "sys.cons"), W.line(() -> W.t("FLEETS_CONSTRUCTING_DESIGN"), sysQuery,
-                    between(sysQuery, () -> W.field(ui.transportsFilter, "checkBox"),
-                            () -> W.field(ui.systemDesignFilters[0], "checkBox"))));
+            b.popContext();
+            b.pushContext(heading("FLEETS_CONSTRUCTING_DESIGN"));
             for (int i = 0; i < ui.systemDesignFilters.length; i++) {
                 filter(b, "f.sysdesign." + i, sysQuery, ui.systemDesignFilters[i], true);
             }
+            b.popContext();
             b.popContext();
         }
         if (sysAction != null) {
@@ -768,24 +768,25 @@ final class FleetsScreen extends MapHostScreen {
                     () -> W.t("FLEETS_FLEETS_SELECTED", ui().filteredFleets.size()));
             button(b, "fl.deselect_all", fleetQuery, "deselectAllBox", () -> W.t("FLEETS_DESELECT_ALL"),
                     () -> W.t("FLEETS_FLEETS_SELECTED", ui().filteredFleets.size()));
-            b.addItem(W.id("fleets", "fl.filter_by"), W.line(() -> W.t("FLEETS_FILTER_BY"), fleetQuery,
-                    between(fleetQuery, () -> W.field(fleetQuery, "selectAllBox"), () -> W.field(ui.inTransitFilter, "checkBox"))));
+            b.pushContext(heading("FLEETS_FILTER_BY"));
             filter(b, "f.orders", fleetQuery, ui.inTransitFilter, false);
-            b.addItem(W.id("fleets", "fl.cons"), W.line(() -> W.t("FLEETS_INCLUDES_SHIP_TYPE"), fleetQuery,
-                    between(fleetQuery, () -> W.field(ui.inTransitFilter, "checkBox"),
-                            () -> W.field(ui.fleetDesignFilters[0], "checkBox"))));
+            b.popContext();
+            b.pushContext(heading("FLEETS_INCLUDES_SHIP_TYPE"));
             for (int i = 0; i < ui.fleetDesignFilters.length; i++) {
                 filter(b, "f.fldesign." + i, fleetQuery, ui.fleetDesignFilters[i], false);
             }
             b.popContext();
+            b.popContext();
         }
         if (fleetAction != null) {
             b.beginStop("fleets.flaction");
+            b.pushContext(W.t("FLEETS_SELECTED_SHIPS"));
             b.addItem(W.id("fleets", "fl.ships"), W.line(this::shipsText, fleetAction));
             // Drawn grey with no fleet selected, yet its click still opens the deploy pane
             // (FleetMassQueryPanel.FleetAction): read as drawn, the click left to the game.
             button(b, "fl.deploy", fleetAction, "deployBox", () -> W.t("FLEETS_DEPLOY_FLEETS"),
                     () -> !ui().filteredFleets.isEmpty(), false, this::startOrder);
+            b.popContext();
         }
         bottomPanels(b, ui, data);
 
@@ -818,7 +819,7 @@ final class FleetsScreen extends MapHostScreen {
             }
             parts.add(Loc.get("ui", "empire.fleets.design_count", "count", n, "design", d.name()));
         }
-        return Loc.get("ui", "diplo.pair", "label", W.t("FLEETS_SELECTED_SHIPS"), "value", String.join(", ", parts));
+        return String.join(", ", parts); // the stop's name is the game's heading, "Selected for Deployment"
     }
 
     // SystemMassQueryPanel.SystemAction: by the current pane.
@@ -1178,22 +1179,10 @@ final class FleetsScreen extends MapHostScreen {
         return Arrays.asList(s);
     }
 
-    // Text the query panes draw with no shape of their own (the selected
-    // count, "Filter by:", the design headings): the band of the pane between
-    // the shapes drawn just above and just below it.
-    private static java.util.function.Supplier<java.awt.Shape> between(Component pane,
-            java.util.function.Supplier<? extends java.awt.Shape> above,
-            java.util.function.Supplier<? extends java.awt.Shape> below) {
-        return () -> {
-            java.awt.Shape a = above.get();
-            java.awt.Shape c = below.get();
-            if (pane == null || a == null || c == null) {
-                return null;
-            }
-            int top = a.getBounds().y + a.getBounds().height;
-            int bottom = c.getBounds().y;
-            return bottom > top ? new java.awt.Rectangle(0, top, pane.getWidth(), bottom - top) : null;
-        };
+    // A heading the game draws over a group of checkboxes, as the group's name (its colon dropped).
+    private static String heading(String label) {
+        String t = W.t(label).trim();
+        return t.endsWith(":") ? t.substring(0, t.length() - 1).trim() : t;
     }
 
     // The line drawn just above a shape: a band of its height over it.

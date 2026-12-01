@@ -161,7 +161,6 @@
   "empire.select.range": "select from the anchor to here",
   "empire.select.toggle": "add to or remove from the selection",
   "empire.transfer.amount": "Transfer {amount}",
-  "empire.fleets.mode.select": "Enter selects colonies and fleets",
   "empire.fleets.mode.target": "{action}: Enter chooses the target system",
   "empire.fleets.not_assignable": "{name} cannot be given orders here",
   "empire.fleets.not_colony": "{name} is not your colony",
