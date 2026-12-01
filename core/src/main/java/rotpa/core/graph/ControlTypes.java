@@ -24,7 +24,21 @@ public final class ControlTypes {
             AnnouncementKinds.TOOLTIP, AnnouncementKinds.EXPANDED, AnnouncementKinds.POSITION,
     };
 
+    /**
+     * A slider's order: its state ("locked", "ordered") after its role, before
+     * its value, so the name and kind come first (owner ruling 2026-12-01).
+     */
+    public static final String[] SLIDER_ORDER = {
+            AnnouncementKinds.LABEL, AnnouncementKinds.ROLE, AnnouncementKinds.STATE,
+            AnnouncementKinds.VALUE, AnnouncementKinds.SELECTED, AnnouncementKinds.ENABLED,
+            AnnouncementKinds.TOOLTIP, AnnouncementKinds.EXPANDED, AnnouncementKinds.POSITION,
+    };
+
     private static ControlType make(String key, boolean spoken) {
+        return make(key, spoken, STANDARD_ORDER);
+    }
+
+    private static ControlType make(String key, boolean spoken, String[] order) {
         final String roleKey = "role." + key;
         Supplier<List<NodeAnnouncement>> common = !spoken ? null
                 : new Supplier<List<NodeAnnouncement>>() {
@@ -38,12 +52,12 @@ public final class ControlTypes {
                         }, AnnouncementKinds.ROLE));
                     }
                 };
-        return new ControlType(key, STANDARD_ORDER, common);
+        return new ControlType(key, order, common);
     }
 
     public static final ControlType BUTTON = make("button", true);
     public static final ControlType TOGGLE = make("toggle", true);
-    public static final ControlType SLIDER = make("slider", true);
+    public static final ControlType SLIDER = make("slider", true, SLIDER_ORDER);
     public static final ControlType RADIO = make("radio_button", true);
     public static final ControlType TAB = make("tab", true);
     public static final ControlType GROUP = make("group", true);

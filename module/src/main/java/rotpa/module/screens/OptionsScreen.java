@@ -428,7 +428,11 @@ public final class OptionsScreen extends AccessScreen {
                     "page", ParamNodes.label(page, true)), AnnouncementKinds.TOOLTIP));
             vt.announcements = parts;
         }
+        final boolean quietEnter = ParamNodes.quietEnter(param, vt.controlType);
         vt.onClick = (button, mods) -> SwingUtilities.invokeLater(() -> {
+            if (quietEnter && button == 1 && mods == 0) {
+                return; // a number slider: plain Enter does nothing, as on the option's own page
+            }
             MouseEvent e = new MouseEvent(area, MouseEvent.MOUSE_RELEASED, System.currentTimeMillis(), mods, 0, 0, 1,
                     false, button);
             String before = ParamNodes.value(param, true);

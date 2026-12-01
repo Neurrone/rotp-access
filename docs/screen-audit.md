@@ -660,3 +660,12 @@ Verified live (muted dev game, readouts from /speech, state from /eval):
 - Colonies screen category tabs: "Ship, tab, 1 of 5", hint "Backslash: order or cancel the order", `Backslash` "Ship. ordered" / "Ship. no order".
 
 Not reached live: Manage Spies dialog rows (the only contact was out of economic range, so the game lists no row), spy report tabs and sabotage targets (no spy event), combat prompt flag (no battle), Swing dialog radio buttons, hot seat PIN, Mass Transports cell.
+
+## Slider fixes: Take, number settings, state order (2026-12-01)
+
+Verified live (muted dev game, /speech, /eval):
+- Take (Colonies screen, one colony and two selected; game screen colony panel, new): `Right` at 100% "100%" (govShipBuildSparePct stays 0; the game's wheel wraps it to 90 = 10%, PlanetsUI/EmpireSystemPanel.incrementGovBuildPct); `Left` "95%"; Shift "75%, 55%, 35%, 15%", then "10%" (spare 90), `Left` "10%"; `Home` "10%", `End` "100%"; `Enter` resets "100%" (spare 0).
+- Spending sliders: map "Eco, slider, locked, 30%, Growth, Growth +2.5"; "Ind, slider, locked, 68%, ..."; Colonies screen "Ind, slider, locked, ordered, 68%. Need 75.7"; unlocked "Ind, slider, 68%. Need 75.7". `Backslash` once each: map "Ind: spending order on" / "off"; Colonies "68%. Need 75.7. ordered", "unlocked. no order" (an order lifts the lock in the game; locked/hasOrder confirmed).
+- Colonies screen category tab `Backslash`: "Ind. ordered" / "Ind. no order", once each (hasOrder true/false on both colonies).
+- Number settings: Rules page "Custom Difficulty, slider, 100%": `Enter` nothing (100%), Ctrl+Enter 120%, Ctrl+Backslash 100%, Ctrl+Shift+Enter 200%, Ctrl+Shift+Backslash 100%, `Backslash` 99%, `Right` 100%, Shift+Right 105%, `Delete` 100%. Search results: Custom Difficulty the same; "Capital Max, slider, 100000 BC" `Enter` nothing, Ctrl+Enter 101000, Ctrl+Backslash 100000. Sound volume hint "Enter: switch on or off. Backslash: next value. Shift+Backslash: previous value" (not operated: the game stays muted).
+

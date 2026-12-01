@@ -545,12 +545,27 @@ final class ColonyPanes {
                 new NodeAnnouncement(label, false, AnnouncementKinds.LABEL),
                 new NodeAnnouncement(value, true, AnnouncementKinds.VALUE),
                 new NodeAnnouncement(state, true, AnnouncementKinds.STATE)));
-        final boolean[] lockClicked = new boolean[1];
+        // The label click just made: its button (0 none) and whether the category was locked before it.
+        final int[] clicked = new int[2];
         vt.stateText = () -> {
             String st = state.get();
-            if (lockClicked[0]) {
-                lockClicked[0] = false; // after Enter: the lock it set, said either way
-                return W.join(value.get(), st == null ? Loc.get("ui", "empire.unlocked") : st);
+            int button = clicked[0];
+            boolean wasLocked = clicked[1] != 0;
+            clicked[0] = 0;
+            List<Colony> cols = colonies(v);
+            if (button != 0 && !cols.isEmpty()) {
+                // After Enter / Backslash: the lock or order it set, said either way (an order
+                // given or cancelled can also lift the lock: said too).
+                Colony c = cols.get(0);
+                String said = value.get();
+                if (!c.locked(cat) && (button == 1 || wasLocked)) {
+                    said = W.join(said, Loc.get("ui", "empire.unlocked"));
+                }
+                said = W.join(said, st);
+                if (button == 3 && !c.hasOrder(cat) && !c.isUrged(cat)) {
+                    said = W.join(said, Loc.get("ui", "empire.no_order"));
+                }
+                return said;
             }
             return W.join(value.get(), st);
         };
@@ -561,8 +576,11 @@ final class ColonyPanes {
             if (W.busy()) {
                 return;
             }
+            List<Colony> before = colonies(v);
+            boolean wasLocked = !before.isEmpty() && before.get(0).locked(cat);
             if (W.click(row, labelBox.get(), button, mods)) {
-                lockClicked[0] = true;
+                clicked[0] = button;
+                clicked[1] = wasLocked ? 1 : 0;
                 W.hover(row, sliderBox.get());
             }
         };
@@ -636,7 +654,8 @@ final class ColonyPanes {
             vt.controlType = ControlTypes.TAB;
             vt.announcements = new ArrayList<NodeAnnouncement>(Arrays.asList(
                     new NodeAnnouncement(() -> W.t(Colony.categoryName(cat)), false, AnnouncementKinds.LABEL),
-                    new NodeAnnouncement(() -> orderText(v, cat), true, AnnouncementKinds.STATE)));
+                    // Not live: Backslash says the new order itself (said once, not again by the watch).
+                    new NodeAnnouncement(() -> orderText(v, cat), false, AnnouncementKinds.STATE)));
             vt.selected = () -> selectedCat(pane) == cat;
             Supplier<Shape> box = () -> W.field(pane, "catBox[" + cat + "]");
             Runnable select = () -> {
@@ -880,14 +899,7 @@ final class ColonyPanes {
     private static NodeVtable take(SystemViewer v, Component pane) {
         Supplier<String> text = () -> {
             List<Colony> cols = colonies(v);
-            if (cols.isEmpty()) {
-                return "";
-            }
-            int spare = cols.get(0).govShipBuildSparePct();
-            for (Colony c : cols) {
-                spare = Math.min(spare, c.govShipBuildSparePct());
-            }
-            return W.t("MAIN_COLONY_SHIPYARD_GOV_PCT_VAL", 100 - spare);
+            return cols.isEmpty() ? "" : W.t("MAIN_COLONY_SHIPYARD_GOV_PCT_VAL", takePct(cols));
         };
         NodeVtable vt = GameControls.slider(() -> W.t("MAIN_COLONY_SHIPYARD_GOV_PCT"), text);
         Supplier<Shape> box = () -> W.field(pane, "limitBox");
@@ -898,14 +910,41 @@ final class ColonyPanes {
             }
         };
         vt.onAdjust = (sign, large) -> {
-            if (!W.busy()) {
+            List<Colony> cols = colonies(v);
+            if (W.busy() || cols.isEmpty()) {
+                return;
+            }
+            int take = takePct(cols);
+            int to = MapText.takeTarget(take, sign, large);
+            if (to == take) {
+                return; // at its end: the value is read again
+            }
+            if (Math.abs(to - take) == MapText.takeStep(large)) {
                 GameControls.wheel(pane, box.get(), -sign,
                         InputEvent.ALT_DOWN_MASK | (large ? InputEvent.SHIFT_DOWN_MASK : 0), "build share");
+            } else {
+                // The game's step would come round to the other end (incrementGovBuildPct wraps
+                // 100% to 10% and back): set the end it stops at instead, as that method sets a value.
+                for (Colony c : cols) {
+                    c.govShipBuildSparePct(100 - to);
+                    c.governIfNeeded();
+                }
+                Component top = javax.swing.SwingUtilities.getRoot(pane);
+                (top != null ? top : pane).repaint();
             }
         };
         W.at(vt, pane, box);
         return W.hints(vt, () -> Hints.of().add("hint.enter", Loc.get("ui", "hint.act.default"))
                 .add("hint.shift_arrows", Loc.get("ui", "hint.act.step", "step", 20)).lines());
+    }
+
+    /** The governor's share of the build ("Take"), as the pane draws it: 100 less the least spare share. */
+    public static int takePct(List<Colony> cols) {
+        int spare = cols.get(0).govShipBuildSparePct();
+        for (Colony c : cols) {
+            spare = Math.min(spare, c.govShipBuildSparePct());
+        }
+        return 100 - spare;
     }
 
     // ---- ColonyTransferFunds ----

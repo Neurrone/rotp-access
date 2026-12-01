@@ -68,4 +68,18 @@ public final class MapText {
     public static String fleetTitle(ShipFleet fl) {
         return Glance.fleetTitle(fl);
     }
+
+    /** The Alt+wheel step on the limit box (PlanetsUI / EmpireSystemPanel): 5, Shift 20. */
+    public static int takeStep(boolean large) {
+        return large ? 20 : 5;
+    }
+
+    /**
+     * Where one step of the "Take" share goes: the game's step, stopped at
+     * the share's ends (10% and 100%, Colony.incrShipBuildSparePct) where
+     * the game would come round to the other end.
+     */
+    public static int takeTarget(int take, int sign, boolean large) {
+        return Math.max(10, Math.min(100, take + sign * takeStep(large)));
+    }
 }

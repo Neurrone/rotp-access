@@ -236,7 +236,14 @@ public final class ParamNodes {
             return lines;
         };
         vt.onFocus = () -> hoverWhenDrawn(panel, where);
+        // A number setting's plain left click steps it up (ParamInteger/ParamFloat.toggle): Enter does
+        // nothing there unless its hints give Enter something else (sliders: owner 2026-12-01).
+        final boolean quietEnter = bool == null && !s.gameList && quietEnter(p, vt.controlType)
+                && !hintsEnter(hints.get());
         vt.onClick = (button, mods) -> SwingUtilities.invokeLater(() -> {
+            if (quietEnter && button == 1 && mods == 0) {
+                return;
+            }
             if (bool != null && (button == 3 || button == 2 && s.hints != null)) {
                 // A toggle's right click flips it as Enter does: not offered; nor its
                 // middle click where the box's own handler (given hints) flips on any button.
@@ -614,10 +621,15 @@ public final class ParamNodes {
             return ((ModParam) p).usageHints();
         }
         if (p instanceof ParamBoolInt) {
-            // ParamBoolInt.toggle: left switches on/off, right next, Shift+right previous.
+            // ParamBoolInt.toggle: left (with any modifier) switches on/off, right next, Shift+right
+            // previous, one base step each; only the wheel takes the larger steps (Shift: Left/Right).
+            h.add("hint.enter", Loc.get("ui", "hint.act.on_off"));
             h.add("hint.backslash", Loc.get("ui", "hint.act.next"));
             h.add("hint.shift_backslash", Loc.get("ui", "hint.act.previous"));
-            stepHints(h, ((ParamInteger) p).getModifiers());
+            String[] mods = ((ParamInteger) p).getModifiers();
+            if (mods != null && mods.length > 1) {
+                h.add("hint.shift_arrows", Loc.get("ui", "hint.act.step", "step", mods[1]));
+            }
         } else if (p instanceof ParamBoolean) {
             // A toggle: Enter flips it (its right click, which flips it too, is not offered).
             h.add("hint.delete", Loc.get("ui", "hint.act.default"));
@@ -632,6 +644,28 @@ public final class ParamNodes {
             h.add("hint.delete", Loc.get("ui", "hint.act.default"));
         }
         return h.lines();
+    }
+
+    /**
+     * Whether plain Enter does nothing on this setting's control: a number
+     * slider, whose plain left click is only a step up (ParamInteger/
+     * ParamFloat.toggle); not the volume's, whose left click switches it on
+     * or off (ParamBoolInt.toggle).
+     */
+    public static boolean quietEnter(IParam<?> p, ControlType type) {
+        return type == ControlTypes.SLIDER && (p instanceof ParamInteger || p instanceof ParamFloat)
+                && !(p instanceof ParamBoolInt);
+    }
+
+    // Whether these usage hints give plain Enter an action.
+    private static boolean hintsEnter(List<String> hints) {
+        String enter = Loc.get("ui", "hint.line", "key", Loc.get("ui", "hint.enter"), "action", "");
+        for (String line : hints) {
+            if (line.startsWith(enter)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     // The game's Shift, Ctrl and Ctrl+Shift increments (ParamInteger/ParamFloat.getModifiers).

@@ -33,7 +33,7 @@ A toggle says its name, "toggle" and its state: "Governor, toggle, checked". `En
 
 ## Mouse wheel
 
-Where the game uses the mouse wheel to step a value, such as a slider or a ship count, `Left` and `Right` do the same. `Shift+Left` and `Shift+Right` take the game's larger step where it has one (elsewhere they step as `Left` and `Right` do), and on a slider `Home` and `End` go to its minimum and maximum. A slider says its name, "slider", then its value ("Build Limit, slider, 5"); after each step only the new value is said.
+Where the game uses the mouse wheel to step a value, such as a slider or a ship count, `Left` and `Right` do the same. `Shift+Left` and `Shift+Right` take the game's larger step where it has one (elsewhere they step as `Left` and `Right` do), and on a slider `Home` and `End` go to its minimum and maximum. A slider says its name, "slider", any state such as "locked", then its value ("Build Limit, slider, 5", "Eco, slider, locked, 30%"); after each step only the new value is said. `Enter` on a slider does nothing unless its hint says what it does (lock, reset).
 
 ## Quick checks
 

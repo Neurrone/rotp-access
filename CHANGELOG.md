@@ -23,6 +23,10 @@
 - Races screen: the empire colour is a dropdown ("Sakkra colour, dropdown, yellow"); `Enter` opens the game's colour list, whose colours are radio buttons.
 - The spy report's empires are tabs, the sabotage targets radio buttons, the radio buttons in the game's dialogs "radio button, selected" (they were toggles), and the options pages' search box a text field.
 - Text fields in the game's dialogs say what `Enter` and `Escape` do ("Enter: OK. Escape: Cancel"), and the hot seat PIN says what `Enter` does.
+- The governor's ship share ("Take", the game's Alt+wheel on the build limit) stops at its ends: `Right` at 100% stays at 100% and `Left` at 10% stays at 10% (one step used to come round from 100% to 10%, as the game's wheel does); `Shift` steps 20, `Home`/`End` go to 10% and 100%. The game screen's colony panel now has it too ("Take, slider, 100%", after the build limit).
+- Number settings on the option and setup pages (and in the options search results): plain `Enter` does nothing, as on other sliders; it used to step the value up. `Left`/`Right`, `Shift`, `Ctrl+Enter`/`Ctrl+Backslash`, `Ctrl+Shift+Enter`/`Ctrl+Shift+Backslash`, `Backslash` and `Delete` work as hinted. The sound and music volume say what `Enter` does ("Enter: switch on or off") and no longer offer `Ctrl` steps they do not have.
+- Sliders say their state after "slider", before the value: "Eco, slider, locked, 30%" (it was "locked, Eco, slider, 30%"), on the game screen's colony panel, the Colonies screen and everywhere else ("Max Game Turns, slider, faded, 200").
+- Colonies screen: `Backslash` on a spending category tab says the order once (it said "ordered" twice); on the game screen's spending sliders `Backslash` says "spending order on/off" once too. On a Colonies screen spending slider, `Backslash` says "no order" when it cancels one, and "unlocked" when the game lifts the lock with an order (it said "unlocked" after cancelling an order).
 
 ## V0.2.0
 

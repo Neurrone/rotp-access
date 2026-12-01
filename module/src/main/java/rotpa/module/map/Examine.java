@@ -699,7 +699,8 @@ final class Examine {
         List<NodeAnnouncement> parts = new ArrayList<NodeAnnouncement>();
         parts.add(new NodeAnnouncement(label, false, AnnouncementKinds.LABEL));
         parts.add(new NodeAnnouncement(value, true, AnnouncementKinds.VALUE));
-        parts.add(new NodeAnnouncement(state, true, AnnouncementKinds.STATE));
+        // Not live: Enter and Backslash say the lock and order they set (said once, not again by the watch).
+        parts.add(new NodeAnnouncement(state, false, AnnouncementKinds.STATE));
         final List<String> sliderHints = rotpa.module.game.Hints.of()
                 .add("hint.enter", Loc.get("ui", "hint.act.lock"))
                 .add("hint.backslash", Loc.get("ui", "hint.act.spending_order")).lines();
@@ -927,7 +928,57 @@ final class Examine {
         };
         limit.hotspot = SidePanes.spot(() -> SidePanes.find("EmpireShipPane"), "limitBox", "upArrow", "downArrow");
         b.addItem(id("ships", "limit"), rotpa.module.game.Sliders.withEnds(limit));
+        b.addItem(id("ships", "take"), rotpa.module.game.Sliders.withEnds(take(sys)));
         b.popContext();
+    }
+
+    // While Alt is held over it, the limit box shows and sets the governor's share of the build
+    // ("Take: 100%", EmpireShipPane.drawShipCompletion): Alt+wheel 5 (Shift 20), Alt+click resets.
+    // This slider stands for that Alt mode, as on the Colonies screen.
+    private static NodeVtable take(final StarSystem sys) {
+        NodeVtable vt = rotpa.module.game.GameControls.slider(() -> GameText.t("MAIN_COLONY_SHIPYARD_GOV_PCT"),
+                () -> sys.colony() == null ? "" : GameText.t("MAIN_COLONY_SHIPYARD_GOV_PCT_VAL",
+                        String.valueOf(100 - sys.colony().govShipBuildSparePct())));
+        final Supplier<List<String>> hints = () -> rotpa.module.game.Hints.of()
+                .add("hint.enter", Loc.get("ui", "hint.act.default"))
+                .add("hint.shift_arrows", Loc.get("ui", "hint.act.step", "step", 20)).lines();
+        vt.announcements.add(NodeAnnouncement.kinded(() -> String.join(". ", hints.get()),
+                rotpa.module.game.Hints.KIND));
+        vt.details = hints;
+        // EmpireShipPane.incrementGovBuildPct, stopped at the share's ends where the game comes round.
+        vt.onAdjust = (sign, large) -> {
+            Colony c = sys.colony();
+            if (c == null) {
+                return;
+            }
+            if (turnRunning()) {
+                refuseInTurn();
+                return;
+            }
+            int take = 100 - c.govShipBuildSparePct();
+            int to = MapText.takeTarget(take, sign, large);
+            if (to != take) {
+                c.govShipBuildSparePct(100 - to);
+                c.governIfNeeded();
+                repaint();
+            }
+        };
+        // EmpireShipPane.resetGovBuildPct: Alt+click on the limit box.
+        vt.onActivate = () -> {
+            Colony c = sys.colony();
+            if (c == null) {
+                return;
+            }
+            if (turnRunning()) {
+                refuseInTurn();
+                return;
+            }
+            c.resetShipBuildSparePct();
+            c.governIfNeeded(true);
+            repaint();
+        };
+        vt.hotspot = SidePanes.spot(() -> SidePanes.find("EmpireShipPane"), "limitBox");
+        return vt;
     }
 
     // ---- actions ----

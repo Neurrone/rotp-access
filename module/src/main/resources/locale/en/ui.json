@@ -985,6 +985,7 @@
   "hint.ctrl_shift_click": "Ctrl+Shift+Enter or Ctrl+Shift+Backslash",
   "hint.ctrl_delete": "Ctrl+Delete",
   "hint.act.next": "next value",
+  "hint.act.on_off": "switch on or off",
   "hint.act.previous": "previous value",
   "hint.act.decrease": "decrease",
   "hint.act.default": "reset to default",
