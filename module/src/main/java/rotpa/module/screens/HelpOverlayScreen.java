@@ -139,11 +139,14 @@ public final class HelpOverlayScreen extends AccessScreen {
     // The panel's help page and its page count, where its help has pages
     // (advanceHelp in MainUI, PlanetsUI, FleetUI, DesignUI, RacesUI); null elsewhere.
     private static int[] pages(BasePanel parent) {
+        String type = parent.getClass().getSimpleName();
+        if (!java.util.Arrays.asList("MainUI", "PlanetsUI", "FleetUI", "RacesUI", "DesignUI").contains(type)) {
+            return null; // no help pages (the research screen's info panel): no helpFrame to read
+        }
         Integer frame = Reflect.get(parent, "helpFrame");
         if (frame == null) {
             return null;
         }
-        String type = parent.getClass().getSimpleName();
         int last;
         switch (type) {
             case "MainUI":
