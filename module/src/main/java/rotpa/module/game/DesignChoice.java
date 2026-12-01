@@ -43,6 +43,16 @@ public final class DesignChoice {
      */
     public static void build(GraphBuilder b, ControlId id, Supplier<String> value, Object hotspot,
             Runnable onFocus, final Source src) {
+        build(b, id, value, hotspot, onFocus, src, null);
+    }
+
+    /**
+     * As above; said: what is said once a design is chosen (null: the value),
+     * such as "Destroyer, on 3 colonies" when the control sets several
+     * shipyards at once (owner ruling 2026-12-01, as the flag dropdown does).
+     */
+    public static void build(GraphBuilder b, ControlId id, Supplier<String> value, Object hotspot,
+            Runnable onFocus, final Source src, Supplier<String> said) {
         CycleChoice.build(b, id, () -> Loc.get("ui", "panel.design.label"), value, hotspot, onFocus,
                 new CycleChoice.Source<Design>() {
                     @Override
@@ -64,7 +74,7 @@ public final class DesignChoice {
                     public String name(Design d) {
                         return src.name(d);
                     }
-                }, null);
+                }, null, said);
     }
 
     // Every design the arrows reach, in their order, from the first.

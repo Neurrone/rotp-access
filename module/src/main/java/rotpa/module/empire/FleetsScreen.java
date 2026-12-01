@@ -851,7 +851,8 @@ final class FleetsScreen extends MapHostScreen {
                         public String name(rotp.model.ships.Design d) {
                             return d.name();
                         }
-                    });
+                    }, () -> rotpa.module.game.CycleChoice.onMany(design.get(), ui().filteredSystems.size(),
+                            "choice.on_systems")); // setAllShipDesigns: every selected system
             // Drawn grey, and doing nothing, while the empire cannot rally or send transports
             // (SystemMassQueryPanel's rallyPointEnabled / transportEnabled).
             button(b, "sa.rally", pane, "rallyPointBox", () -> W.t("FLEETS_RELOCATE_LABEL"),

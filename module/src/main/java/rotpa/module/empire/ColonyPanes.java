@@ -878,7 +878,8 @@ final class ColonyPanes {
                     public String name(rotp.model.ships.Design d) {
                         return designName(d);
                     }
-                });
+                }, () -> rotpa.module.game.CycleChoice.onMany(design.get(), colonies(v).size(),
+                        "choice.on_colonies")); // the pane switches every listed colony
 
         Supplier<String> limit = () -> {
             List<Colony> cols = colonies(v);

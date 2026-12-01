@@ -146,7 +146,7 @@ public final class FlagChoice {
         if (sys.length <= 1 || said == null || said.isEmpty()) {
             return said;
         }
-        return Loc.get("ui", "flag.on_many", "value", said, "count", sys.length);
+        return CycleChoice.onMany(said, sys.length, "choice.on_colonies");
     }
 
     private static boolean anyScouted(int[] sys) {

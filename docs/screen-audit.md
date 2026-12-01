@@ -716,3 +716,14 @@ Muted dev game, Darlok, turn 7 (ship range 3, reserve range 6).
 - Multiple: Langwell and Cardolan colonized by /eval (Empire.colonize) to have three colonies; Colonies screen, all three selected (screenshot "3 Systems", "Aggregate Values"): "Flag, dropdown, Multiple" (Nazin White, the others none); Blue chosen: "Blue, on 3 colonies", SystemView Blue on all three. Again with Langwell and Cardolan Red and Nazin Blue: "Multiple", Blue chosen (the game's click cycles round) "Blue, on 3 colonies", all Blue. Delete: "No flag, on 3 colonies", all None.
 
 Not verified live: Multiple with a flag count above 1 (same per-flag code); a mixed cell with a monster or transport.
+
+## Paged prompts, design pickers on several (2026-12-01)
+
+Muted dev game, Darlok, turn 7, colonies Nazin, Langwell, Cardolan.
+
+- Scouted prompt, 3 systems (MainUI.showSystemsScouted from /eval, outside the turn): opening "Turn 7. Scientists Catalogue A New Star System. Our ships have scouted this system. Cardolan. Darlok World. Classification: Ocean Size: 65. 1 of 3", focus "Previous, button, 1 of 4". Next x4 (focus stayed on Next): "2 of 3. Our ships have scouted this system. Langwell. ...", "3 of 3. ... Nazin. Darlok Homeworld. ...", "1 of 3. ... Cardolan. ...", "2 of 3. ...". Previous: "1 of 3", again "3 of 3". The log buffer held each system's whole page once (Cardolan, Langwell, Nazin, "... 1 of 3" / "2 of 3" / "3 of 3"); `/log` "cue MenuClick not played: game sound off or muted" once on Next 3 to 1 and once on Previous 1 to 3, nothing on other steps. Screenshot on Nazin: "3 of 3" between Previous and Next, as read. Closing and showing it again in the same turn read the full page again (a new showing).
+- Spending Adjustments, 3 colonies (MainUI.allocateSystems from /eval, a missile-base reason each): "Turn 7. Spending Adjustments. Notice 1 of 3. Cardolan has completed upgrading its missile bases. System spending allocations may be adjusted at this time"; Next: "Notice 2 of 3. Langwell ...", "Notice 3 of 3. Nazin ...", "Notice 1 of 3. Cardolan ..." with the wrap cue logged; the log buffer had the three pages once each.
+- Colonies screen, all three selected: "Design, dropdown, Multiple"; Fighter chosen: "Fighter, on 3 colonies", every shipyard Fighter (/eval).
+- Fleets screen, the three colonies box-selected ("3 Systems Selected"): "Design, dropdown, Multiple"; Bomber chosen: "Bomber, on 3 systems", every shipyard Bomber; screenshot: "Bomber" in the Select Systems picker.
+
+Not verified live: the prompts from a real turn (set up by /eval with the game's own init); the cue heard (game muted); the game's own `N`/`P` keys (no cue: the cue follows the mod's buttons).

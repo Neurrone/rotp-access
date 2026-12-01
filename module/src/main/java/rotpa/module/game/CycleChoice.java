@@ -93,6 +93,18 @@ public final class CycleChoice {
         dd.build(b, label, value, hotspot, onFocus, null, null, options, decorate, said);
     }
 
+    /**
+     * What a choice acting on several things says once applied: as is for one,
+     * "Blue, on 3 colonies" for several (key: a Loc entry with {value} and
+     * {count}, such as choice.on_colonies or choice.on_systems).
+     */
+    public static String onMany(String said, int count, String key) {
+        if (count <= 1 || said == null || said.isEmpty()) {
+            return said;
+        }
+        return Loc.get("ui", key, "value", said, "count", count);
+    }
+
     private static <T> void choose(Source<T> src, T target) {
         int limit = src.choices().size() + 2;
         for (int i = 0; i < limit && !Objects.equals(src.current(), target); i++) {

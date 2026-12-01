@@ -46,6 +46,9 @@
 - Map range: when the things in one cell are in different range bands (a fleet in flight next to a star across the range line), the cell says the band after the first thing and after each one whose band differs: "unexplored white star, In Range. Darlok Fleet, 1 ship, In transit, ..., In range with reserve fuel tanks". The band said on crossing and by `Shift+C` is the first thing's (the star, else the fleet nearest the cell's centre).
 - Flags: only the flags the game draws are read. A flag beyond the game's "Number of flags" setting is never read, in cells, the side panel, the dropdowns, the Colonies table or the scanner, and a system whose only flags are beyond it counts as unflagged, as the map shows it.
 - Colonies screen, several colonies selected: the flag dropdown says the colour they share, or the game's "Multiple" when they differ; choosing a colour sets it on every selected colony, as the game's click does, and says so ("Blue, on 3 colonies"). `Delete` clears them all ("No flag, on 3 colonies").
+- Scouted systems and Spending Adjustments prompts: Next and Previous say the position first ("2 of 3", "Notice 2 of 3") and then the new system, without the turn and title again, and focus stays on the button (it went back to Previous). Each system's notice is kept in the log buffer once per prompt: going round again reads it but adds no copy.
+- Scouted systems and Spending Adjustments prompts: Next on the last system goes round to the first, as the game does, and plays the game's menu click, as `Tab` does going round; so does Previous on the first.
+- Ship design dropdown with several colonies or systems selected: a choice says what it applied to, "Destroyer, on 3 colonies" on the Colonies screen and "Destroyer, on 3 systems" on the Fleets screen, as the flag dropdown does.
 
 ## V0.2.0
 
