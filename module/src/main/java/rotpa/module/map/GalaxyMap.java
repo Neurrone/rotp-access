@@ -74,7 +74,7 @@ public final class GalaxyMap {
     private boolean backSet;
     private int backEast;
     private int backNorth;
-    private Boolean lastInRange;
+    private String lastInRange;
     // Whether the cursor's cell touches a nebula, as of the last move (null: unknown).
     private Boolean lastInNebula;
     private Sprite lastSelection;
@@ -446,15 +446,19 @@ public final class GalaxyMap {
         return GameMap.nebulaIn(box[0], box[1], box[2], box[3]);
     }
 
-    private Boolean rangeHere() {
+    // The cell's range words: the fleet's own range (two states) while
+    // targeting, else the map's three drawn bands (owner ruling 2026-12-01);
+    // null where no range applies.
+    private String rangeHere() {
         MapMemory m = mem();
         MapFrame f = GameMap.frame();
         float x = (float) f.gameX(m.east);
         float y = (float) f.gameY(m.north);
         if (targeting != null) {
-            return targeting.inRange(x, y); // the actor's own range; null: the order has none
+            Boolean in = targeting.inRange(x, y); // the actor's own range; null: the order has none
+            return in == null ? null : GameText.t(in ? "MAIN_IN_RANGE_DESC" : "MAIN_OUT_OF_RANGE_DESC");
         }
-        return GameMap.inShipRange(x, y);
+        return GameMap.rangeWord(x, y);
     }
 
     // In targeting: the cell's valid destinations with their travel turns.
@@ -493,9 +497,9 @@ public final class GalaxyMap {
         if (routes != null) {
             extra.add(routes);
         }
-        Boolean range = rangeHere();
+        String range = rangeHere();
         if (range != null && lastInRange != null && !lastInRange.equals(range)) {
-            extra.add(GameText.t(range ? "MAIN_IN_RANGE_DESC" : "MAIN_OUT_OF_RANGE_DESC"));
+            extra.add(range);
         }
         lastInRange = range;
         // A nebula is an area: crossing its edge is said, as the range words are
@@ -663,9 +667,9 @@ public final class GalaxyMap {
         MapMemory m = mem();
         List<String> parts = new ArrayList<String>();
         parts.add(Loc.get("ui", "map.coords.full", "coords", Glance.coords(m.east, m.north)));
-        Boolean range = rangeHere();
+        String range = rangeHere();
         if (range != null) {
-            parts.add(GameText.t(range ? "MAIN_IN_RANGE_DESC" : "MAIN_OUT_OF_RANGE_DESC"));
+            parts.add(range);
         }
         if (nebulaHere()) {
             parts.add(Loc.get("ui", "map.in_nebula"));

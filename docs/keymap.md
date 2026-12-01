@@ -77,7 +77,7 @@ Usage hints (ES2 model): a control whose non-left clicks do something says so in
 | Ctrl+/ | Jump the cursor to the current selection (as in Civ-V-Access) |
 | Ctrl+C | Jump to your capital |
 | Backspace | Return the cursor to where it was before the last jump (during a sweep: to the anchor) |
-| Shift+C | Cursor coordinates as "(x, y)", x east and y north, then In Range / Out of Range, then "In nebula" only when in one; origin (0, 0) is your original homeworld's position, which never moves even if the homeworld is lost |
+| Shift+C | Cursor coordinates as "(x, y)", x east and y north, then In Range / In range with reserve fuel tanks / Out of Range, then "In nebula" only when in one; origin (0, 0) is your original homeworld's position, which never moves even if the homeworld is lost |
 | Shift+digit | Set bookmark |
 | Ctrl+digit | Jump to bookmark |
 | Alt+digit | Distance and direction to bookmark |
@@ -124,8 +124,8 @@ Choosing an action that needs a target (Move, Send transports, Set rally point, 
 | Tab | Back to the side panel (e.g. to change ship counts) |
 
 Range speech (no per-cell spam):
-- **Outside targeting mode:** the mod speaks "out of range" once when the cursor crosses from inside the empire's ship range to outside it, and "in range" once when it crosses back. Nothing is said while it stays on one side.
-- **In targeting mode:** the same transition words, using the selected fleet's own range. Each valid destination star also gets its travel turns ("3 turns").
+- **Outside targeting mode:** three bands, as the game's "show ranges" display draws them: "In Range" (the filled area, the empire's ship range), "In range with reserve fuel tanks" (out to the outer outline, ship range plus the Reserve Fuel Tanks bonus) and "Out of Range". The mod speaks the new band once when the cursor crosses from one band to another. Nothing is said while it stays in one band.
+- **In targeting mode:** "In Range" / "Out of Range" only, using the selected fleet's own range. Each valid destination star also gets its travel turns ("3 turns").
 
 Visuals for sighted onlookers: the map scrolls so the cursor cell always stays visible (only when the cell would otherwise go off screen), and an outline is drawn around the cursor cell. Nothing else is highlighted: the scanner and targeting only move the outline when they move the cursor (Alt+Home, Backspace back), as a normal move does (owner ruling 2026-11-29).
 

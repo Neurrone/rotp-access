@@ -12,7 +12,7 @@ Directions between two points are said as offsets, for example "4 east, 1 north"
 
 - Arrows: move one cell. The cell is described: star, owner, colony, fleets and more, then its coordinates. An empty cell says only its coordinates.
 - `Plus` / `Minus`: larger or smaller cells: 1, 3, 5 or 9 light years. A large cell summarises what it holds, which is faster over empty space.
-- `Shift+C`: the cursor's coordinates, whether the cell is in range, and "In nebula" when it is in one
+- `Shift+C`: the cursor's coordinates, which range band the cell is in, and "In nebula" when it is in one
 - `Ctrl+C`: jump to your capital
 - `Backspace`: go back to where you were before the last jump
 - `Alt+Left` / `Alt+Right`: for the fleet or transport under the cursor, jump to where it came from or where it is going
@@ -21,7 +21,7 @@ Directions between two points are said as offsets, for example "4 east, 1 north"
 
 Cells on a route line say so: when the map draws a fleet's or transports' route, a rally line or the preview of an order through the cell, the cell ends (before its coordinates) with "On route: Mrrshan Fleet to Mirak, 1.4 ly along, 2.1 ly to go", or "route start" and "route end" at its two ends. Only lines the map draws are read, so the toolbar's flight path setting decides which fleets' routes you hear. The Fleets and Systems screens' maps do the same.
 
-When the cursor leaves your ships' range the mod says "out of range" once, and "in range" when it comes back. Nothing is said while it stays on one side.
+Range is in three bands, the ones the game's "show ranges" display draws round your colonies and your allies': "In Range" (the filled area: your ships' fuel range), "In range with reserve fuel tanks" (out to the outer line: only ships with Reserve Fuel Tanks reach it) and "Out of Range". When the cursor crosses from one band to another the mod says the new one once. Nothing is said while it stays in one band.
 
 Nebulae are areas of the map, not points: when the cursor moves into one the mod says "Entering nebula", and "Leaving nebula" when it moves out, before the coordinates. When one step changes both, the range word comes first, for example "Out of Range. Entering nebula. (4, 0)". The same is said however the cursor got there: an arrow, a jump (the scanner, bookmarks, Ctrl+C, Backspace) or the game moving it to a selection. The scanner's Nebulae category finds each nebula.
 

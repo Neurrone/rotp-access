@@ -377,6 +377,7 @@
   "map.then": "{first}. {then}",
   "map.where": "{distance} {direction}, {offset}",
   "map.range.join": "{glance}. {range}",
+  "map.range.reserve": "In range with reserve fuel tanks",
   "map.nebula.enter": "Entering nebula",
   "map.nebula.leave": "Leaving nebula",
   "map.in_nebula": "In nebula",

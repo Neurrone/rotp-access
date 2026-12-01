@@ -17,10 +17,12 @@ import rotp.ui.BasePanel;
 import rotp.ui.RotPUI;
 import rotp.ui.main.GalaxyMapPanel;
 import rotp.ui.main.MainUI;
+import rotpa.core.loc.Loc;
 import rotpa.core.map.Grid;
 import rotpa.core.map.MapExtent;
 import rotpa.core.map.MapFrame;
 import rotpa.core.map.MapIndex;
+import rotpa.module.game.GameText;
 
 /**
  * The galaxy map as the player's empire knows it, read live from the game:
@@ -164,10 +166,28 @@ final class GameMap {
         return inRange(x, y, player().shipRange());
     }
 
+    /**
+     * The spoken range band of a game point, as the map's "show ranges"
+     * option draws it (GalaxyMapPanel.drawExtendedRangeDisplay): the filled
+     * area within shipRange ("In Range"), the outer outline within scoutRange
+     * (shipRange plus the Reserve Fuel Tanks bonus), or outside both. The
+     * middle band is empty while the empire has no reserve fuel bonus.
+     */
+    static String rangeWord(float x, float y) {
+        Empire pl = player();
+        if (inRange(x, y, pl.shipRange())) {
+            return GameText.t("MAIN_IN_RANGE_DESC");
+        }
+        if (inRange(x, y, pl.scoutRange())) {
+            return Loc.get("ui", "map.range.reserve");
+        }
+        return GameText.t("MAIN_OUT_OF_RANGE_DESC");
+    }
+
     /** As {@link #inShipRange}, for a given range (a fleet's own, in targeting). */
     static boolean inRange(float x, float y, float range) {
         Empire pl = player();
-        for (StarSystem sys : pl.systemsForCiv(pl.id)) {
+        for (StarSystem sys : pl.systemsForCivNoSpy(pl.id)) { // the systems the map draws ranges round
             if (sys.distanceTo(x, y) <= range) {
                 return true;
             }

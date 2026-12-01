@@ -30,6 +30,7 @@
 - Research screen: arriving in the tech tree says the open field's name first ("Weapons, Tier 2, Ion Cannon, 3300 RP, selected"), by `Tab`, `Shift+Tab` or Find.
 - Research screen: on the turn a field's project was chosen, when the game lets you switch it, the field's other researchable technologies are buttons ("Neutron Pellet Gun, button, 1700 RP"; they added "Click to Research this Technology"); on other turns they are plain text with their cost. The project in research says "selected" (it said "in research"), and technologies the game greys out say "unavailable" (it said "not researchable yet").
 - Colonies screen: the bases slider says its name ("Bases, slider, 0"), as on the game screen.
+- The galaxy map's range has three bands, as the game draws them: "In Range", "In range with reserve fuel tanks" (inside the outer line: only ships with Reserve Fuel Tanks get there) and "Out of Range". Crossing between any two is said as the cursor moves, and `Shift+C` says the band.
 - Map Find: when nothing matches, it says "Nothing matches" and the scanner stays where it was (it said "0 matches" and then read another category); a new game no longer keeps the last game's search as a scanner category.
 
 ## V0.2.0
