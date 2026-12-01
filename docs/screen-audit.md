@@ -706,3 +706,13 @@ Muted dev game, Darlok, turn 6 (ship range 3, reserve range 6).
 - Count 1: "Flag, dropdown, No flag", hint "Delete: no flag. Shift+Delete: Auto-Flag"; White chosen, Delete "No flag".
 
 Not verified live: a cell holding only a fleet or transport (no ship in flight in this game); the scouting, colonizing and combat prompt flags with several flags (no prompt came up; they use the same per-flag modifiers through Modifiers.around / GameControls.withModifiers); Flag 4 (count 4).
+
+## Mixed range bands, drawn flags only, Multiple flag (2026-12-01)
+
+Muted dev game, Darlok, turn 7 (ship range 3, reserve range 6).
+
+- Mixed bands: a scout sent from Nazin to the yellow star at (0, -5), its transit origin moved by /eval (ShipFleet.setXY) so that it sat at (42.40, 16.45), 3.05 ly from Nazin, in the cell of the white star at 2.66 ly (no natural case: ships move 1 ly a turn from a whole-ly start, so they land at 2.98 ly). Cell (0, -3): "unexplored white star, In Range. Darlok Fleet, 1 ship, In transit, to unexplored yellow star (0, -5), arrives in 4 turns, In range with reserve fuel tanks. On route: ... (0, -3)". Shift+C "(0, -3). In Range". Down to (0, -4) "... In range with reserve fuel tanks. (0, -4)", back up: the cell line as above, no extra crossing word. Screenshot: the star inside the filled disc, the fleet just past its edge. Origin restored afterwards.
+- Drawn flags only, count 1: Nazin with flag 1 cleared and flag 2 Blue (/eval) read "Nazin, Darlok Homeworld, ..., selected" with no flag (it read "Flag: White" with flag 1 White). Game code: flagImage / mapFlagImage draw flags 1..selectedFlagColorCount() only.
+- Multiple: Langwell and Cardolan colonized by /eval (Empire.colonize) to have three colonies; Colonies screen, all three selected (screenshot "3 Systems", "Aggregate Values"): "Flag, dropdown, Multiple" (Nazin White, the others none); Blue chosen: "Blue, on 3 colonies", SystemView Blue on all three. Again with Langwell and Cardolan Red and Nazin Blue: "Multiple", Blue chosen (the game's click cycles round) "Blue, on 3 colonies", all Blue. Delete: "No flag, on 3 colonies", all None.
+
+Not verified live: Multiple with a flag count above 1 (same per-flag code); a mixed cell with a monster or transport.

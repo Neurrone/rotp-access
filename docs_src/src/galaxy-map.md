@@ -23,7 +23,7 @@ Cells on a route line say so: when the map draws a fleet's or transports' route,
 
 Range is in three bands, the ones the game's "show ranges" display draws round your colonies and your allies': "In Range" (the filled area: your ships' fuel range), "In range with reserve fuel tanks" (out to the outer line: only ships with Reserve Fuel Tanks reach it) and "Out of Range". When the cursor crosses from one band to another the mod says the new one once. Nothing is said while it stays in one band.
 
-A cell's band is the band of what it holds. A cell with a star takes the star's own band, the one the star's side panel shows ("6.0 Light-Years, Reserve Fuel Tanks Required" is "In range with reserve fuel tanks"), even when part of the cell lies across a range line. A cell with only fleets or transports takes the band at their position, and an empty cell the band at its centre.
+A cell's band is the band of what it holds. A cell with a star takes the star's own band, the one the star's side panel shows ("6.0 Light-Years, Reserve Fuel Tanks Required" is "In range with reserve fuel tanks"), even when part of the cell lies across a range line. A cell with only fleets or transports takes the band of the one nearest its centre, and an empty cell the band at its centre. When the things in one cell are in different bands (a fleet in flight next to a star across a range line), the cell says the band after the first thing and after each one in a different band: "unexplored white star, In Range. Darlok Fleet, 1 ship, In transit, ..., In range with reserve fuel tanks". The band said when crossing and by `Shift+C` is the first thing's.
 
 Nebulae are areas of the map, not points: when the cursor moves into one the mod says "Entering", then its name, and "Leaving" with the name when it moves out, before the coordinates. A nebula is named as the map labels it: "NGC 64 Nebula" (the game writes "NGC 64" on the map), or the game's own "Sol Nebula" once you know the name of the star it is named after. When one step changes both, the range word comes first, for example "Out of Range. Entering NGC 64 Nebula. (4, 0)". The same is said however the cursor got there: an arrow, a jump (the scanner, bookmarks, Ctrl+C, Backspace) or the game moving it to a selection. The scanner's Nebulae category finds each nebula.
 
@@ -100,7 +100,7 @@ Every selected fleet or colony has an action list in its side panel. It holds on
 - Your colony: send transports, abandon, set or stop a rally point, move all rally points from here, the flag (a dropdown), automatic flag colours, colony view.
 - Other systems: the flag and automatic flag colours.
 
-Flags: with the game's "Number of flags" setting at 1, a system has one flag, a dropdown: "Flag, dropdown, White" (or "No flag"). With 2 to 4 flags, there is one dropdown per flag, with the place the game draws it: "Flag 1, top left", "Flag 2, top right", "Flag 3, bottom right", "Flag 4, bottom left". Each lists "No flag" and every colour; choosing one changes only that flag, and two flags may have the same colour. `Delete` on any of them clears every flag of the system ("All flags cleared", or "No flag" with one flag). `Shift+Delete` applies the game's Auto-Flag settings to the system again, when you have scouted it. Cells, the glance and the side panel read the flags in order: "Flag: White", or "Flags: White, none, Blue" when flags 1 and 3 are set (an unset flag before the last set one is "none"). A system with no flag says nothing about flags.
+Flags: with the game's "Number of flags" setting at 1, a system has one flag, a dropdown: "Flag, dropdown, White" (or "No flag"). With 2 to 4 flags, there is one dropdown per flag, with the place the game draws it: "Flag 1, top left", "Flag 2, top right", "Flag 3, bottom right", "Flag 4, bottom left". Each lists "No flag" and every colour; choosing one changes only that flag, and two flags may have the same colour. `Delete` on any of them clears every flag of the system ("All flags cleared", or "No flag" with one flag). `Shift+Delete` applies the game's Auto-Flag settings to the system again, when you have scouted it. Cells, the glance and the side panel read the flags in order: "Flag: White", or "Flags: White, none, Blue" when flags 1 and 3 are set (an unset flag before the last set one is "none"). A system with no flag says nothing about flags. Only the flags the game draws are read: a flag set beyond the "Number of flags" setting (set while it was higher) is not read, and a system with only such flags counts as unflagged.
 
 ## Targeting orders
 
@@ -131,7 +131,7 @@ When the turn is over you hear the turn summary, for example "Turn 42. 3 events"
 - systems that came into or left your ships' range
 - colonies newly under threat, or no longer threatened
 
-Every item is also a line in the log buffer. The turn line itself, and "No events" for a quiet turn, are only spoken, so the log holds events alone.
+Every item is also a line in the log buffer. A quiet turn says only the new turn and year, and adds nothing to the log.
 
 ## Game hotkeys on the map
 

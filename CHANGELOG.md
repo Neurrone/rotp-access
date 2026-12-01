@@ -43,6 +43,9 @@
 - Flags are read in order: "Flag: White", or "Flags: White, none, Blue" when flags 1 and 3 are set (it was "flag White, flag 3 Blue"). The Colonies table's flag column reads "White, none, Blue".
 - Map scanner, Flagged systems: subcategories by flag ("Flag 1", "Flag 2", ...) and by flag and colour ("Flag 1: White"); with one flag per system, "Flag" and "Flag: White". The "all" subcategory is gone.
 - Map Find: when nothing matches, it says "Nothing matches" and the scanner stays where it was (it said "0 matches" and then read another category); a new game no longer keeps the last game's search as a scanner category.
+- Map range: when the things in one cell are in different range bands (a fleet in flight next to a star across the range line), the cell says the band after the first thing and after each one whose band differs: "unexplored white star, In Range. Darlok Fleet, 1 ship, In transit, ..., In range with reserve fuel tanks". The band said on crossing and by `Shift+C` is the first thing's (the star, else the fleet nearest the cell's centre).
+- Flags: only the flags the game draws are read. A flag beyond the game's "Number of flags" setting is never read, in cells, the side panel, the dropdowns, the Colonies table or the scanner, and a system whose only flags are beyond it counts as unflagged, as the map shows it.
+- Colonies screen, several colonies selected: the flag dropdown says the colour they share, or the game's "Multiple" when they differ; choosing a colour sets it on every selected colony, as the game's click does, and says so ("Blue, on 3 colonies"). `Delete` clears them all ("No flag, on 3 colonies").
 
 ## V0.2.0
 
