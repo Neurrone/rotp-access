@@ -23,6 +23,7 @@ import rotpa.core.map.MapExtent;
 import rotpa.core.map.MapFrame;
 import rotpa.core.map.MapIndex;
 import rotpa.module.game.GameText;
+import rotpa.module.game.Reflect;
 
 /**
  * The galaxy map as the player's empire knows it, read live from the game:
@@ -92,9 +93,43 @@ final class GameMap {
         List<Nebula> nebulas = g.nebulas();
         for (int i = 0; i < nebulas.size(); i++) {
             Nebula n = nebulas.get(i);
-            things.add(new Thing("n" + i, Thing.Kind.NEBULA, n.x(), n.y(), n));
+            float[] at = nebulaPoint(n);
+            things.add(new Thing("n" + i, Thing.Kind.NEBULA, at[0], at[1], n));
         }
         return new MapIndex(f, things);
+    }
+
+    /**
+     * Where the scanner puts a nebula: a point inside it, so a jump there
+     * lands in the nebula (and says "Entering nebula"). Nebula.x()/y() are
+     * its bounding box's top-left corner, which lies outside the drawn
+     * shape; its centre is inside for the game's rectangular nebulae, and for
+     * a "real" (irregular) one that is hollow there, the inside point nearest
+     * the centre on a 1 ly grid over its box.
+     */
+    static float[] nebulaPoint(Nebula n) {
+        Float cx = Reflect.call(n, "centerX");
+        Float cy = Reflect.call(n, "centerY");
+        if (cx == null || cy == null) {
+            return new float[] {n.x(), n.y()};
+        }
+        if (n.passesThroughNebula(cx, cy, cx, cy)) {
+            return new float[] {cx, cy};
+        }
+        float w = 2 * (cx - n.x());
+        float h = 2 * (cy - n.y());
+        float[] best = null;
+        float bestD = Float.MAX_VALUE;
+        for (float y = n.y() + 0.5f; y < n.y() + h; y += 1f) {
+            for (float x = n.x() + 0.5f; x < n.x() + w; x += 1f) {
+                float d = (x - cx) * (x - cx) + (y - cy) * (y - cy);
+                if (d < bestD && n.passesThroughNebula(x, y, x, y)) {
+                    bestD = d;
+                    best = new float[] {x, y};
+                }
+            }
+        }
+        return best != null ? best : new float[] {cx, cy};
     }
 
     /**

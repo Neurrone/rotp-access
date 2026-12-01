@@ -35,6 +35,7 @@
 - Game screen: the turn or year the game shows above Next Turn ("Turn 6", "Year 36") is in the navigation bar, just before Next Turn, read as the game draws it (with the next council's turn when the game adds it); `Enter` on it switches between turn and year, as a click does. It was in the toolbar's status group.
 - Key help (`F1`): the mod's keys come first and the game's own hotkeys for the screen last (the game's keys used to lead).
 - Main menu: `Page Up` and `Page Down`, alone or with `Ctrl`, `Shift` or `Alt`, no longer switch on the game's Command Console (a text console the mod does not support); they do nothing there.
+- Map scanner, Nebulae: a nebula is placed at a point inside it (its centre), so jumping to it with `Alt+Home` lands in the nebula and says "Entering nebula", and its distance is to the nebula itself. It used to be the corner of the nebula's box, outside the nebula.
 - Map Find: when nothing matches, it says "Nothing matches" and the scanner stays where it was (it said "0 matches" and then read another category); a new game no longer keeps the last game's search as a scanner category.
 
 ## V0.2.0
