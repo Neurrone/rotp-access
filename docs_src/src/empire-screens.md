@@ -44,7 +44,7 @@ Select your colony on the galaxy map and press `Tab` to manage it directly:
 - the colony's figures: population, factories, bases and shields
 - the five spending sliders, Ship, Defence, Industry, Ecology and Research: `Left` and `Right` to change, `Enter` to lock. Each change reads back the game's result text.
 - ship building: the design, its limit and the rally point
-- the governor
+- the governor, a toggle: "Governor, toggle, checked"
 - the [action list](galaxy-map.md#action-lists)
 
 Colony view, from the action list, reads the colony's population, factories, missile bases and the ships in orbit.

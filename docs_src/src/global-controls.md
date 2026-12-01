@@ -25,11 +25,15 @@ In lists, you can also just type the first letters of an item to jump to it, whe
 
 ## Dropdowns
 
-A dropdown says its name and current choice, for example "Empire Color, dropdown, green". Every dropdown works the same way: `Enter` opens its list as a screen of its own, named after the dropdown, landing on the current choice (for example "Empire Color", then "green, radio button, selected, 2 of 16"); `Up` and `Down` move through the choices without changing anything; `Enter` picks one, closes the list, comes back to the dropdown and says the new choice; `Escape` closes it unchanged and reads the dropdown again. `Left` and `Right` do nothing on a dropdown. Where the game has a list of its own (a setting's list, the Design screen's part pickers) that list is what opens. Examples: the main menu's language, the game's list settings, a colony's ship design.
+A dropdown says its name and current choice, for example "Empire Color, dropdown, green". Every dropdown works the same way: `Enter` opens its list as a screen of its own, named after the dropdown, landing on the current choice (for example "Empire Color", then "green, radio button, selected, 2 of 16"); `Up` and `Down` move through the choices without changing anything; `Enter` picks one, closes the list, comes back to the dropdown and says the new choice; `Escape` closes it unchanged and reads the dropdown again. `Left` and `Right` do nothing on a dropdown. Where the game has a list of its own (a setting's list, the Design screen's part pickers, the Races screen's empire colour) that list is what opens. Examples: the main menu's language, the game's list settings, a colony's ship design, a system's flag, the Design screen's ship image, and a yes/no setting whose two values have names of their own ("Species List, dropdown, Original").
+
+A system's flag is a dropdown everywhere it appears (the side panel's action list, the Colonies and Systems screens, the prompts): "Flag, dropdown, Red", or "No flag". Its list is the colours in the game's order; `Delete` removes the flag.
+
+A toggle says its name, "toggle" and its state: "Governor, toggle, checked". `Enter` switches it and says the new state. `Left` and `Right` do nothing on a toggle. The game's yes/no settings, the colony governor, the Design screen's automation buttons and the check boxes are toggles; on a setting `Delete` puts back its default.
 
 ## Mouse wheel
 
-Where the game uses the mouse wheel to step a value, such as a slider or a ship count, `Left` and `Right` do the same. `Shift+Left` and `Shift+Right` take larger steps, and on a slider `Home` and `End` go to its minimum and maximum.
+Where the game uses the mouse wheel to step a value, such as a slider or a ship count, `Left` and `Right` do the same. `Shift+Left` and `Shift+Right` take the game's larger step where it has one (elsewhere they step as `Left` and `Right` do), and on a slider `Home` and `End` go to its minimum and maximum. A slider says its name, "slider", then its value ("Build Limit, slider, 5"); after each step only the new value is said.
 
 ## Quick checks
 

@@ -93,8 +93,8 @@ The side panel is the game's own panel, read section by section. For your colony
 Every selected fleet or colony has an action list in its side panel. It holds only the actions possible right now, including those the game offers only as a hotkey or a right click. For example:
 
 - Your fleet: move, change ship counts, retreat or guard, undeploy.
-- Your colony: send transports, abandon, set or stop a rally point, move all rally points from here, flag colour, colony view.
-- Other systems: flag colour.
+- Your colony: send transports, abandon, set or stop a rally point, move all rally points from here, the flag (a dropdown), automatic flag colours, colony view.
+- Other systems: the flag and automatic flag colours.
 
 ## Targeting orders
 

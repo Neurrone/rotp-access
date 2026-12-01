@@ -4,9 +4,9 @@
 
 The research screen, the game's `T` key on the map, has these sections.
 
-- **Fields** (where focus starts, on the open field): the six field bars: each one's research bubble (how far the project has come, or its discovery chance), what it is researching, and its level effects. `Enter` opens a field; one is open at a time, as in the game.
+- **Fields** (where focus starts, on the open field): the six field bars: each one's research bubble (how far the project has come, or its discovery chance), what it is researching, and its level effects. They are radio buttons, the open one "selected": `Enter` opens a field; one is open at a time, as in the game.
 - **Tech tree**: the open field's technologies as a grid of tier columns, as the game draws them. `Left` and `Right` move between columns (Free, Tier 1, Tier 2...), whose heading is said as you enter; `Up` and `Down` move through a column's technologies. Each says whether it is learned, being researched, researchable with its cost, or out of reach, then its description. A tier not available yet holds the game's "Not Available Yet" note. `Enter` starts research on a technology the game offers. `Backslash` (the game's right click), `G`, `H` or `I` opens the game's info panel for it: the field's levels, the project's details and this technology's; `Escape` closes it.
-- **Research Points**: the right-hand panel. Empire Tech Spending: what your colonies spend on research, the research points it gives, and the check box that diverts excess colony spending to research. Allocate Research Points: its note, the six fields' sliders with their level and research points, and Equalize Allocations. `Left` and `Right` change a field's share, `Enter` locks it.
+- **Research Points**: the right-hand panel. Empire Tech Spending: what your colonies spend on research, the research points it gives, and the check box that diverts excess colony spending to research. Allocate Research Points: its note, the six fields' sliders with their level and research points, and Equalize Allocations. `Left` and `Right` change a field's share, `Enter` locks or unlocks it.
 - **Buttons**: show free techs, more techs, help and exit.
 
 `Ctrl+Period` on any in-game screen gives each field's share, project and research points remaining.
@@ -22,11 +22,11 @@ When a technology is discovered, traded, stolen or recovered, its page is spoken
 The design screen, the game's `D` key on the map, has three sections.
 
 - **Slots**: the prototype and the six design slots, each with its copy and default-design controls.
-- **Design**: the selected design, one row per part: hull size, image, tint, engine, computer, armour, shield, ECM, manoeuvre, four weapon banks with their counts, and three specials. Then its stats, as the screen draws them. The tint is a list of the game's colour squares: `Enter` opens it, `Enter` on a colour picks it.
+- **Design**: the selected design, one row per part: hull size, image, tint, engine, computer, armour, shield, ECM, manoeuvre, four weapon banks with their counts, and three specials. Then its stats, as the screen draws them. The ship image is a dropdown of its six pictures ("Ship image, dropdown, 3 of 6"); the tint is a list of the game's colour squares: `Enter` opens it, `Enter` on a colour picks it.
 - **Buttons**: create, scrap, rename, clear and the auto-design actions.
 
 On a part, `Left` and `Right` step through the choices (the game's mouse wheel on it), and `Enter` opens the game's picker for it. After every change the part's new value and the design's totals are read back: cost, space, speed and the others.
 
-A design already in service is read only, as on screen, apart from its automation buttons, rename and scrap.
+A design already in service is read only, as on screen, apart from its automation buttons, rename and scrap. Each automation button (Auto Scout, Auto Colonize, Auto Attack) is a toggle: `Enter` switches it, `Delete` switches it on with the governor's ship count, `Backslash` switches the governor's own automation. While it is on, its ship count follows as a slider ("Auto Scout ships, slider, 3 ships, own count"), then the governor's count.
 
 Creating a design asks for its name in a text field: type it and press `Enter`.
