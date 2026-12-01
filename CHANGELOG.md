@@ -6,6 +6,7 @@
 - Fleets screen: the game's headings over the check boxes, "Filter by", "And building" and "Only Deploy Ships of Type", are now said as you enter the boxes under them ("Filter by, System is ultra-rich, toggle"), not as items of their own; positions count within each heading's boxes.
 - Fleets screen: the section with the deployment counts and Deploy Fleets is named "Selected for Deployment", and its first line is just the counts ("0 Scout, 1 Colony Ship").
 - Fleets screen: its name no longer adds "Enter selects colonies and fleets".
+- The map's picker (`Enter` on a cell with several things): choosing one says only what was selected, and `Escape` only "Closed"; the screen's name and the whole cell are no longer read again as the picker closes.
 - Screen names: the galaxy map is announced as "Game screen" (it was "Galaxy map"), and the Fleets and Systems screens as "Fleets screen" and "Systems screen, Explore".
 
 ## V0.2.0

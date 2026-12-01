@@ -72,6 +72,7 @@ public final class Picker extends AccessScreen {
     @Override
     public boolean onCancel() {
         open = false;
+        map.nav.quietNextLanding(); // back on the same cell: "Closed" is all there is to say
         rotpa.module.Speech.say(Loc.get("ui", "map.picker.closed"));
         return true;
     }
@@ -92,6 +93,8 @@ public final class Picker extends AccessScreen {
             vt.searchText = () -> Glance.name(t);
             vt.onActivate = () -> {
                 open = false;
+                // The selection's own words say what happened; the map coming back stays unspoken.
+                map.nav.quietNextLanding();
                 map.selectThing(t, true);
             };
             // Where the map draws it: a fleet's box, else its point as far out as the game takes a click on a star.
