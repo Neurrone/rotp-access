@@ -30,6 +30,27 @@ public final class Narrate {
         say(event, text, false);
     }
 
+    /**
+     * Spoken as the event's settings say, but not kept: the same notice read
+     * again (a paged prompt gone round to a page already logged).
+     */
+    public static void announce(String event, String text) {
+        if (log == null) {
+            ModLog.error("event before the module's log was installed: " + event + ": " + text, null);
+            return;
+        }
+        log.announce(event, text, true);
+    }
+
+    /** Kept only, as the event's settings say: a notice whose spoken form is shorter than its log line. */
+    public static void keep(String event, String text) {
+        if (log == null) {
+            ModLog.error("event before the module's log was installed: " + event + ": " + text, null);
+            return;
+        }
+        log.keep(event, text);
+    }
+
     private static void say(String event, String text, boolean interrupt) {
         if (log == null) {
             ModLog.error("event before the module's log was installed: " + event + ": " + text, null);

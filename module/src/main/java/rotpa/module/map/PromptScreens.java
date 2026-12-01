@@ -46,7 +46,12 @@ import rotpa.module.settings.Events;
  * the overlay's paint composes it), its lines stay readable, and its
  * choices are buttons that run the overlay's own handlers. The turn waits
  * on these pages: an answer is sent once per page (a second press is
- * refused), and Escape is the overlay's own.
+ * refused), and Escape is the overlay's own. A paged prompt (scouted
+ * systems, spending adjustments) is one occasion for all its pages: Next
+ * and Previous keep focus, say the game's "2 of 3" first and the page
+ * without its repeated year and title, log each page once per showing
+ * (owner ruling 2026-12-01), and going round past the end plays the wrap
+ * cue.
  */
 public final class PromptScreens {
     private PromptScreens() {
@@ -81,6 +86,8 @@ public final class PromptScreens {
         private String announced;
         private Object occasion;
         private Object answered; // the occasion already answered
+        private String showing; // the showing the occasion stands for (a paged prompt's pages share one)
+        private final java.util.Set<String> logged = new java.util.HashSet<String>(); // its pages logged
 
         OverlayScreen(Class<T> type) {
             this.type = type;
@@ -104,7 +111,20 @@ public final class PromptScreens {
         @Override
         public boolean isActive() {
             T o = overlay();
-            return o != null && GameMap.inGame() && shown(o);
+            boolean active = o != null && GameMap.inGame() && shown(o);
+            if (!active && showing != null && gone()) {
+                showing = null; // the prompt closed: showing it again is a new showing
+                announced = null;
+            }
+            return active;
+        }
+
+        /** The overlay is no longer up (not merely covered by a glass pane or another panel). */
+        private boolean gone() {
+            RotPUI ui = RotPUI.instance();
+            MainUI m = ui == null ? null : ui.mainUI();
+            IMapOverlay o = m == null ? null : m.overlay();
+            return !type.isInstance(o) || !o.drawSprites();
         }
 
         /** The overlay is really up (not between init and its first answer, not already answered). */
@@ -140,6 +160,21 @@ public final class PromptScreens {
 
         abstract void choices(GraphBuilder b, T o);
 
+        /** One showing of the prompt: a paged prompt's pages share one; by default each page is its own. */
+        String showingKey(T o) {
+            return pageKey(o);
+        }
+
+        /** A paged prompt's position line as the game draws it ("2 of 3"), one of its lines; null: not paged. */
+        String position(T o) {
+            return null;
+        }
+
+        /** How many lines at the top every page of a showing repeats (the year, the title). */
+        int header() {
+            return 0;
+        }
+
         @Override
         public Object occasion() {
             T o = overlay();
@@ -148,11 +183,33 @@ public final class PromptScreens {
             }
             // With the turn: the same page next turn (the same fleet over the same
             // colony, asked again) is a new occasion, announced and answerable.
-            String key = type.getSimpleName() + "|" + GameMap.galaxy().currentTurn() + "|" + pageKey(o);
+            String show = type.getSimpleName() + "|" + GameMap.galaxy().currentTurn() + "|" + showingKey(o);
+            String key = show + "|" + pageKey(o);
             if (!key.equals(announced)) {
                 announced = key;
-                occasion = new Object();
-                Narrate.say(Events.NOTICE, sentences(lines(o)));
+                List<String> lines = lines(o);
+                String text = sentences(lines);
+                String spoken = text;
+                if (!show.equals(showing)) {
+                    showing = show;
+                    logged.clear();
+                    occasion = new Object(); // a new prompt: the screen reopens
+                } else {
+                    // Another page of the same prompt (Next, Previous): focus stays on the
+                    // button pressed; the position first, then what changed.
+                    List<String> rest = new ArrayList<String>(lines.subList(Math.min(header(), lines.size()),
+                            lines.size()));
+                    String pos = position(o);
+                    if (pos != null) {
+                        rest.remove(pos);
+                        rest.add(0, pos);
+                    }
+                    spoken = sentences(rest);
+                }
+                Narrate.announce(Events.NOTICE, spoken);
+                if (logged.add(key)) {
+                    Narrate.keep(Events.NOTICE, text); // once per page per showing, whole
+                }
             }
             return occasion;
         }
@@ -205,6 +262,30 @@ public final class PromptScreens {
             b.addItem(ControlId.structural(CompositeKey.of(key(), id)), vt);
         }
 
+        /**
+         * A paged prompt's Next or Previous: the overlay's own key, and the wrap cue when
+         * it goes round from the last page to the first (or the first to the last), as the
+         * game does.
+         */
+        static void turnPage(IMapOverlay o, boolean next) {
+            List<StarSystem> list = Reflect.get(o, "orderedSystems");
+            int i = num(o, "systemIndex");
+            boolean wraps = list != null && list.size() > 1 && (next ? i >= list.size() - 1 : i <= 0);
+            if (o instanceof MapOverlayAllocateSystems) {
+                MapOverlayAllocateSystems a = (MapOverlayAllocateSystems) o;
+                if (next) {
+                    a.nextSystem();
+                } else {
+                    a.previousSystem();
+                }
+            } else {
+                key(o, next ? KeyEvent.VK_N : KeyEvent.VK_P); // the scouting page's are private
+            }
+            if (wraps) {
+                rotpa.module.game.Cues.pagesWrapped();
+            }
+        }
+
         /** The overlay's own key handler, with one of its hotkeys. */
         static void key(IMapOverlay o, int code) {
             char ch = code >= KeyEvent.VK_A && code <= KeyEvent.VK_Z ? (char) ('a' + code - KeyEvent.VK_A)
@@ -255,6 +336,17 @@ public final class PromptScreens {
     }
 
     // ---- shared text ----
+
+    /** A paged prompt's systems, in its order: the same systems again in a turn are the same showing. */
+    static String systemIds(List<StarSystem> list) {
+        StringBuilder sb = new StringBuilder();
+        if (list != null) {
+            for (StarSystem s : list) {
+                sb.append(s.id).append(',');
+            }
+        }
+        return sb.toString();
+    }
 
     /** Lines read as one passage: joined by full stops, without doubling a line's own. */
     static String sentences(List<String> lines) {
@@ -530,8 +622,26 @@ public final class PromptScreens {
         @Override
         String pageKey(MapOverlaySystemsScouted o) {
             StarSystem s = current(o);
+            return String.valueOf(s == null ? -1 : s.id);
+        }
+
+        @Override
+        String showingKey(MapOverlaySystemsScouted o) {
+            return systemIds(Reflect.get(o, "orderedSystems"));
+        }
+
+        @Override
+        String position(MapOverlaySystemsScouted o) {
             List<StarSystem> list = Reflect.get(o, "orderedSystems");
-            return (s == null ? -1 : s.id) + "|" + System.identityHashCode(list);
+            // drawn between Previous and Next
+            return list == null || list.size() < 2 ? null
+                    : GameText.t("MAIN_ALLOCATE_BRIEF_NUMBER", String.valueOf(num(o, "systemIndex") + 1),
+                            String.valueOf(list.size()));
+        }
+
+        @Override
+        int header() {
+            return 2;
         }
 
         @Override
@@ -554,10 +664,9 @@ public final class PromptScreens {
                 out.add(GameText.t("MAIN_SCOUT_SUBTITLE_3"));
             }
             out.addAll(planetInfo(sys, pl.sv.knownName(sys.id), true));
-            List<StarSystem> list = Reflect.get(o, "orderedSystems");
-            if (list != null && list.size() > 1) {
-                out.add(GameText.t("MAIN_ALLOCATE_BRIEF_NUMBER", String.valueOf(num(o, "systemIndex") + 1),
-                        String.valueOf(list.size())));
+            String pos = position(o);
+            if (pos != null) {
+                out.add(pos);
             }
             return out;
         }
@@ -568,9 +677,9 @@ public final class PromptScreens {
             if (list != null && list.size() > 1) {
                 // In screen order: Previous, "1 of 3", Next.
                 button(b, "prev", () -> GameText.t("MAIN_SCOUT_PREV_SYSTEM"), sprite(o, "prevSystemButton"),
-                        () -> key(o, KeyEvent.VK_P));
+                        () -> turnPage(o, false));
                 button(b, "next", () -> GameText.t("MAIN_SCOUT_NEXT_SYSTEM"), sprite(o, "nextSystemButton"),
-                        () -> key(o, KeyEvent.VK_N));
+                        () -> turnPage(o, true));
             }
             answer(b, "close", () -> GameText.t("MAIN_SCOUT_CLOSE"), sprite(o, "continueButton"), o::advanceMap);
             StarSystem sys = current(o);
@@ -666,7 +775,26 @@ public final class PromptScreens {
         @Override
         String pageKey(MapOverlayAllocateSystems o) {
             StarSystem s = current(o);
-            return (s == null ? -1 : s.id) + "|" + System.identityHashCode(Reflect.get(o, "orderedSystems"));
+            return String.valueOf(s == null ? -1 : s.id);
+        }
+
+        @Override
+        String showingKey(MapOverlayAllocateSystems o) {
+            return systemIds(Reflect.get(o, "orderedSystems"));
+        }
+
+        @Override
+        String position(MapOverlayAllocateSystems o) {
+            List<StarSystem> list = Reflect.get(o, "orderedSystems");
+            // drawn under the title ("Notice 2 of 3"; the "2 of 3" between the buttons says the same)
+            return list == null || current(o) == null ? null
+                    : GameText.t("MAIN_ALLOCATE_NOTICE_NUMBER", String.valueOf(num(o, "systemIndex") + 1),
+                            String.valueOf(list.size()));
+        }
+
+        @Override
+        int header() {
+            return 2;
         }
 
         @Override
@@ -679,8 +807,7 @@ public final class PromptScreens {
             if (sys == null || list == null) {
                 return out;
             }
-            out.add(GameText.t("MAIN_ALLOCATE_NOTICE_NUMBER", String.valueOf(num(o, "systemIndex") + 1),
-                    String.valueOf(list.size())));
+            out.add(position(o));
             Map<StarSystem, List<String>> reasons = Reflect.get(o, "systemsToAllocate");
             if (reasons != null && reasons.get(sys) != null) {
                 for (String r : reasons.get(sys)) {
@@ -706,9 +833,9 @@ public final class PromptScreens {
             List<StarSystem> list = Reflect.get(o, "orderedSystems");
             if (list != null && list.size() > 1) {
                 button(b, "next", () -> GameText.t("MAIN_ALLOCATE_NEXT_SYSTEM"), sprite(o, "nextSystemButton"),
-                        o::nextSystem);
+                        () -> turnPage(o, true));
                 button(b, "prev", () -> GameText.t("MAIN_ALLOCATE_PREV_SYSTEM"), sprite(o, "prevSystemButton"),
-                        o::previousSystem);
+                        () -> turnPage(o, false));
             }
             answer(b, "close", () -> GameText.t("MAIN_ALLOCATE_CLOSE"), sprite(o, "continueButton"), o::advanceMap);
         }

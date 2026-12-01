@@ -123,6 +123,8 @@ The game's map alerts, such as trespassing fleets or destroyed factories, are sp
 
 The game's `N` key ends the turn. The mod says "Turn processing". During the turn, every prompt the game opens, such as a battle, a colony ship arriving, new research or a diplomat's message, is a screen you answer with the usual keys.
 
+Two of the map's prompts cover several systems, one at a time: the newly scouted systems and the Spending Adjustments notices. They have Previous and Next buttons. Next says the position first, as the game draws it, then the new system: "2 of 3. Our ships have scouted this system. Langwell. ..." (Spending Adjustments: "Notice 2 of 3. Langwell has completed ..."). Focus stays on the button, so `Enter` again goes on. Next on the last system goes round to the first, as the game does, and plays the game's menu click (so does Previous on the first). Each system's notice goes into the log buffer once, however often you come back to it.
+
 When the turn is over you hear the turn summary, for example "Turn 42. 3 events" and the events. It holds what the game does not announce on its own:
 
 - other empires' or monsters' fleets newly seen, or newly heading for your systems, with their arrival
