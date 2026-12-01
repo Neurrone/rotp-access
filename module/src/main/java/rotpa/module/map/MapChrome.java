@@ -141,8 +141,11 @@ public final class MapChrome {
         if (s instanceof TechStatusSprite || s instanceof TreasurySprite) {
             return "research";
         }
+        if (s instanceof YearDisplaySprite) {
+            return "bar"; // in the button bar's stop, beside Next Turn (owner ruling 2026-12-01)
+        }
         if (s instanceof CleanWidgetSprite || s instanceof AFewMoreTurnsSprite
-                || s instanceof rotp.ui.sprites.SpyReportSprite || s instanceof YearDisplaySprite
+                || s instanceof rotp.ui.sprites.SpyReportSprite
                 || s == rotp.ui.game.IAdvisor.EXIT_BOX) {
             return "status";
         }
@@ -282,11 +285,11 @@ public final class MapChrome {
             return Glances::treasury;
         }
         if (s instanceof YearDisplaySprite) {
+            // As YearDisplaySprite.draw writes it: the year or turn, with the
+            // hot seat's load time and the next council when the game adds them.
             return () -> {
-                IGameOptions o = GameSession.instance().options();
-                return o.displayYear()
-                        ? GameText.t("MAIN_YEAR_DISPLAY", String.valueOf(GameSession.instance().galaxy().currentYear()))
-                        : GameText.t("MAIN_TURN_DISPLAY", String.valueOf(GameSession.instance().galaxy().currentTurn()));
+                MainUI main = GameMap.mainUI();
+                return main == null ? null : main.longYearOrTurn(GameSession.instance().isHotSeat()).trim();
             };
         }
         if (s instanceof CleanWidgetSprite) {
@@ -404,6 +407,19 @@ public final class MapChrome {
             final AdviceBox box = boxes[i];
             b.addItem(ControlId.structural(CompositeKey.of("main-button", i)),
                     barButton(panel, () -> GameText.t(key), box, key + "_HELP"));
+        }
+        // The turn or year the map draws just above Next Turn (YearDisplaySprite;
+        // its click switches between year and turn), here beside it.
+        GalaxyMapPanel map = main.map();
+        if (map != null && map.isShowing()) {
+            for (Sprite s : main.controlSprites()) {
+                if (s instanceof YearDisplaySprite && main.shouldDrawSprite(s) && shown(map, s)) {
+                    NodeVtable vt = node(map, s);
+                    if (vt != null) {
+                        b.addItem(ControlId.structural("main-button:year"), vt);
+                    }
+                }
+            }
         }
         final AdviceBox next = Reflect.get(panel, "nextTurnBox");
         if (next != null) {

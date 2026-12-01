@@ -70,7 +70,7 @@ Usage hints (ES2 model): a control whose non-left clicks do something says so in
 | Alt+Left / Alt+Right | For the fleet or transport at the cursor: jump to its origin / destination |
 | Plus / Minus | Cell size larger / smaller (1, 3, 5, 9 ly) |
 | Enter | Select what is in the cell (picker if several things are there) |
-| Tab / Shift+Tab | Next / previous section, round in screen order: navigation bar, toolbar (regions by Alt+Up/Down), the galactic map, the selection's side panel (including its **action list**), alerts (owner, 2026-11-30) |
+| Tab / Shift+Tab | Next / previous section, round in screen order: navigation bar (with the turn / year counter before Next Turn), toolbar (regions by Alt+Up/Down), the galactic map, the selection's side panel (including its **action list**), alerts (owner, 2026-11-30) |
 | Escape | Back to the galactic map from any other section |
 | Ctrl+Up / Ctrl+Down | On the map: review the cursor cell, one thing per line |
 | / | Speak the current selection, its coordinates and where it is relative to the cursor (as in Civ-V-Access) |

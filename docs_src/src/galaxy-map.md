@@ -78,13 +78,13 @@ Bookmarks are saved with each game.
 ## Selecting and examining
 
 - `Enter`: select what is in the cell. If several things are there, a list opens to pick one; `Enter` picks, `Escape` closes it.
-- `Tab` / `Shift+Tab`: next / previous section. The sections go round in this order: the navigation bar along the bottom (Game, Systems, Fleets, Designs and the others, and Next Turn), the toolbar on the map's left edge, the galactic map, the side panel of the selection (with every detail and its list of actions), and the alerts. From the map, `Tab` goes to the side panel.
+- `Tab` / `Shift+Tab`: next / previous section. The sections go round in this order: the navigation bar along the bottom (Game, Systems, Fleets, Designs and the others, then the turn or year the game shows above Next Turn, such as "Turn 6", then Next Turn; `Enter` on the turn switches the game between showing the turn and the year), the toolbar on the map's left edge, the galactic map, the side panel of the selection (with every detail and its list of actions), and the alerts. From the map, `Tab` goes to the side panel.
 - `Escape`: back to the galactic map, with the cursor where it was.
 - `Ctrl+Up` / `Ctrl+Down` on the map: review the cursor's cell, one thing per line, then its coordinates.
 - `Slash`: what is selected, its coordinates and where it is from the cursor. When the cursor reads a cell, the selected thing in it ends with "selected".
 - `Ctrl+Slash`: move the cursor to the selection
 
-The toolbar is in four groups, reached with `Alt+Up` and `Alt+Down`: map display (zoom and the display toggles such as ranges and flight paths), settings and help, status (clean colonies, spy reports, the turn), and research and treasury. The game's hotkeys for its controls, listed by F1, work too. When you open a screen from the toolbar and come back, focus is where you left it.
+The toolbar is in four groups, reached with `Alt+Up` and `Alt+Down`: map display (zoom and the display toggles such as ranges and flight paths), settings and help, status (clean colonies, spy reports), and research and treasury. The game's hotkeys for its controls, listed by F1, work too. When you open a screen from the toolbar and come back, focus is where you left it.
 
 The side panel is the game's own panel, read section by section. For your colony it holds the colony's figures (each a group with its value and, while the colony is governed, an "Urgent" check box that tells the governor to give it priority), the five spending sliders with their locks, ship building and the governor. For a fleet it holds its ships, with a count for each design to send.
 
