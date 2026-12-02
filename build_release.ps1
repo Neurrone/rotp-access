@@ -4,7 +4,7 @@
 #   rotp-access-install.cmd, rotp-access-uninstall.cmd   (run deploy.ps1)
 #   rotp-access-docs\  the player docs, the mdBook built from docs_src\ by
 #                      build_docs.ps1 (open rotp-access-docs\index.html; works offline)
-#   rotp-access-changelog.md                              (CHANGELOG.md)
+#   (no changelog file here: CHANGELOG.md is a page of the docs)
 #   mods\rotp-access\  rotpa-host-all.jar, rotpa-module.jar, prism.dll,
 #                      Prism's LICENSES\, deploy.ps1
 # Adapted from snd-access's build_release.ps1 (docs/reuse-provenance.md).
@@ -58,7 +58,6 @@ if (-not (Test-Path -LiteralPath (Join-Path $bookDir 'index.html'))) { throw "Th
 $files = [ordered]@{
     'rotp-access-install.cmd'               = Join-Path $root 'release\rotp-access-install.cmd'
     'rotp-access-uninstall.cmd'             = Join-Path $root 'release\rotp-access-uninstall.cmd'
-    'rotp-access-changelog.md'              = $changelog
     'mods\rotp-access\rotpa-host-all.jar'   = Join-Path $root 'host\build\libs\rotpa-host-all.jar'
     'mods\rotp-access\rotpa-module.jar'     = Join-Path $root 'module\build\libs\rotpa-module.jar'
     'mods\rotp-access\prism.dll'            = Join-Path $root 'third_party\prism\prism.dll'

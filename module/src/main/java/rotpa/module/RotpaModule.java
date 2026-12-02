@@ -126,6 +126,13 @@ public class RotpaModule implements ModModule {
             return;
         }
         rotpa.module.game.TextEdit.tick();
+        if (!covered()) {
+            try {
+                map.turnTick(); // before the screens: see GalaxyMap.turnTick
+            } catch (Throwable t) {
+                ModLog.error("turn watch tick failed", t);
+            }
+        }
         screens.tick();
         rotpa.module.screens.DropdownScreen.tick();
         if (covered()) {

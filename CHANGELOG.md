@@ -15,6 +15,8 @@
 
 ### Other
 
+- A report the game shows as a turn starts (Fleet Production Summary, ships built) is read when it appears; on a short turn "Turn processing" used to cut it off.
+- The release zip no longer puts `rotp-access-changelog.md` in the game folder; the changelog is a page of the guide in `rotp-access-docs`.
 - The research prompt's choices ("Select the next weapon technology...") are buttons.
 - `Tab` on a screen with only one section plays the wrap sound.
 

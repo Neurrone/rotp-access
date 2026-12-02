@@ -150,6 +150,17 @@ public final class GalaxyMap {
 
     // ---- per frame ----
 
+    /**
+     * The turn watch, per tick, before the screens: "Turn processing"
+     * interrupts speech, so it must come before a prompt the same tick opens
+     * (a short turn puts up its first report within one tick), not cut it off.
+     */
+    public void turnTick() {
+        if (GameMap.inGame()) {
+            turns.tick();
+        }
+    }
+
     /** Per tick, on the EDT. */
     public void tick() {
         if (!GameMap.inGame()) {
@@ -166,7 +177,6 @@ public final class GalaxyMap {
             newGame(g);
         }
         alerts.tick();
-        turns.tick();
         prompts();
         boolean active = mapShown();
         // Targeting ends when its actor is gone (another selection, a turn

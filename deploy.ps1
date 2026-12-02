@@ -197,7 +197,7 @@ if ($Uninstall) {
     } else {
         $changed | ForEach-Object { Write-Host $_ }
         Write-Host 'ROTP Access uninstalled. The game starts without the mod.'
-        Write-Host 'If you extracted the release here, its rotp-access-install.cmd, rotp-access-uninstall.cmd and the guide and changelog can be deleted.'
+        Write-Host 'If you extracted the release here, its rotp-access-install.cmd, rotp-access-uninstall.cmd and its rotp-access-docs folder can be deleted.'
     }
     exit 0
 }
