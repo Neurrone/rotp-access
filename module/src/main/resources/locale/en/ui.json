@@ -423,6 +423,7 @@
   "map.turns_to": "{count} turns to {place}",
   "map.turns_to.one": "1 turn to {place}",
   "map.fleet.named": "{fleet}: {ships}",
+  "map.fleet.unarmed": "Unarmed",
   "map.fleet.stack": "{count} {name}",
   "map.fleet.orbit_at": "{orbit} at {place}",
   "map.fleet.hull.0": "{count} small ships",
@@ -605,6 +606,7 @@
   "turn.range.out": "{system} no longer in range",
   "turn.range.reserve.out": "{system} no longer in range with reserve fuel tanks",
   "turn.moved": "{ship} moved from {from} to {to}",
+  "turn.retreated": "{ship} retreated from {from} to {to}",
   "turn.threat.new": "{system} is threatened",
   "turn.threat.gone": "{system} no longer threatened",
 

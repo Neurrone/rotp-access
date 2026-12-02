@@ -207,7 +207,9 @@ final class TurnWatch {
         for (Map.Entry<Object, Long> e : b.cells.entrySet()) {
             Long was = a.cells.get(e.getKey());
             if (was != null && !was.equals(e.getValue())) {
-                out.add(Loc.get("ui", "turn.moved", "ship", b.names.get(e.getKey()),
+                // Retreating now: it retreated there, as its panel says (owner, 2026-12-02).
+                String key = b.retreating.contains(e.getKey()) ? "turn.retreated" : "turn.moved";
+                out.add(Loc.get("ui", key, "ship", b.names.get(e.getKey()),
                         "from", a.wheres.get(e.getKey()), "to", b.wheres.get(e.getKey())));
             }
         }
@@ -295,6 +297,8 @@ final class TurnWatch {
         final Map<Object, Long> cells = new HashMap<Object, Long>();
         final Map<Object, String> wheres = new HashMap<Object, String>();
         final Map<Object, String> names = new HashMap<Object, String>();
+        // Other fleets retreating at this look (the fleet panel's "Retreating").
+        final Set<Object> retreating = new HashSet<Object>();
         final Set<Integer> threatened = new HashSet<Integer>();
         // Systems within the player's scanners (Empire.canScanTo) at this look.
         final Set<Integer> scanned = new HashSet<Integer>();
@@ -358,6 +362,9 @@ final class TurnWatch {
                 s.cells.put(sh, cell);
                 s.wheres.put(sh, where);
                 s.names.put(sh, name(sh));
+                if (sh instanceof ShipFleet && ((ShipFleet) sh).launched() && ((ShipFleet) sh).retreating()) {
+                    s.retreating.add(sh);
+                }
                 if (sh.inTransit() && pl.knowETA(sh) && sh.destSysId() >= 0 && pl.sv.empId(sh.destSysId()) == pl.id) {
                     s.incoming.put(sh, line);
                 }

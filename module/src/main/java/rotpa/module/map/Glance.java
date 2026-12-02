@@ -669,6 +669,11 @@ final class Glance {
     private static String fleet(ShipFleet fl, boolean where) {
         List<String> parts = new ArrayList<String>();
         parts.add(fleetName(fl));
+        // The map draws a fleet known to be unarmed as a scout's small triangle,
+        // without exhaust trails (owner, 2026-12-02).
+        if (unarmed(fl)) {
+            parts.add(Loc.get("ui", "map.fleet.unarmed"));
+        }
         // Ally / Enemy for every other empire's fleet (owner ruling 2026-11-29:
         // affiliation read uniformly, though the panel draws it only under way).
         String relation = relation(fl);
@@ -677,6 +682,15 @@ final class Glance {
         }
         parts.addAll(fleetStatus(fl, where));
         return String.join(", ", parts);
+    }
+
+    /**
+     * Drawn as unarmed (ShipFleet.draw: the scout image): yours when no ship
+     * is armed; another empire's only when every design in it has been
+     * scanned and found unarmed (isPotentiallyArmed). Monsters are not.
+     */
+    static boolean unarmed(ShipFleet fl) {
+        return !(fl instanceof SpaceMonster) && !fl.isPotentiallyArmed(GameMap.player());
     }
 
     // FleetGraphicPane's Ally / Enemy words, for any other empire's fleet.

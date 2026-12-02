@@ -113,7 +113,7 @@ public final class EventListScreen extends AccessScreen {
             return;
         }
         Pattern head = headPattern();
-        Pattern moved = movedPattern();
+        List<Pattern> moved = java.util.Arrays.asList(movedPattern("turn.moved"), movedPattern("turn.retreated"));
         boolean inTurn = false;
         ControlId last = null;
         for (int i = 0; i < all.size(); i++) {
@@ -157,12 +157,19 @@ public final class EventListScreen extends AccessScreen {
     }
 
     /**
-     * The cell a line is about: where a ship moved to for "X moved from A
-     * (1, 2) to B (3, 4)", else the line's first "(x, y)"; null for none.
+     * The cell a line is about: where a ship went for "X moved (or
+     * retreated) from A (1, 2) to B (3, 4)", else the line's first "(x, y)";
+     * null for none.
      */
-    static int[] place(String line, Pattern moved) {
-        Matcher mv = moved.matcher(line);
-        String where = mv.matches() ? mv.group("to") : line;
+    static int[] place(String line, List<Pattern> moves) {
+        String where = line;
+        for (Pattern p : moves) {
+            Matcher mv = p.matcher(line);
+            if (mv.matches()) {
+                where = mv.group("to");
+                break;
+            }
+        }
         Matcher m = COORDS.matcher(where);
         if (!m.find()) {
             return null;
@@ -170,9 +177,9 @@ public final class EventListScreen extends AccessScreen {
         return new int[] {Integer.parseInt(m.group(1)), Integer.parseInt(m.group(2))};
     }
 
-    // TurnWatch's "{ship} moved from {from} to {to}", each part a named group.
-    private static Pattern movedPattern() {
-        String template = Loc.get("ui", "turn.moved", "ship", "\u0001ship\u0001", "from", "\u0001from\u0001",
+    // TurnWatch's "{ship} moved from {from} to {to}" (or retreated), each part a named group.
+    private static Pattern movedPattern(String key) {
+        String template = Loc.get("ui", key, "ship", "\u0001ship\u0001", "from", "\u0001from\u0001",
                 "to", "\u0001to\u0001");
         StringBuilder re = new StringBuilder();
         String[] parts = template.split("\u0001", -1);

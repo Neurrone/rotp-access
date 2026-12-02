@@ -1,10 +1,12 @@
 # Changelog
 
-## Unreleased
+## V0.2.3
 
 - Sending part of a fleet confirms the ships that actually went, named as the fleet readout names them: "Mrrshan Fleet: Fighter to Mirak (2, 2), arrives in 3 turns" (it used to count the whole fleet).
 - The event log list (`Ctrl+Alt+E`) opens on the line you left it on; it starts on the latest only the first time.
 - In the event log list, `Enter` on "... moved from Mirak (2, 2) to (3, 1)" goes to where the ship went, not where it came from.
+- A fleet the map draws as unarmed (a small triangle without exhaust trails) says "Unarmed": "Sakkra Fleet: Gecko, Unarmed, Enemy, Retreating". Another empire's fleet is unarmed only once every design in it has been scanned and found unarmed.
+- The log says "Sakkra Fleet: Gecko retreated from Cursa (4, 0) to (5, 1)" for a fleet that is retreating, instead of "moved"; `Enter` on it goes to where it went.
 - Combat squares end with their coordinates, "(3, 4)", as galaxy map cells do.
 - `Enter` on a tech you cannot pick on the research screen ("Improved Space Scanner: unavailable") is no longer written to the event log.
 
