@@ -26,7 +26,7 @@ The design screen, the game's `D` key on the map, has these sections.
 - **The design's name** ("Scout"): hull size, image and tint while it is being built, then range, speed, cost, used and available space.
 - **Combat Stats**: hit points, missile and beam defence, attack level, combat speed.
 - **Engines**: the panel's description, the engine type ("Type, dropdown, Retros"), then its figures.
-- **Components**: computer, armour, shield, ECM and manoeuvre, each with its whole row: "Maneuver, Class 1, Combat Speed 1, Space 1.9, Power 2.0, Cost 0.7". An empty part says only its description.
+- **Components**: computer, armour, shield, ECM and manoeuvre, each with its whole row: "Maneuver, Class 1, Combat Speed 1, Space 1.9, Power 2.0, Cost 0.7".
 - **Weapons**: the four banks, each with its whole row ("Weapons 1, Nuclear Bomb, Count 3, Damage 3-12, Range 1, Space 140.3, Power 30.0, Cost 20.2, Ground Attacks Only"), then its count.
 - **Special Devices**: the three slots, each with its row ("Special Devices 1, Reserve Fuel Tanks, Space 20.0, Power 0.0, Cost 2.0, Extends Ship Range by 3 light-years").
 
