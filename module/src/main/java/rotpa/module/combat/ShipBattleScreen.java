@@ -553,10 +553,25 @@ final class ShipBattleScreen extends GameScreen {
         }
     }
 
+    // ShipBattleUI's arrows index its grid by the hovered cell, which a
+    // hovered bar button sets to -1 (mouseMovedTo): an arrow that reached it
+    // from the bar crashed the game (ArrayIndexOutOfBounds in keyPressed).
+    @Override
+    public boolean holdsNavKeys() {
+        return true;
+    }
+
     @Override
     public boolean onCancel() {
         if (targeting == null) {
-            return false; // the game's Escape: finish the battle
+            ShipBattleUI ui = ui();
+            if (ui != null && (Battle.resultsShown(ui) || Battle.finished(mgr()))) {
+                return false; // the results page: the game's Escape continues, as Exit does
+            }
+            // The game's Escape resolves the whole battle at once (ShipBattleUI:
+            // finish()); the battle bar's Auto Resolve does that on purpose.
+            Speech.say(Loc.get("ui", "combat.escape_blocked"));
+            return true;
         }
         targeting = null;
         Speech.say(Loc.get("ui", "combat.target.cancelled"));

@@ -720,7 +720,10 @@ public final class GraphNavigator {
             return landOnStop(stops.get(step >= 0 ? 0 : stops.size() - 1));
         }
         if (stops.size() == 1) {
-            return true; // the only stop: nowhere to go; consume without re-reading the focus
+            // The only stop: Tab comes round to it at once. The wrap cue says
+            // so; the focus is not read again.
+            tabWrapped.run();
+            return true;
         }
         // Tab goes round: past the last stop is the first, before the first the last.
         int raw = idx + step;

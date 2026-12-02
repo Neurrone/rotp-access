@@ -164,6 +164,7 @@ final class SelectTechScreen extends GameScreen {
     private NodeVtable node(final TechCategory cat, final Tech tech, final int index) {
         NodeVtable vt = new NodeVtable();
         vt.subject = tech;
+        vt.controlType = rotpa.core.graph.ControlTypes.BUTTON; // Enter chooses it, as a click does
         List<NodeAnnouncement> parts = new ArrayList<NodeAnnouncement>();
         parts.add(new NodeAnnouncement(tech::name, false, AnnouncementKinds.LABEL));
         parts.add(new NodeAnnouncement(() -> GameText.t("TECH_CHOOSE_RESEARCH_COST",

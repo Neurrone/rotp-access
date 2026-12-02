@@ -1,5 +1,23 @@
 # Changelog
 
+## V0.2.2
+
+### Combat
+
+- `Escape` during a battle no longer resolves it at once: it says that Auto Resolve on the battle bar does that. On the results page `Escape` still continues.
+- Arrow keys on the battle bar or the action list could crash the game (an "Index -1 out of bounds" error report). They no longer reach the game there.
+
+### Event log
+
+- "Turn processing" is still spoken but no longer added to the event log.
+- Lists in the turn summary ("Newly seen", systems coming into or leaving range) name every item; they used to stop after four with "and 2 more".
+- An existing colony seen for the first time (a scout comes into range) is logged as "Earth: Human colony seen", not "Earth colonized by the Human".
+
+### Other
+
+- The research prompt's choices ("Select the next weapon technology...") are buttons.
+- `Tab` on a screen with only one section plays the wrap sound.
+
 ## V0.2.1
 
 ### Dropdowns, sliders and toggles work the same everywhere

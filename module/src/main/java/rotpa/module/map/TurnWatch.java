@@ -43,7 +43,6 @@ import rotpa.module.settings.Events;
  */
 final class TurnWatch {
     private static final long REFRESH_MS = 1000;
-    private static final int LIST_NAMES = 4;
 
     private final EventLog events;
     private Snapshot before;
@@ -74,7 +73,8 @@ final class TurnWatch {
         boolean now = GameSession.performingTurn();
         if (now && !running) {
             running = true;
-            events.say(Events.TURN, Loc.get("ui", "turn.processing"), true);
+            // Spoken, not kept: the log holds the turn's events, not its banner.
+            events.announce(Events.TURN, Loc.get("ui", "turn.processing"), true);
             return;
         }
         if (!now && running) {
@@ -215,6 +215,10 @@ final class TurnWatch {
                         : Loc.get("ui", "turn.owner.lost_to", "system", name, "empire", race(now)));
             } else if (now == Empire.NULL_ID) {
                 out.add(Loc.get("ui", "turn.owner.emptied", "system", name));
+            } else if (was == Empire.NULL_ID && !a.scanned.contains(id)) {
+                // Out of the player's scanners at the last look: the colony may
+                // be old, only now seen (a scout came by), not newly founded.
+                out.add(Loc.get("ui", "turn.owner.seen", "system", name, "empire", race(now)));
             } else if (was == Empire.NULL_ID) {
                 out.add(Loc.get("ui", "turn.owner.colonized", "system", name, "empire", race(now)));
             } else {
@@ -259,12 +263,9 @@ final class TurnWatch {
         return e == null ? "" : e.raceName();
     }
 
+    // Every name: the log never cuts a list short.
     private static String names(List<String> names) {
-        String s = String.join(", ", names.subList(0, Math.min(LIST_NAMES, names.size())));
-        if (names.size() > LIST_NAMES) {
-            s = Loc.get("ui", "map.summary.more", "names", s, "count", names.size() - LIST_NAMES);
-        }
-        return s;
+        return String.join(", ", names);
     }
 
     /** What the player's empire sees at one moment, reduced to what the diff compares. */
@@ -276,6 +277,8 @@ final class TurnWatch {
         final Map<Integer, Integer> owners = new HashMap<Integer, Integer>();
         final Set<Integer> inRange = new HashSet<Integer>();
         final Set<Integer> threatened = new HashSet<Integer>();
+        // Systems within the player's scanners (Empire.canScanTo) at this look.
+        final Set<Integer> scanned = new HashSet<Integer>();
 
         static Snapshot take() {
             Snapshot s = new Snapshot();
@@ -287,6 +290,9 @@ final class TurnWatch {
                     continue;
                 }
                 s.owners.put(i, pl.sv.empId(i));
+                if (pl.canScanTo(sys)) {
+                    s.scanned.add(i);
+                }
                 if (pl.sv.inShipRange(i)) {
                     s.inRange.add(i);
                 }
