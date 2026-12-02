@@ -590,7 +590,7 @@
   "eventlist.empty": "None",
   "eventlist.button": "Event log, {keys}",
   "help.map.event_list": "Event log as a list: Enter on an event with a place moves the map cursor there",
-  "turn.incoming": "Heading for your system: {line}",
+  "turn.incoming": "Heading for your system, now at {where}: {line}",
   "turn.seen": "Newly seen: {item}",
   "turn.seen.at": "Newly seen at {coords}: {item}",
   "turn.arrived": "{fleet} arrived at {place}",

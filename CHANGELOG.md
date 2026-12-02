@@ -7,6 +7,7 @@
 - In the event log list, `Enter` on "... moved from Mirak (2, 2) to (3, 1)" goes to where the ship went, not where it came from.
 - A fleet the map draws as unarmed (a small triangle without exhaust trails) says "Unarmed": "Sakkra Fleet: Gecko, Unarmed, Enemy, Retreating". Another empire's fleet is unarmed only once every design in it has been scanned and found unarmed.
 - The log says "Sakkra Fleet: Gecko retreated from Cursa (4, 0) to (5, 1)" for a fleet that is retreating, instead of "moved"; `Enter` on it goes to where it went.
+- "Heading for your system" says where the ship is now, "Heading for your system, now at (4, 0): ...", and a newly seen monster always says where it is, "Newly seen at Mirak (2, 1): Space Amoeba"; `Enter` on either goes there.
 - Combat squares end with their coordinates, "(3, 4)", as galaxy map cells do.
 - `Enter` on a tech you cannot pick on the research screen ("Improved Space Scanner: unavailable") is no longer written to the event log.
 

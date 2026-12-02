@@ -190,7 +190,8 @@ final class TurnWatch {
         // Newly heading for the player's systems.
         for (Map.Entry<Object, String> e : b.incoming.entrySet()) {
             if (!a.incoming.containsKey(e.getKey())) {
-                out.add(Loc.get("ui", "turn.incoming", "line", e.getValue()));
+                // Where it is first, so the line's first coordinates are the ship's (owner, 2026-12-02).
+                out.add(Loc.get("ui", "turn.incoming", "where", b.wheres.get(e.getKey()), "line", e.getValue()));
             }
         }
         // Other ships newly seen elsewhere (heading for the player's systems is said above).
@@ -402,8 +403,11 @@ final class TurnWatch {
         // "Newly seen: <ship>": a ship between stars says where first ("Newly
         // seen at (4, 0): ..."), so a line's first coordinates are where it
         // happened (the event list's Enter goes there).
+        // A fleet in orbit says its star ("In orbit at Mirak (2, 1)"); a monster's
+        // readout does not say where it is, so it always says where first (owner, 2026-12-02).
         private static String seenLine(Ship sh, String line, String where) {
-            boolean orbiting = sh instanceof ShipFleet && ((ShipFleet) sh).isOrbiting();
+            boolean orbiting = sh instanceof ShipFleet && !(sh instanceof SpaceMonster)
+                    && ((ShipFleet) sh).isOrbiting() && ((ShipFleet) sh).system() != null;
             if (orbiting) {
                 return Loc.get("ui", "turn.seen", "item", line);
             }
