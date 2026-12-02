@@ -5,6 +5,7 @@ import java.util.function.Supplier;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import rotpa.core.buffers.EventLog;
 import rotpa.core.graph.CompositeKey;
 import rotpa.core.graph.ControlId;
 import rotpa.core.graph.GraphBuilder;
@@ -16,9 +17,10 @@ import rotpa.module.game.GameText;
 
 /**
  * The event log as a list (Ctrl+Alt+E on the game screen; owner,
- * 2026-12-02): the log's lines oldest first, focus on the latest, a region
- * per turn named by its header ("Turn 82"). A line with a place in it (its
- * first "(x, y)", where it happened) is a button: Enter closes the list,
+ * 2026-12-02): the log's lines oldest first, focus on the latest at first and
+ * after that where it was left, a region per turn named by its header
+ * ("Turn 82"). A line with a place in it (where it happened: {@link #place})
+ * is a button: Enter closes the list,
  * moves the map cursor to that cell and puts focus on the galactic map,
  * which reads it. Escape closes the list where it was opened. Nothing is
  * kept here: each build reads the log afresh.
@@ -33,12 +35,12 @@ public final class EventListScreen extends AccessScreen {
     static EventListScreen live;
 
     private final GalaxyMap map;
-    private final Supplier<List<String>> lines;
+    private final Supplier<EventLog> log;
     private boolean open;
 
-    EventListScreen(GalaxyMap map, Supplier<List<String>> lines) {
+    EventListScreen(GalaxyMap map, Supplier<EventLog> log) {
         this.map = map;
-        this.lines = lines;
+        this.log = log;
         live = this;
     }
 
@@ -67,6 +69,16 @@ public final class EventListScreen extends AccessScreen {
         return open;
     }
 
+    /**
+     * Reopened, the list comes back on the line it was left on, not the
+     * latest (owner, 2026-12-02): its lines' ids are their serials in the
+     * log, so new lines and old ones falling off do not move it.
+     */
+    @Override
+    public boolean keepsStateWhileInactive() {
+        return GameMap.inGame();
+    }
+
     @Override
     public int layer() {
         return 55; // over the game's screens, under the key help
@@ -90,7 +102,10 @@ public final class EventListScreen extends AccessScreen {
 
     @Override
     public void build(GraphBuilder b) {
-        List<String> all = lines.get();
+        EventLog events = log.get();
+        List<String> all = events.lines();
+        long first = events.firstSerial();
+        int epoch = events.epoch();
         b.beginStop("events");
         if (all.isEmpty()) {
             b.addItem(ControlId.structural(CompositeKey.of(key(), "none")),
@@ -98,6 +113,7 @@ public final class EventListScreen extends AccessScreen {
             return;
         }
         Pattern head = headPattern();
+        Pattern moved = movedPattern();
         boolean inTurn = false;
         ControlId last = null;
         for (int i = 0; i < all.size(); i++) {
@@ -108,17 +124,17 @@ public final class EventListScreen extends AccessScreen {
                     b.popContext();
                 }
                 final String turn = h.group(1);
-                b.setRegion(CompositeKey.of(key(), "turn", i));
-                b.pushContext(CompositeKey.of(key(), "turn", i), () -> turn);
+                b.setRegion(CompositeKey.of(key(), "turn", epoch, first + i));
+                b.pushContext(CompositeKey.of(key(), "turn", epoch, first + i), () -> turn);
                 inTurn = true;
                 continue;
             }
-            ControlId id = ControlId.structural(CompositeKey.of(key(), "line", i));
-            Matcher m = COORDS.matcher(line);
+            ControlId id = ControlId.structural(CompositeKey.of(key(), "line", epoch, first + i));
+            int[] at = place(line, moved);
             NodeVtable vt;
-            if (m.find()) {
-                final int east = Integer.parseInt(m.group(1));
-                final int north = Integer.parseInt(m.group(2));
+            if (at != null) {
+                final int east = at[0];
+                final int north = at[1];
                 vt = GameControls.button(() -> line, null, null);
                 vt.onActivate = () -> {
                     // The game screen comes back unannounced: the cell it lands on is all that is said.
@@ -138,6 +154,36 @@ public final class EventListScreen extends AccessScreen {
         if (last != null) {
             b.setStart(last);
         }
+    }
+
+    /**
+     * The cell a line is about: where a ship moved to for "X moved from A
+     * (1, 2) to B (3, 4)", else the line's first "(x, y)"; null for none.
+     */
+    static int[] place(String line, Pattern moved) {
+        Matcher mv = moved.matcher(line);
+        String where = mv.matches() ? mv.group("to") : line;
+        Matcher m = COORDS.matcher(where);
+        if (!m.find()) {
+            return null;
+        }
+        return new int[] {Integer.parseInt(m.group(1)), Integer.parseInt(m.group(2))};
+    }
+
+    // TurnWatch's "{ship} moved from {from} to {to}", each part a named group.
+    private static Pattern movedPattern() {
+        String template = Loc.get("ui", "turn.moved", "ship", "\u0001ship\u0001", "from", "\u0001from\u0001",
+                "to", "\u0001to\u0001");
+        StringBuilder re = new StringBuilder();
+        String[] parts = template.split("\u0001", -1);
+        for (int i = 0; i < parts.length; i++) {
+            if (i % 2 == 0) {
+                re.append(Pattern.quote(parts[i]));
+            } else {
+                re.append("(?<").append(parts[i]).append(">.*?)");
+            }
+        }
+        return Pattern.compile(re.toString());
     }
 
     // A turn's header line as TurnWatch keeps it ("Turn 7:"), the turn's words as group 1.

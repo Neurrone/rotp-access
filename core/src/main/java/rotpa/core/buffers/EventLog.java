@@ -65,7 +65,28 @@ public final class EventLog {
         lines.add(text);
         if (lines.size() > CAPACITY) {
             lines.removeFirst();
+            dropped++;
         }
+    }
+
+    // Lines fallen off the front since the log was last cleared or restored.
+    private long dropped;
+
+    /**
+     * The serial of the oldest line {@link #lines} returns: a line's serial
+     * (this plus its index) stays its own as older lines fall off, so a
+     * position in the log survives the log growing.
+     */
+    public long firstSerial() {
+        return dropped;
+    }
+
+    // Bumped whenever the log is replaced wholesale (cleared, or another player's restored).
+    private int epoch;
+
+    /** Which log this is: a clear or restore starts a new one, whose serials mean other lines. */
+    public int epoch() {
+        return epoch;
     }
 
     // A header that goes in before the next kept line, and only if one is kept.
@@ -86,12 +107,16 @@ public final class EventLog {
 
     public void clear() {
         lines.clear();
+        dropped = 0;
+        epoch++;
         pendingHead = null;
     }
 
     /** Replace the kept lines (oldest first): another player's log, or one restored from a save. */
     public void restore(List<String> saved) {
         lines.clear();
+        dropped = 0;
+        epoch++;
         pendingHead = null;
         int from = Math.max(0, saved.size() - CAPACITY);
         lines.addAll(saved.subList(from, saved.size()));

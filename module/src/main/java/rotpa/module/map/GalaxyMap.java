@@ -108,7 +108,7 @@ public final class GalaxyMap {
         return screen;
     }
 
-    private final EventListScreen eventList = new EventListScreen(this, () -> events().lines());
+    private final EventListScreen eventList = new EventListScreen(this, this::events);
 
     /** The event log as a list (Ctrl+Alt+E). */
     public EventListScreen eventList() {

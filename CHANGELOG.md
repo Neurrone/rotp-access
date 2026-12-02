@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Sending part of a fleet confirms the ships that actually went, named as the fleet readout names them: "Mrrshan Fleet: Fighter to Mirak (2, 2), arrives in 3 turns" (it used to count the whole fleet).
+- The event log list (`Ctrl+Alt+E`) opens on the line you left it on; it starts on the latest only the first time.
+- In the event log list, `Enter` on "... moved from Mirak (2, 2) to (3, 1)" goes to where the ship went, not where it came from.
+- Combat squares end with their coordinates, "(3, 4)", as galaxy map cells do.
+- `Enter` on a tech you cannot pick on the research screen ("Improved Space Scanner: unavailable") is no longer written to the event log.
+
 ## V0.2.2
 
 ### Combat

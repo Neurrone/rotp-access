@@ -394,6 +394,8 @@ final class ShipBattleScreen extends GameScreen {
                 parts.add(option);
             }
         }
+        // Coordinates end every cell, as on the galaxy map (owner, 2026-12-02).
+        parts.add(Battle.position(x, y));
         return String.join(", ", parts);
     }
 

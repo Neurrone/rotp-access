@@ -97,7 +97,7 @@ These are settled: don't ask about them again. `plan.md` holds the design detail
 - No key for the game's Ctrl x20 step on the governor's auto counts.
 - The ROTP Access button is the first entry of the game's settings pages (main menu Settings, in-game options, the hot-seat display page) (2026-11-29).
 - Usage hints describe a control's other clicks only, never the arrows (2026-11-29). Left/Right step a control only where the game has a wheel step or drawn previous/next arrows for it; choices the game draws separately (the species screen's colour squares, the main menu's languages) are separate choices, each clicked as the mouse does.
-- Map cells always end with their coordinates, "(x, y)", on the galaxy and History maps; an empty cell says only them (owner, 2026-11-29; replaces the plan's ES2 rule of coordinates on empty cells only).
+- Map cells always end with their coordinates, "(x, y)", on the galaxy and History maps; an empty cell says only them (owner, 2026-11-29; replaces the plan's ES2 rule of coordinates on empty cells only); the combat grid's squares too (owner, 2026-12-02).
 - Shift+Tab is the previous section everywhere, also in the map's panels; Escape alone goes back to the map cursor (owner, 2026-11-29).
 - Slider buffers never hold the On-demand Advisor's text (upcomingResult()[1]): the game shows it only while the advisor is on, and AdvisorWatch speaks it then.
 - The species screen's empire colour and the main menu's language are dropdowns (module game/Dropdown) (owner, 2026-11-29).

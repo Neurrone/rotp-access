@@ -402,7 +402,8 @@ final class AllocateScreen extends GameScreen {
                     status = status == null ? Loc.get("ui", "state.selected")
                             : status + ", " + Loc.get("ui", "state.selected");
                 }
-                Narrate.say(Events.RESULT, status == null ? tech.name()
+                // Nothing happened: read back, not an event for the log (owner, 2026-12-02).
+                rotpa.module.Speech.say(status == null ? tech.name()
                         : Loc.get("ui", "tech.not_selectable", "tech", tech.name(), "status", status));
                 return;
             }

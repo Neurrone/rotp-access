@@ -590,7 +590,13 @@ final class Glance {
      * Fighters, Destroyer" (owner, 2026-12-02).
      */
     static String fleetName(ShipFleet fl) {
-        String ships = composition(fl);
+        return fl instanceof SpaceMonster ? fleetTitle(fl)
+                : fleetName(fl, fl.visibleShips(GameMap.player().id));
+    }
+
+    /** The fleet named with these counts per design (ships it sent off): "Human Fleet: Fighter". */
+    static String fleetName(ShipFleet fl, int[] counts) {
+        String ships = composition(fl, counts);
         return ships.isEmpty() ? fleetTitle(fl)
                 : Loc.get("ui", "map.fleet.named", "fleet", fleetTitle(fl), "ships", ships);
     }
@@ -600,9 +606,13 @@ final class Glance {
         if (fl instanceof SpaceMonster) {
             return "";
         }
+        return composition(fl, fl.visibleShips(GameMap.player().id));
+    }
+
+    // The stacks of these counts per design, by the fleet's designs.
+    private static String composition(ShipFleet fl, int[] visible) {
         Empire pl = GameMap.player();
         boolean contact = fl.empire().isPlayer() || fl.empire().isMonster() || pl.hasContacted(fl.empId());
-        int[] visible = fl.visibleShips(pl.id);
         List<String> out = new ArrayList<String>();
         for (int i = 0; i < visible.length; i++) {
             if (visible[i] <= 0) {

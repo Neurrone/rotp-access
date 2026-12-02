@@ -538,17 +538,28 @@ final class Targeting {
         switch (kind) {
             case FLEET: {
                 ShipFleet sel = selectedFleet();
-                ShipFleet sending = sendingFleet();
-                String what = Glance.fleetTitle(sending) + ", " + Glance.ships(sending.numShips());
                 boolean redirect = sel.inTransit();
+                int[] before = counts(sel);
                 main.clickingOnSprite(sys, 1, false, true, false, null);
                 main.map().repaint();
                 ShipFleet sent = fleetBoundFor(sys, redirect);
                 if (sent == null) {
                     return Result.failed("fleet order to " + sys.name());
                 }
+                // The ships that went, as the game moved them, named as the fleet's
+                // readout names them: "Mrrshan Fleet: Fighter" (owner, 2026-12-02).
+                // The whole fleet went when the fleet itself is now bound there
+                // (or was merged away); else what left it.
+                int[] went = before;
+                if (!sel.isEmpty() && sel.destSysId() != sys.id) {
+                    int[] after = counts(sel);
+                    went = new int[before.length];
+                    for (int i = 0; i < went.length; i++) {
+                        went[i] = Math.max(0, before[i] - after[i]);
+                    }
+                }
                 return Result.done(Loc.get("ui", redirect ? "target.fleet.redirected" : "target.fleet.sent",
-                        "fleet", what, "system", Glance.place(sys.id),
+                        "fleet", Glance.fleetName(sel.isEmpty() ? sent : sel, went), "system", Glance.place(sys.id),
                         "eta", Glance.eta(sent.isDeployed() ? sent.travelTurnsAdjusted(sys)
                                 : sent.travelTurnsRemainingAdjusted())), false);
             }
@@ -591,6 +602,15 @@ final class Targeting {
                         "dest", Glance.place(now.id)), false);
             }
         }
+    }
+
+    // A fleet's ship counts per design.
+    private static int[] counts(ShipFleet fl) {
+        int[] out = new int[rotp.model.ships.ShipDesignLab.MAX_DESIGNS];
+        for (int i = 0; i < out.length; i++) {
+            out[i] = fl.num(i);
+        }
+        return out;
     }
 
     // The player's fleet now bound for the star: deployed there, or redirected in flight.
