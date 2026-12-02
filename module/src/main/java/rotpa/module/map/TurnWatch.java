@@ -202,6 +202,15 @@ final class TurnWatch {
         }
         // One line each (owner, 2026-12-02: no summaries).
         out.addAll(seen);
+        // Other ships seen at both looks that changed cell: from where to where,
+        // a star where the cell holds one, else the cell (owner, 2026-12-02).
+        for (Map.Entry<Object, Long> e : b.cells.entrySet()) {
+            Long was = a.cells.get(e.getKey());
+            if (was != null && !was.equals(e.getValue())) {
+                out.add(Loc.get("ui", "turn.moved", "ship", b.names.get(e.getKey()),
+                        "from", a.wheres.get(e.getKey()), "to", b.wheres.get(e.getKey())));
+            }
+        }
         // The player's fleets that were under way and are now in orbit at their destination.
         for (Map.Entry<Object, Integer> e : a.ownMoving.entrySet()) {
             int dest = e.getValue();
@@ -240,24 +249,15 @@ final class TurnWatch {
                 out.add(Loc.get("ui", "turn.owner.taken", "system", name, "empire", race(now)));
             }
         }
-        // Ship range.
-        List<String> entered = new ArrayList<String>();
-        List<String> left = new ArrayList<String>();
-        for (Integer id : b.inRange) {
-            if (!a.inRange.contains(id)) {
-                entered.add(Glance.place(id));
+        // Ship range, in the side panel's bands: in range, with reserve fuel tanks, out.
+        for (Map.Entry<Integer, Integer> e : b.range.entrySet()) {
+            Integer was = a.range.get(e.getKey());
+            int now = e.getValue();
+            if (was == null || was == now) {
+                continue;
             }
-        }
-        for (Integer id : a.inRange) {
-            if (!b.inRange.contains(id)) {
-                left.add(Glance.place(id));
-            }
-        }
-        for (String one : entered) {
-            out.add(Loc.get("ui", "turn.range.in", "system", one));
-        }
-        for (String one : left) {
-            out.add(Loc.get("ui", "turn.range.out", "system", one));
+            String key = now == 2 ? "turn.range.in" : now == 1 ? "turn.range.reserve" : "turn.range.out";
+            out.add(Loc.get("ui", key, "system", Glance.place(e.getKey())));
         }
         // Threatened colonies (the game's F7 list).
         for (Integer id : b.threatened) {
@@ -288,7 +288,12 @@ final class TurnWatch {
         final Map<Object, String> ownNames = new HashMap<Object, String>();
         final Set<Integer> ownOrbiting = new HashSet<Integer>();
         final Map<Integer, Integer> owners = new HashMap<Integer, Integer>();
-        final Set<Integer> inRange = new HashSet<Integer>();
+        // Each system's range band: 2 in range, 1 with reserve fuel tanks, 0 out.
+        final Map<Integer, Integer> range = new HashMap<Integer, Integer>();
+        // Other ships: the 1-ly cell each is in, where that is said, its name.
+        final Map<Object, Long> cells = new HashMap<Object, Long>();
+        final Map<Object, String> wheres = new HashMap<Object, String>();
+        final Map<Object, String> names = new HashMap<Object, String>();
         final Set<Integer> threatened = new HashSet<Integer>();
         // Systems within the player's scanners (Empire.canScanTo) at this look.
         final Set<Integer> scanned = new HashSet<Integer>();
@@ -306,8 +311,14 @@ final class TurnWatch {
                 if (pl.canScanTo(sys)) {
                     s.scanned.add(i);
                 }
-                if (pl.sv.inShipRange(i)) {
-                    s.inRange.add(i);
+                s.range.put(i, pl.sv.inShipRange(i) ? 2 : pl.sv.inScoutRange(i) ? 1 : 0);
+            }
+            rotpa.core.map.MapFrame f = GameMap.frame();
+            Map<Long, Integer> stars = new HashMap<Long, Integer>();
+            for (int i = 0; i < g.numStarSystems(); i++) {
+                StarSystem sys = g.system(i);
+                if (sys != null && !pl.hiddenSystem(sys)) {
+                    stars.put(cell(GameMap.cellEast(f, sys.x()), GameMap.cellNorth(f, sys.y())), i);
                 }
             }
             for (ShipFleet fl : g.ships.allFleets(pl.id)) {
@@ -337,7 +348,15 @@ final class TurnWatch {
                     continue; // allies' comings and goings are not news
                 }
                 String line = line(sh);
-                s.others.put(sh, seenLine(sh, line));
+                int east = GameMap.cellEast(f, sh.x());
+                int north = GameMap.cellNorth(f, sh.y());
+                long cell = cell(east, north);
+                Integer star = stars.get(cell);
+                String where = star != null ? Glance.place(star) : Glance.coords(east, north);
+                s.others.put(sh, seenLine(sh, line, where));
+                s.cells.put(sh, cell);
+                s.wheres.put(sh, where);
+                s.names.put(sh, name(sh));
                 if (sh.inTransit() && pl.knowETA(sh) && sh.destSysId() >= 0 && pl.sv.empId(sh.destSysId()) == pl.id) {
                     s.incoming.put(sh, line);
                 }
@@ -346,6 +365,20 @@ final class TurnWatch {
                 s.threatened.add(sys.id);
             }
             return s;
+        }
+
+        private static long cell(int east, int north) {
+            return ((long) east << 32) ^ (north & 0xffffffffL);
+        }
+
+        private static String name(Ship sh) {
+            if (sh instanceof SpaceMonster) {
+                return ((SpaceMonster) sh).name();
+            }
+            if (sh instanceof ShipFleet) {
+                return Glance.fleetName((ShipFleet) sh);
+            }
+            return Glance.transportTitle((rotp.model.galaxy.Transport) sh);
         }
 
         private static String line(Ship sh) {
@@ -361,18 +394,12 @@ final class TurnWatch {
         // "Newly seen: <ship>": a ship between stars says where first ("Newly
         // seen at (4, 0): ..."), so a line's first coordinates are where it
         // happened (the event list's Enter goes there).
-        private static String seenLine(Ship sh, String line) {
-            if (!sh.inTransit()) {
-                StarSystem at = sh instanceof ShipFleet ? ((ShipFleet) sh).system() : null;
-                if (at != null && !((ShipFleet) sh).isOrbiting()) {
-                    // Leaving its star (deployed): the star is where it was seen.
-                    return Loc.get("ui", "turn.seen.at", "coords", Glance.place(at.id), "item", line);
-                }
+        private static String seenLine(Ship sh, String line, String where) {
+            boolean orbiting = sh instanceof ShipFleet && ((ShipFleet) sh).isOrbiting();
+            if (orbiting) {
                 return Loc.get("ui", "turn.seen", "item", line);
             }
-            rotpa.core.map.MapFrame f = GameMap.frame();
-            return Loc.get("ui", "turn.seen.at", "coords",
-                    Glance.coords(GameMap.cellEast(f, sh.x()), GameMap.cellNorth(f, sh.y())), "item", line);
+            return Loc.get("ui", "turn.seen.at", "coords", where, "item", line);
         }
     }
 }

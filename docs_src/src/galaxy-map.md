@@ -128,16 +128,17 @@ Two of the map's prompts cover several systems, one at a time: the newly scouted
 When the turn is over you hear the turn summary, for example "Turn 42. 3 events" and the events. It holds what the game does not announce on its own:
 
 - other empires' or monsters' fleets newly seen, or newly heading for your systems, with their arrival
+- other empires' or monsters' fleets that moved, from where to where: "Sakkra Fleet: Gecko moved from Mirak (2, 2) to (3, 1)" (a star where the cell holds one, else the cell)
 - your fleets that arrived
 - systems that changed owner or were colonized, where you can see them
-- systems that came into or left your ships' range
+- systems that came into or left your ships' range: "Mirak (2, 1) now in range", "now in range with reserve fuel tanks", "left range"
 - colonies newly under threat, or no longer threatened
 
-Every item is also a line in the log buffer, one per fleet or system, and every place in it has its coordinates ("Mirak (2, 1) came into range"). A quiet turn says only the new turn and year, and adds nothing to the log.
+Every item is also a line in the log buffer, one per fleet or system, and every place in it has its coordinates ("Discovered Human colony Earth (3, 4)"). A quiet turn says only the new turn and year, and adds nothing to the log.
 
 ## Event log list
 
-`Ctrl+Alt+E` on the game screen opens the event log as a list, the latest event focused. Each turn is a region headed "Turn 82". `Enter` on an event that has a place moves the map cursor there and returns to the galactic map. `Escape` closes the list. Elsewhere in a game the key says "unavailable".
+`Ctrl+Alt+E` on the game screen opens the event log as a list, the latest event focused. Each turn is a region headed "Turn 82". `Enter` on an event that has a place moves the map cursor there and returns to the galactic map. `Escape` closes the list. Elsewhere the key does nothing. The navigation bar also has an Event log button, just before Next Turn; it names the key as it is bound now.
 
 ## Game hotkeys on the map
 

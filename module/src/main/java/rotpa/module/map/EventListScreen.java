@@ -26,6 +26,12 @@ import rotpa.module.game.GameText;
 public final class EventListScreen extends AccessScreen {
     private static final Pattern COORDS = Pattern.compile("\\((-?\\d+), (-?\\d+)\\)");
 
+    /** Its key (rebindable), for the navigation bar's button label. */
+    static rotpa.core.input.InputAction key;
+
+    /** The list of the module now loaded, for the navigation bar's button. */
+    static EventListScreen live;
+
     private final GalaxyMap map;
     private final Supplier<List<String>> lines;
     private boolean open;
@@ -33,6 +39,14 @@ public final class EventListScreen extends AccessScreen {
     EventListScreen(GalaxyMap map, Supplier<List<String>> lines) {
         this.map = map;
         this.lines = lines;
+        live = this;
+    }
+
+    /** The navigation bar's button: "Event log, Ctrl+Alt+E" (the keys as bound now). */
+    static String buttonLabel() {
+        String keys = key == null ? "" : key.keysDisplay();
+        return keys.isEmpty() ? Loc.get("ui", "eventlist.title")
+                : Loc.get("ui", "eventlist.button", "keys", keys);
     }
 
     /** Ctrl+Alt+E: open the list (or close it). */

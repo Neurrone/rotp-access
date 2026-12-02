@@ -10,18 +10,20 @@
 ### Fleets and routes
 
 - Fleets say what they hold, as the fleet panel shows it: "Human Fleet: Colony Ship", "Human Fleet: 2 Destroyers", "Human Fleet: 2 Fighters, Destroyer"; before contact, hull sizes ("Unknown Fleet: 2 small ships"). This is used everywhere a fleet is read: the map, the scanner, the picker, the log.
-- A fleet under way says "3 turns to Sol (0, 0)". Where the game hides another empire's destination it says only "In transit" (no more "Scanners cannot determine destination").
+- A fleet under way says "3 turns to Sol (0, 0)". Where the game hides another empire's destination it says nothing about it between stars, and "In transit" as it leaves a star (no more "Scanners cannot determine destination").
 - The scanner says where a fleet is: "In orbit at Mirak (2, 1)".
 - Routes: a star's cell lists the fleets bound for it, "Psilon Fleet: Colony Ship, arrives in 2 turns", for yours and for others' where the game shows their destination. Cells in between say "On route: Psilon Fleet: Colony Ship to orange star (0, -3)". The fleet's own cell no longer repeats its route, and the distances along the route are gone.
 - Transports and monsters under way also say "3 turns to Sol (0, 0)".
 
 ### Event log
 
-- `Ctrl+Alt+E` on the game screen opens the event log as a list: a region per turn, the latest event focused. `Enter` on an event with a place moves the map cursor there and returns to the galactic map.
+- `Ctrl+Alt+E` on the game screen opens the event log as a list: a region per turn, the latest event focused. `Enter` on an event with a place moves the map cursor there and returns to the galactic map. The navigation bar has an Event log button just before Next Turn.
+- Other empires' and monsters' ships that move are logged: "Sakkra Fleet: Gecko moved from Mirak (2, 2) to (3, 1)".
+- Range changes say "Mirak (2, 1) now in range", "now in range with reserve fuel tanks" or "left range".
 - "Turn processing" is still spoken but no longer added to the event log.
 - Nothing is summarised: one line per fleet seen and per system coming into or leaving range (it used to stop after four with "and 2 more").
-- Every place has its coordinates: "Mirak (2, 1) came into range", "Mrrshan Fleet: Scout arrived at Kitalpha (4, -5)", "Newly seen at (4, 0): Sakkra Fleet: Gecko", "Alert, Fierias (0, 0): ...".
-- An existing colony seen for the first time (a scout comes into range) is logged as "Earth (3, 4): Human colony seen", not "Earth colonized by the Human".
+- Every place has its coordinates: "Mrrshan Fleet: Scout arrived at Kitalpha (4, -5)", "Newly seen at Mirak (2, 2): Sakkra Fleet: Gecko", "Alert, Fierias (0, 0): ...".
+- An existing colony seen for the first time (a scout comes into range) is logged as "Discovered Human colony Earth (3, 4)", not "Earth colonized by the Human".
 - A turn's prompts and reports come under that turn's "Turn 82:" line.
 
 ### Colony panel
@@ -35,6 +37,7 @@
 - The release zip no longer puts `rotp-access-changelog.md` in the game folder; the changelog is a page of the guide in `rotp-access-docs`.
 - The research prompt's choices ("Select the next weapon technology...") are buttons.
 - `Tab` on a screen with only one section plays the wrap sound.
+- Pressing Next Turn no longer says "unavailable" as the bar greys.
 
 ## V0.2.1
 

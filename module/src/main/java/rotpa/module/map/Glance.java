@@ -732,9 +732,14 @@ final class Glance {
                     parts.add(GameText.t("MAIN_FLEET_RETREATING"));
                 }
                 parts.add(turnsTo(fl.travelTurnsRemainingAdjusted(), fl.destSysId()));
-            } else {
-                parts.add(GameText.t(fl.retreating() ? "MAIN_FLEET_RETREATING" : "MAIN_FLEET_IN_TRANSIT"));
+            } else if (fl.retreating()) {
+                parts.add(GameText.t("MAIN_FLEET_RETREATING"));
+            } else if (!fl.inTransit()) {
+                // Leaving a star, destination hidden: the cell holds the star, so say it moves.
+                parts.add(GameText.t("MAIN_FLEET_IN_TRANSIT"));
             }
+            // Between stars with a hidden destination: nothing; being there says it moves
+            // (owner, 2026-12-02: "In transit" there is noise).
         } else if (fl.isDeployed()) {
             parts.add(GameText.t(fl.retreating() && fl.empire().isPlayer() ? "MAIN_FLEET_RETREATING"
                     : "MAIN_FLEET_DEPLOYED"));
@@ -804,8 +809,6 @@ final class Glance {
         parts.add(GameText.t("MAIN_TRANSPORTS_COUNT", String.valueOf(tr.launchSize())));
         if (pl.knowETA(tr) && tr.destination() != null) {
             parts.add(turnsTo(tr.travelTurnsRemainingAdjusted(), tr.destSysId()));
-        } else {
-            parts.add(GameText.t("MAIN_FLEET_IN_TRANSIT"));
         }
         return String.join(", ", parts);
     }
@@ -815,8 +818,9 @@ final class Glance {
         List<String> parts = new ArrayList<String>();
         parts.add(m.name());
         if (m.inTransit()) {
-            parts.add(pl.knowETA(m) && m.destSysId() >= 0 ? turnsTo(m.travelTurnsRemainingAdjusted(), m.destSysId())
-                    : GameText.t("MAIN_FLEET_IN_TRANSIT"));
+            if (pl.knowETA(m) && m.destSysId() >= 0) {
+                parts.add(turnsTo(m.travelTurnsRemainingAdjusted(), m.destSysId()));
+            }
         } else {
             parts.add(GameText.t("MAIN_FLEET_IN_ORBIT"));
         }

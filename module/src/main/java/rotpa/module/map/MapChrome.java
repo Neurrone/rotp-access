@@ -421,6 +421,12 @@ public final class MapChrome {
                 }
             }
         }
+        // The mod's Event log button, drawn nowhere, just before Next Turn (owner, 2026-12-02).
+        if (EventListScreen.live != null) {
+            NodeVtable log = GameControls.button(EventListScreen::buttonLabel, null, null);
+            log.onActivate = () -> EventListScreen.live.toggle();
+            b.addItem(ControlId.structural("main-button:event-log"), log);
+        }
         final AdviceBox next = Reflect.get(panel, "nextTurnBox");
         if (next != null) {
             b.addItem(ControlId.structural("main-button:next"),
@@ -432,6 +438,13 @@ public final class MapChrome {
     private static NodeVtable barButton(final java.awt.Component panel, Supplier<String> label, final AdviceBox box,
             final String helpKey) {
         NodeVtable vt = GameControls.button(label, () -> !GameSession.performingTurn(), null);
+        // "unavailable" is said on landing during a turn, but not as the turn
+        // starts: Next Turn's press greys the bar, and "Turn processing" says so.
+        List<NodeAnnouncement> parts = new ArrayList<NodeAnnouncement>();
+        for (NodeAnnouncement a : vt.announcements) {
+            parts.add(AnnouncementKinds.ENABLED.equals(a.kind) ? new NodeAnnouncement(a.text, false, a.kind) : a);
+        }
+        vt.announcements = parts;
         // No details: the button's help (helpKey) is drawn only by the On-demand Advisor
         // (AdviceBox MINOR_HELP), which AdvisorWatch speaks while it is on.
         vt.hotspot = new Hotspot(panel, () -> box.width <= 0 ? null : new Rectangle(box));
