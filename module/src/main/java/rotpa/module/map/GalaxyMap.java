@@ -119,6 +119,15 @@ public final class GalaxyMap {
     private int[] showPending;
 
     /** The event list's Enter: the cursor to this cell and focus on the galactic map, which reads it. */
+    // An order's read-back: all of it spoken; only an order the game applied
+    // kept in the log, without the sweep's ending (navigation, not an event).
+    private void orderResult(String ended, Targeting.Result r, boolean keep) {
+        events.announce(Events.RESULT, join(ended, r.text()), true);
+        if (keep && r.ok()) {
+            events.keep(Events.RESULT, r.text());
+        }
+    }
+
     void showCell(int east, int north) {
         showPending = new int[] {east, north};
     }
@@ -1504,14 +1513,15 @@ public final class GalaxyMap {
         if (t.host()) {
             // The host's pane goes on: its confirm button (or the game's own next step, a dialog).
             if (!r.text().isEmpty() || ended != null) {
-                events.say(Events.RESULT, join(ended, r.text()), true);
+                orderResult(ended, r, true);
             }
             if (r.ok()) {
                 t.order.after();
             }
             return;
         }
-        events.say(Events.RESULT, join(ended, r.text()), true);
+        // The transports' destination is a step: Send, in their panel, is the order.
+        orderResult(ended, r, !r.panel());
         if (r.panel()) {
             // The order goes on in its panel: the transports' population, then Send.
             screen.examineAt(Orders.AMOUNT);

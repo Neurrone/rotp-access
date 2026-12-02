@@ -91,8 +91,14 @@ final class Orders {
         }
     }
 
+    /** An order given (transports sent, a rally point set or stopped): spoken and logged. */
     private static void said(String text) {
         Narrate.say(Events.RESULT, text);
+    }
+
+    /** A readback that changes nothing lasting (a ship count, a cancel, a refusal): spoken only. */
+    private static void echoed(String text) {
+        Narrate.announce(Events.RESULT, text);
     }
 
     // ---- fleets ----
@@ -226,7 +232,7 @@ final class Orders {
         }
         fleetPanel().newAdjustedFleet(counts);
         repaint();
-        said(Loc.plural("ui", "order.sending", total));
+        echoed(Loc.plural("ui", "order.sending", total));
     }
 
     /** The fleet's move order (orbiting: Move; deployed: change destination; in flight: redirect; retreat). */
@@ -452,7 +458,7 @@ final class Orders {
         action(b, "order.cancel", () -> GameText.t("MAIN_TRANSPORT_CANCEL"), SidePanes.spot(buttons, "cancelBox"),
                 () -> {
                     cancelOrder();
-                    said(Loc.get("ui", "order.cancelled"));
+                    echoed(Loc.get("ui", "order.cancelled"));
                 });
         b.popContext();
     }
@@ -663,7 +669,7 @@ final class Orders {
             action(b, "order.cancel", () -> GameText.t("MAIN_RALLY_CANCEL"), SidePanes.spot(buttons, "cancelBox"),
                     () -> {
                         cancelOrder();
-                        said(Loc.get("ui", "order.cancelled"));
+                        echoed(Loc.get("ui", "order.cancelled"));
                     });
         }
         b.popContext();

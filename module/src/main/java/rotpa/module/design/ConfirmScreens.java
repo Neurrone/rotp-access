@@ -105,7 +105,7 @@ final class ConfirmScreens {
                     }
                     return target.active() ? Loc.get("ui", "design.deployed", "design", target.name())
                             : Loc.get("ui", "design.not_deployed");
-                });
+                }, () -> !renaming && target.active()); // kept: a design deployed
             }
             return announced;
         }
@@ -224,7 +224,7 @@ final class ConfirmScreens {
                 announced = new Object();
                 final String name = target.name();
                 DesignResults.expect(() -> target.active() ? Loc.get("ui", "design.not_scrapped", "design", name)
-                        : Loc.get("ui", "design.scrapped", "design", name));
+                        : Loc.get("ui", "design.scrapped", "design", name), () -> !target.active()); // kept: scrapped
             }
             return announced;
         }

@@ -9,6 +9,7 @@
 - The log says "Sakkra Fleet: Gecko retreated from Cursa (4, 0) to (5, 1)" for a fleet that is retreating, instead of "moved"; `Enter` on it goes to where it went.
 - "Heading for your system" says where the ship is now, "Heading for your system, now at (4, 0): ...", and a newly seen monster always says where it is, "Newly seen at Mirak (2, 1): Space Amoeba"; `Enter` on either goes there.
 - The event log's turn headers follow the turn the game is on when each line is logged, as the game's own pages do. A colonize prompt at the start of a turn ("Turn 71. Our Colonists are orbiting Selye ...") is no longer filed under the next turn ("Turn 72").
+- The event log keeps only what the game did or told you and the orders and decisions that last. Design screen readbacks (each part chosen, copying, renaming), the History screen's replay position and play/pause, ship counts to send, cancels, refusals, the transports' destination before Send, and "Sweep ended" are spoken but no longer logged.
 - Combat squares end with their coordinates, "(3, 4)", as galaxy map cells do.
 - `Enter` on a tech you cannot pick on the research screen ("Improved Space Scanner: unavailable") is no longer written to the event log.
 

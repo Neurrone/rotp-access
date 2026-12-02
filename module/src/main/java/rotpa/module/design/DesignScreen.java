@@ -347,7 +347,8 @@ final class DesignScreen extends GameScreen {
         if (!GameControls.click(panel, area, 1, 0, "copy button")) {
             return;
         }
-        Narrate.say(Events.RESULT, Loc.get("ui", "design.copied", "design", designTitle()) + ". "
+        // An edit of the design being drawn up: spoken, not logged.
+        Narrate.announce(Events.RESULT, Loc.get("ui", "design.copied", "design", designTitle()) + ". "
                 + DesignText.totals(des()));
     }
 

@@ -35,11 +35,20 @@ public final class Narrate {
      * again (a paged prompt gone round to a page already logged).
      */
     public static void announce(String event, String text) {
+        announce(event, text, true);
+    }
+
+    /**
+     * Spoken only, as the event's settings say: a readback that is not an
+     * event (an edit on a screen, a replay's position, a refusal). See
+     * docs/decisions.md for what the log keeps.
+     */
+    public static void announce(String event, String text, boolean interrupt) {
         if (log == null) {
             ModLog.error("event before the module's log was installed: " + event + ": " + text, null);
             return;
         }
-        log.announce(event, text, true);
+        log.announce(event, text, interrupt);
     }
 
     /** Kept only, as the event's settings say: a notice whose spoken form is shorter than its log line. */

@@ -156,16 +156,15 @@ public final class HistoryScreen extends AccessScreen {
             if (line != null) {
                 if (!paused) {
                     rotpa.module.Speech.say(line); // playing: each turn supersedes the last, kept out of the log
-                } else if (onBar) {
-                    Narrate.queue(Events.NOTICE, line);
                 } else {
-                    Narrate.say(Events.NOTICE, line);
+                    // The replay's position: spoken, never logged (owner, 2026-12-03).
+                    Narrate.announce(Events.NOTICE, line, !onBar);
                 }
             }
         }
         if (lastPaused != null && lastPaused != paused) {
             lastPaused = paused;
-            Narrate.queue(Events.NOTICE, playLabel(h));
+            Narrate.announce(Events.NOTICE, playLabel(h), false);
         }
         lastPaused = paused;
     }
