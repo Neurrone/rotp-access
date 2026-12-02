@@ -8,6 +8,7 @@
 - A fleet the map draws as unarmed (a small triangle without exhaust trails) says "Unarmed": "Sakkra Fleet: Gecko, Unarmed, Enemy, Retreating". Another empire's fleet is unarmed only once every design in it has been scanned and found unarmed.
 - The log says "Sakkra Fleet: Gecko retreated from Cursa (4, 0) to (5, 1)" for a fleet that is retreating, instead of "moved"; `Enter` on it goes to where it went.
 - "Heading for your system" says where the ship is now, "Heading for your system, now at (4, 0): ...", and a newly seen monster always says where it is, "Newly seen at Mirak (2, 1): Space Amoeba"; `Enter` on either goes there.
+- The event log's turn headers follow the turn the game is on when each line is logged, as the game's own pages do. A colonize prompt at the start of a turn ("Turn 71. Our Colonists are orbiting Selye ...") is no longer filed under the next turn ("Turn 72").
 - Combat squares end with their coordinates, "(3, 4)", as galaxy map cells do.
 - `Enter` on a tech you cannot pick on the research screen ("Improved Space Scanner: unavailable") is no longer written to the event log.
 

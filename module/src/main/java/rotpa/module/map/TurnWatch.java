@@ -71,13 +71,16 @@ final class TurnWatch {
             return;
         }
         boolean now = GameSession.performingTurn();
+        // Whatever is logged goes under the turn the game is on as it is logged,
+        // the turn the game's own pages name: a turn's early prompts (colony
+        // ships that arrived, scouting) come before its clock advances, so
+        // under the turn just ended, the rest under the new one (owner,
+        // 2026-12-02). Nothing logged, no header.
+        head(g.currentTurn());
         if (now && !running) {
             running = true;
             // Spoken, not kept: the log holds the turn's events, not its banner.
             events.announce(Events.TURN, Loc.get("ui", "turn.processing"), true);
-            // The turn being processed heads whatever it logs (its prompts and
-            // reports come before its summary); nothing logged, no header.
-            head(GameMap.galaxy().currentTurn() + 1);
             return;
         }
         if (!now && running) {
