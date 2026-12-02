@@ -196,6 +196,8 @@ These are settled: don't ask about them again. `plan.md` holds the design detail
 - Pressing Next Turn does not say "unavailable" as the bar greys.
 - Design screen: a section each for the summary (under the design's name), Combat Stats, Engines, Components, Weapons, Special Devices; each part reads its whole row (space, power, cost; weapons count, damage, range). Races Status: each chart and each ranking its own section.
 - The colony panel's check box is "Urgent for governor".
+- The mod plays its own copy of the game's menu click from `<mod folder>\sounds` (the game's ogg decodes to silence); the copy is unmodified, with its CC BY-NC-ND 4.0 note.
+- Combat: no invented words. An attack that does nothing is said with the word the game draws ("Miss", "Deflected", "Immune"); nothing is said where the game draws nothing.
 - Ctrl+Alt+E opens the event log as a list (replaces "There is no event-log hotkey"): see keymap.md.
 - Escape in a battle does nothing (the game's Escape auto-resolves); on the results page it continues.
 - Every choice of a mid-turn event or prompt is a button.

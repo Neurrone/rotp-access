@@ -41,6 +41,7 @@ try {
         "-Drotpa.dev=1" "-Drotpa.dev.port=$Port" `
         "-Drotpa.module=$moduleJar" `
         "-Djna.library.path=$prismDir" `
+        "-Drotpa.sounds=$(Join-Path $root 'sounds')" `
         -cp "rotp.jar;$replJar" `
         rotp.Rotp $arg
 } finally {

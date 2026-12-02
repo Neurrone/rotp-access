@@ -33,6 +33,7 @@ public final class RotpaAgent {
             ModLog.setSink(file::write);
         }
         keepAccessBridgeOut();
+        markHome();
         ModLog.info("agent starting on java " + System.getProperty("java.version")
                 + " (" + System.getProperty("java.vm.name") + ")");
         try {
@@ -64,6 +65,21 @@ public final class RotpaAgent {
         ModLog.info("Java Access Bridge kept out of the game (-Drotpa.accessBridge=on keeps it)");
     }
 
+    // The agent jar's folder (a player's <game>\mods\rotp-access) as rotpa.home,
+    // where the module finds its sounds folder; a value already set is kept.
+    private static void markHome() {
+        if (System.getProperty("rotpa.home") != null) {
+            return;
+        }
+        try {
+            java.io.File jar = new java.io.File(
+                    RotpaAgent.class.getProtectionDomain().getCodeSource().getLocation().toURI());
+            System.setProperty("rotpa.home", jar.getParentFile().getAbsolutePath());
+        } catch (Exception e) {
+            ModLog.error("cannot find the agent jar's folder; the mod's sounds will not be found", e);
+        }
+    }
+
     /** Hooked methods whose entry is queued as a game event (all overloads). */
     private static final String[][] ENTER = {
             {"rotp.model.game.GameSession", "loadSession"},
@@ -88,6 +104,9 @@ public final class RotpaAgent {
      */
     private static final String[][] SYNC = {
             {"rotp.model.combat.ShipCombatManager", "turnDone"},
+            // The word the game draws over a stack an attack did not damage ("Miss",
+            // "Deflected", "Immune"): the narrator says it as the game shows it.
+            {"rotp.model.combat.CombatStack", "drawAttackResult"},
             // Every string the game draws through its text helper (its shadowed and
             // bordered strings call it too): the module records where (DrawnText).
             {"rotp.util.Base", "drawString"},

@@ -6,7 +6,7 @@
 #                      build_docs.ps1 (open rotp-access-docs\index.html; works offline)
 #   (no changelog file here: CHANGELOG.md is a page of the docs)
 #   mods\rotp-access\  rotpa-host-all.jar, rotpa-module.jar, prism.dll,
-#                      Prism's LICENSES\, deploy.ps1
+#                      Prism's LICENSES\, deploy.ps1, sounds\
 # Adapted from snd-access's build_release.ps1 (docs/reuse-provenance.md).
 param(
     [switch]$NoBuild,
@@ -90,6 +90,8 @@ foreach ($k in $files.Keys) {
 }
 # Prism is MPL-2.0 (plus its dependencies' licenses); they ship beside the dll.
 Copy-Item -Path (Join-Path $root 'third_party\prism\LICENSES') -Destination (Join-Path $stageDir 'mods\rotp-access\LICENSES') -Recurse
+# The mod's copy of the game's menu click (the game's own decodes to silence), with its licence note.
+Copy-Item -Path (Join-Path $root 'sounds') -Destination (Join-Path $stageDir 'mods\rotp-access\sounds') -Recurse
 Copy-Item -Path $bookDir -Destination (Join-Path $stageDir 'rotp-access-docs') -Recurse
 
 $zipPath = Join-Path $releaseDir "RotpAccess-v$version.zip"

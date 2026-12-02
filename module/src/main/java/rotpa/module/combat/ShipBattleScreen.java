@@ -166,6 +166,13 @@ final class ShipBattleScreen extends GameScreen {
         announceTurn();
     }
 
+    /** The game draws an attack's result over a stack (the host's SYNC hook). */
+    void attackResult(CombatStack target, float dmg, String result) {
+        if (Battle.mgr(Battle.ui()) == battle && battle != null) {
+            narrator.attackResult(target, dmg, result);
+        }
+    }
+
     /** The game ends a stack's turn (the host's SYNC hook, EDT). */
     void turnDone(CombatStack st) {
         ShipBattleUI ui = Battle.ui();

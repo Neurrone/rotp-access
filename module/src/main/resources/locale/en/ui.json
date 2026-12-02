@@ -967,7 +967,6 @@
   "combat.weapons_ready": "weapons ready: {weapons}",
   "combat.no_weapons_ready": "no weapons ready",
   "combat.turn_of": "{name}: {changes}",
-  "combat.no_change": "{name}: no change",
   "combat.nothing_dir": "Nothing {direction}",
   "combat.change.stack": "{name}, {changes}",
   "combat.change.lost": "lost {count} ships, {left} left",

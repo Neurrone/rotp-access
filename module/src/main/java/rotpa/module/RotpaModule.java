@@ -309,7 +309,7 @@ public class RotpaModule implements ModModule {
         }
         // Hot seat resolves battles under the cover: nothing of them is narrated there.
         if (state != null && state.enabled() && !covered()) {
-            rotpa.module.combat.Combat.gameCall(method, args);
+            rotpa.module.combat.Combat.gameCall(method, self, args);
         }
     }
 

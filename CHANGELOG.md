@@ -4,6 +4,7 @@
 
 ### Combat
 
+- An attack that does no damage says the word the game draws over the target, "your Scout at (0, 4), Miss" (or "Deflected", "Immune"), with the game's animations on. The mod's "no change" line is gone.
 - `Escape` during a battle does nothing (it used to resolve the battle at once). On the results page it still continues.
 - Arrow keys on the battle bar or the action list could crash the game (an "Index -1 out of bounds" error report). They no longer reach the game there.
 
@@ -44,6 +45,7 @@
 - The release zip no longer puts `rotp-access-changelog.md` in the game folder; the changelog is a page of the guide in `rotp-access-docs`.
 - The research prompt's choices ("Select the next weapon technology...") are buttons.
 - `Tab` on a screen with only one section plays the wrap sound.
+- The wrap sound (the game's menu click) is heard at last. The game's own copy decodes to silence, so the mod plays its own copy from `mods\rotp-access\sounds`.
 - Pressing Next Turn no longer says "unavailable" as the bar greys.
 
 ## V0.2.1

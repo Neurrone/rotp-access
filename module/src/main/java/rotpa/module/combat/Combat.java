@@ -57,8 +57,17 @@ public final class Combat {
         battle.paintedBattle(ui);
     }
 
-    /** A SYNC-hooked game call (Dispatcher.gameCall): a stack's turn ending. EDT only. */
-    public static void gameCall(String method, Object[] args) {
+    /**
+     * A SYNC-hooked game call (Dispatcher.gameCall): a stack's turn ending
+     * (EDT only), or the game drawing an attack's result over a stack (any
+     * thread: the game's auto-play fires on its own).
+     */
+    public static void gameCall(String method, Object self, Object[] args) {
+        if (battle != null && method.endsWith("CombatStack.drawAttackResult") && args != null && args.length == 6
+                && self instanceof rotp.model.combat.CombatStack && args[4] instanceof Float) {
+            battle.attackResult((rotp.model.combat.CombatStack) self, (Float) args[4], (String) args[5]);
+            return;
+        }
         if (battle == null || !SwingUtilities.isEventDispatchThread() || args == null || args.length < 1
                 || !method.endsWith("ShipCombatManager.turnDone")) {
             return;

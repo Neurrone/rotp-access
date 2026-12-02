@@ -49,6 +49,9 @@ final class Narrator {
     private CombatStack actor;
     private String actorName;
     private boolean reportEmpty;
+    // The words the game drew over stacks an attack did not damage, this segment
+    // ("enemy Gecko at (5, 2), Miss"); the auto-play thread adds to it too.
+    private final List<String> drawnResults = java.util.Collections.synchronizedList(new ArrayList<String>());
 
     Narrator(CombatLog events) {
         this.events = events;
@@ -147,7 +150,29 @@ final class Narrator {
         open(mgr.currentStack());
     }
 
+    /**
+     * The game drew result over target (CombatStack.drawAttackResult): a
+     * damage figure ("-5", said through the hit points that changed) or the
+     * word for an attack that did nothing, kept to be said with the segment.
+     * Drawn only with the game's animations on, so said only then.
+     */
+    void attackResult(CombatStack target, float dmg, String result) {
+        if (dmg > 0 || result == null || result.trim().isEmpty() || target == null) {
+            return;
+        }
+        if (result.equals(GameText.t("SHIP_COMBAT_DESTROYED"))) {
+            return; // the bomb's "Destroyed": the snapshots say what was destroyed
+        }
+        String line = Loc.get("ui", "combat.change.stack", "name", label(target), "changes", result.trim());
+        synchronized (drawnResults) {
+            if (!drawnResults.contains(line)) {
+                drawnResults.add(line);
+            }
+        }
+    }
+
     private void open(CombatStack cur) {
+        drawnResults.clear();
         reportEmpty = false;
         actor = cur;
         actorName = cur == null ? null : label(cur);
@@ -156,12 +181,12 @@ final class Narrator {
 
     private void close(boolean interrupt) {
         List<String> changes = diff(base, snap());
+        synchronized (drawnResults) {
+            changes.addAll(drawnResults); // what the game drew where nothing changed: "Miss"
+            drawnResults.clear();
+        }
         if (changes.isEmpty()) {
-            if (interrupt && reportEmpty && actorName != null) {
-                // The player's own action changed nothing on the grid (a miss): say so.
-                events.say(Loc.get("ui", "combat.no_change", "name", actorName), true);
-            }
-            return;
+            return; // nothing changed and the game drew nothing: nothing to say
         }
         String text = String.join(". ", changes);
         String line = actorName == null ? text : Loc.get("ui", "combat.turn_of", "name", actorName, "changes", text);

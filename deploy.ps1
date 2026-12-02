@@ -4,7 +4,7 @@
 #
 # Install:
 #  - copies rotpa-host-all.jar, rotpa-module.jar, prism.dll and Prism's
-#    licenses into <game>\mods\rotp-access\;
+#    licenses, and the mod's sounds folder into <game>\mods\rotp-access\;
 #  - for each rotp*.exe, writes the mod's block into <exe name>.l4j.ini, the
 #    file launch4j reads extra JVM options from. An ini the player already had
 #    is backed up once as <ini>.rotpa-backup; when there was none, an empty
@@ -175,8 +175,10 @@ if ($Uninstall) {
             $p = Join-Path $modDir $f
             if (Test-Path -LiteralPath $p) { Remove-Item -LiteralPath $p -Force }
         }
-        $lic = Join-Path $modDir 'LICENSES'
-        if (Test-Path -LiteralPath $lic) { Remove-Item -LiteralPath $lic -Recurse -Force }
+        foreach ($d in @('LICENSES', 'sounds')) {
+            $p = Join-Path $modDir $d
+            if (Test-Path -LiteralPath $p) { Remove-Item -LiteralPath $p -Recurse -Force }
+        }
         if ($RemoveSettings) {
             foreach ($f in @('settings.json', 'settings.broken.json')) {
                 $p = Join-Path $modDir $f
@@ -211,6 +213,7 @@ if ($inRelease) {
     $src = @{}
     foreach ($f in $modFiles) { $src[$f] = Join-Path $PSScriptRoot $f }
     $licSrc = Join-Path $PSScriptRoot 'LICENSES'
+    $soundsSrc = Join-Path $PSScriptRoot 'sounds'
 } else {
     if (-not (Test-Path -LiteralPath (Join-Path $PSScriptRoot 'settings.gradle'))) {
         Fail "neither a release (the mod's jars next to this script) nor the mod's source tree: $PSScriptRoot"
@@ -229,7 +232,9 @@ if ($inRelease) {
         'deploy.ps1'         = Join-Path $PSScriptRoot 'deploy.ps1'
     }
     $licSrc = Join-Path $PSScriptRoot 'third_party\prism\LICENSES'
+    $soundsSrc = Join-Path $PSScriptRoot 'sounds'
 }
+if (-not (Test-Path -LiteralPath $soundsSrc)) { Fail "missing the mod's sounds folder: $soundsSrc" }
 foreach ($f in $modFiles) {
     if (-not (Test-Path -LiteralPath $src[$f])) { Fail "missing mod file: $($src[$f])" }
 }
@@ -243,6 +248,10 @@ if (-not $sameDir) {
         if (Test-Path -LiteralPath $licDst) { Remove-Item -LiteralPath $licDst -Recurse -Force }
         Copy-Item -LiteralPath $licSrc -Destination $licDst -Recurse
     }
+    # The mod's own copies of game sounds the game cannot play (its menu click).
+    $soundsDst = Join-Path $modDir 'sounds'
+    if (Test-Path -LiteralPath $soundsDst) { Remove-Item -LiteralPath $soundsDst -Recurse -Force }
+    Copy-Item -LiteralPath $soundsSrc -Destination $soundsDst -Recurse
 }
 Write-Host "Mod files in $modDir"
 
