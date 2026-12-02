@@ -20,10 +20,17 @@ When a technology is discovered, traded, stolen or recovered, its page is spoken
 
 ## Ship design
 
-The design screen, the game's `D` key on the map, has three sections.
+The design screen, the game's `D` key on the map, has these sections.
 
 - **Slots**: the prototype and the six design slots, each with its copy and default-design controls.
-- **Design**: the selected design, one row per part: hull size, image, tint, engine, computer, armour, shield, ECM, manoeuvre, four weapon banks with their counts, and three specials. Then its stats, as the screen draws them. The ship image is a dropdown of its six pictures ("Ship image, dropdown, 3 of 6"); the tint is a list of the game's colour squares: `Enter` opens it, `Enter` on a colour picks it.
+- **The design's name** ("Scout"): hull size, image and tint while it is being built, then range, speed, cost, used and available space.
+- **Combat Stats**: hit points, missile and beam defence, attack level, combat speed.
+- **Engines**: the panel's description, the engine type ("Type, dropdown, Retros"), then its figures.
+- **Components**: computer, armour, shield, ECM and manoeuvre, each with its whole row: "Maneuver, Class 1, Combat Speed 1, Space 1.9, Power 2.0, Cost 0.7". An empty part says only its description.
+- **Weapons**: the four banks, each with its whole row ("Weapons 1, Nuclear Bomb, Count 3, Damage 3-12, Range 1, Space 140.3, Power 30.0, Cost 20.2, Ground Attacks Only"), then its count.
+- **Special Devices**: the three slots, each with its row ("Special Devices 1, Reserve Fuel Tanks, Space 20.0, Power 0.0, Cost 2.0, Extends Ship Range by 3 light-years").
+
+The ship image is a dropdown of its six pictures ("Ship image, dropdown, 3 of 6"); the tint is a list of the game's colour squares: `Enter` opens it, `Enter` on a colour picks it.
 - **Buttons**: create, scrap, rename, clear and the auto-design actions.
 
 On a part, `Left` and `Right` step through the choices (the game's mouse wheel on it), and `Enter` opens the game's picker for it. After every change the part's new value and the design's totals are read back: cost, space, speed and the others.

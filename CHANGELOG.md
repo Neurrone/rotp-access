@@ -19,14 +19,21 @@
 
 - `Ctrl+Alt+E` on the game screen opens the event log as a list: a region per turn, the latest event focused. `Enter` on an event with a place moves the map cursor there and returns to the galactic map. The navigation bar has an Event log button just before Next Turn.
 - Other empires' and monsters' ships that move are logged: "Sakkra Fleet: Gecko moved from Mirak (2, 2) to (3, 1)".
-- Range changes say "Mirak (2, 1) now in range", "now in range with reserve fuel tanks" or "left range".
+- Range changes say "Mirak (2, 1) now in range", "now in range with reserve fuel tanks", "no longer in range" or "no longer in range with reserve fuel tanks".
 - "Turn processing" is still spoken but no longer added to the event log.
 - Nothing is summarised: one line per fleet seen and per system coming into or leaving range (it used to stop after four with "and 2 more").
 - Every place has its coordinates: "Mrrshan Fleet: Scout arrived at Kitalpha (4, -5)", "Newly seen at Mirak (2, 2): Sakkra Fleet: Gecko", "Alert, Fierias (0, 0): ...".
 - An existing colony seen for the first time (a scout comes into range) is logged as "Discovered Human colony Earth (3, 4)", not "Earth colonized by the Human".
 - A turn's prompts and reports come under that turn's "Turn 82:" line.
 
+### Design and Empire Reports screens
+
+- The Design screen is in sections: the design's summary, Combat Stats, Engines, Components, Weapons, Special Devices (it was one long section). Each part reads its whole row: "Maneuver, Class 1, Combat Speed 1, Space 1.9, Power 2.0, Cost 0.7"; weapons add count, damage and range.
+- Empire Reports, Status tab: each chart is a section of its own (they were all one), so `Home` and `End` go to its first and last turn. On your own empire each ranking is a section.
+
 ### Colony panel
+
+- The Urgent check box is "Urgent for governor".
 
 - "Production, net 269, gross 283" (it repeated "Production - Net (Gross)").
 - The Take slider is named "Take: percentage for priority fleet construction and research for the governor".

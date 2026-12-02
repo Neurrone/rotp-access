@@ -90,7 +90,7 @@ Bookmarks are saved with each game.
 
 The toolbar is in four groups, reached with `Alt+Up` and `Alt+Down`: map display (zoom and the display toggles such as ranges and flight paths), settings and help, status (clean colonies, spy reports), and research and treasury. The game's hotkeys for its controls, listed by F1, work too. When you open a screen from the toolbar and come back, focus is where you left it.
 
-The side panel is the game's own panel, read section by section. For your colony it holds the colony's figures (each a group with its value and, while the colony is governed, an "Urgent" check box that tells the governor to give it priority), the five spending sliders with their locks, ship building and the governor. For a fleet it holds its ships, with a count for each design to send.
+The side panel is the game's own panel, read section by section. For your colony it holds the colony's figures (each a group with its value and, while the colony is governed, an "Urgent for governor" check box that tells the governor to give it priority), the five spending sliders with their locks, ship building and the governor. For a fleet it holds its ships, with a count for each design to send.
 
 ## Action lists
 
@@ -131,7 +131,7 @@ When the turn is over you hear the turn summary, for example "Turn 42. 3 events"
 - other empires' or monsters' fleets that moved, from where to where: "Sakkra Fleet: Gecko moved from Mirak (2, 2) to (3, 1)" (a star where the cell holds one, else the cell)
 - your fleets that arrived
 - systems that changed owner or were colonized, where you can see them
-- systems that came into or left your ships' range: "Mirak (2, 1) now in range", "now in range with reserve fuel tanks", "left range"
+- systems that came into or left your ships' range: "Mirak (2, 1) now in range", "now in range with reserve fuel tanks", "no longer in range", "no longer in range with reserve fuel tanks"
 - colonies newly under threat, or no longer threatened
 
 Every item is also a line in the log buffer, one per fleet or system, and every place in it has its coordinates ("Discovered Human colony Earth (3, 4)"). A quiet turn says only the new turn and year, and adds nothing to the log.

@@ -209,7 +209,6 @@ final class DesignScreen extends GameScreen {
         b.pushContext(CompositeKey.of("design", "slots"), () -> GameText.t("SHIP_DESIGN_SLOTS"));
         buildSlots(b);
         b.popContext();
-        b.beginStop("design");
         buildDesign(b, des);
         b.beginStop("buttons");
         buildButtons(b, des);
@@ -387,26 +386,60 @@ final class DesignScreen extends GameScreen {
         return d.active() ? d.name() : GameText.t("SHIP_DESIGN_NEW");
     }
 
+    /**
+     * The selected design in the screen's sections, each a stop (owner,
+     * 2026-12-02): the summary box under the design's name (size, picture,
+     * range to available space), Combat Stats, Engines (its type picker and
+     * figures), Components (computer to maneuver), Weapons, Special Devices.
+     * A part reads its whole row: "Maneuver, Class 1, Combat Speed 1, Space
+     * 1.9, Power 2.0, Cost 0.7".
+     */
     private void buildDesign(GraphBuilder b, final ShipDesign des) {
         final boolean editable = !des.active();
-        // Drawn at the top of the summary box (DesignUI drawSummaryInfo, its combatStatsArea).
-        NodeVtable title = GameControls.text(this::designTitle);
-        title.hotspot = GameControls.spot(config(), () -> {
-            java.awt.Rectangle box = Reflect.get(ui(), "combatStatsArea"); // DesignUI's, in configPanel's coordinates
-            return box == null ? null : new java.awt.Rectangle(box.x, box.y, box.width, config().scaled(45));
-        });
-        b.addItem(ControlId.structural("design.title"), title);
+        List<String> stats = DesignText.stats(des);
 
-        // Size
+        b.beginStop("design.summary");
+        b.pushContext(CompositeKey.of("design", "summary"), this::designTitle);
         b.addItem(ControlId.structural("design.size"), part("size", () -> GameText.t("SHIP_DESIGN_SIZE_LABEL"),
                 () -> des().sizeDesc(), "sizeFieldArea", false, null));
         if (editable) {
             imageNode(b);
             tint(b);
         }
+        for (int i = 0; i < 5 && i < stats.size(); i++) {
+            final int n = i;
+            b.addItem(ControlId.structural(CompositeKey.of("design", "stat", i)),
+                    stat(() -> DesignText.stats(des()).get(n), "combatStatsArea"));
+        }
+        b.popContext();
+
+        b.beginStop("design.combat");
+        b.pushContext(CompositeKey.of("design", "combat"), () -> GameText.t("SHIP_DESIGN_COMBAT_STATS_TITLE"));
+        for (int i = 5; i < stats.size(); i++) {
+            final int n = i;
+            b.addItem(ControlId.structural(CompositeKey.of("design", "stat", i)),
+                    stat(() -> DesignText.stats(des()).get(n), "combatStatsArea"));
+        }
+        b.popContext();
+
+        b.beginStop("design.engines");
+        b.pushContext("design.engines", () -> GameText.t("SHIP_DESIGN_ENGINES_TITLE"));
+        b.addItem(ControlId.structural("design.engines_desc"),
+                stat(() -> GameText.t("SHIP_DESIGN_ENGINES_DESC"), "engineStatsArea"));
+        // The engine's type is the panel's picker ("Type, dropdown, Retros"), then its figures.
         b.addItem(ControlId.structural("design.engine"), part("engine",
-                () -> GameText.t("SHIP_DESIGN_ENGINES_TITLE"), () -> DesignText.name(des().engine()), "engineFieldArea",
+                () -> GameText.t("SHIP_DESIGN_ENGINE_TYPE"), () -> DesignText.name(des().engine()), "engineFieldArea",
                 true, () -> DesignText.engines(des())));
+        List<String> engines = DesignText.engines(des);
+        for (int i = 1; i < engines.size(); i++) {
+            final int n = i;
+            b.addItem(ControlId.structural(CompositeKey.of("design", "enginestat", i)),
+                    stat(() -> DesignText.engines(des()).get(n), "engineStatsArea"));
+        }
+        b.popContext();
+
+        b.beginStop("design.components");
+        b.pushContext("design.components", () -> Loc.get("ui", "design.components"));
         component(b, "computer", "SHIP_DESIGN_COMPUTER_TITLE", "computerFieldArea", () -> des().computer(),
                 "SHIP_DESIGN_COMPUTER_SPACE", false, "SHIP_DESIGN_HELP_3A");
         component(b, "armor", "SHIP_DESIGN_ARMOR_TITLE", "armorFieldArea", () -> des().armor(),
@@ -417,47 +450,31 @@ final class DesignScreen extends GameScreen {
                 "SHIP_DESIGN_MANEUVER_SPACE", false, "SHIP_DESIGN_HELP_3D");
         component(b, "maneuver", "SHIP_DESIGN_MANEUVER_TITLE", "maneuverFieldArea", () -> des().maneuver(),
                 "SHIP_DESIGN_MANEUVER_SPACE", false, "SHIP_DESIGN_HELP_3E");
+        b.popContext();
+
+        b.beginStop("design.weapons");
+        b.pushContext("design.weapons", () -> GameText.t("SHIP_DESIGN_WEAPON_TITLE"));
         for (int i = 0; i < ShipDesign.maxWeapons; i++) {
             final int bank = i;
             b.addItem(ControlId.structural(CompositeKey.of("design", "weapon", i)), part("weapon" + i,
                     () -> Loc.get("ui", "design.weapon_bank", "label", GameText.t("SHIP_DESIGN_WEAPON_TITLE"),
                             "n", bank + 1),
-                    () -> DesignText.name(des().weapon(bank)), () -> des().weapon(bank).desc(des()),
+                    () -> DesignText.name(des().weapon(bank)), () -> DesignText.weaponLine(des(), bank),
                     "weaponFieldArea:" + i, true, () -> DesignText.weapon(des(), bank)));
             // Its own row, below the type: Left/Right adjust both, so they cannot share one.
             b.addItem(ControlId.structural(CompositeKey.of("design", "count", i)), countNode(bank));
         }
+        b.popContext();
+
+        b.beginStop("design.specials");
+        b.pushContext("design.specials", () -> GameText.t("SHIP_DESIGN_SPECIAL_TITLE"));
         for (int i = 0; i < ShipDesign.maxSpecials; i++) {
             final int slot = i;
             b.addItem(ControlId.structural(CompositeKey.of("design", "special", i)), part("special" + i,
                     () -> Loc.get("ui", "design.special_slot", "label", GameText.t("SHIP_DESIGN_SPECIAL_TITLE"),
                             "n", slot + 1),
-                    () -> DesignText.name(des().special(slot)), () -> des().special(slot).desc(des()),
+                    () -> DesignText.name(des().special(slot)), () -> DesignText.specialLine(des(), slot),
                     "specialsFieldArea:" + i, true, () -> DesignText.special(des(), slot)));
-        }
-        // The summary and the engines panel, as drawn.
-        // The first five (range to available space) are drawn under the
-        // design's name; the rest under the "Combat Stats" heading.
-        List<String> stats = DesignText.stats(des);
-        b.pushContext(CompositeKey.of("design", "summary"), this::designTitle);
-        for (int i = 0; i < stats.size(); i++) {
-            final int n = i;
-            if (i == 5) {
-                b.popContext();
-                b.pushContext(CompositeKey.of("design", "combat"), () -> GameText.t("SHIP_DESIGN_COMBAT_STATS_TITLE"));
-            }
-            b.addItem(ControlId.structural(CompositeKey.of("design", "stat", i)),
-                    stat(() -> DesignText.stats(des()).get(n), "combatStatsArea"));
-        }
-        b.popContext();
-        b.pushContext("design.engines", () -> GameText.t("SHIP_DESIGN_ENGINES_TITLE"));
-        b.addItem(ControlId.structural("design.engines_desc"),
-                stat(() -> GameText.t("SHIP_DESIGN_ENGINES_DESC"), "engineStatsArea"));
-        List<String> engines = DesignText.engines(des);
-        for (int i = 0; i < engines.size(); i++) {
-            final int n = i;
-            b.addItem(ControlId.structural(CompositeKey.of("design", "enginestat", i)),
-                    stat(() -> DesignText.engines(des()).get(n), "engineStatsArea"));
         }
         b.popContext();
     }
@@ -471,7 +488,8 @@ final class DesignScreen extends GameScreen {
     private void component(GraphBuilder b, String id, final String titleKey, String areaField,
             final Supplier<ShipComponent> comp, final String spaceKey, final boolean plainCost, final String helpKey) {
         b.addItem(ControlId.structural("design." + id), part(id, () -> GameText.t(titleKey),
-                () -> DesignText.name(comp.get()), () -> comp.get().desc(des()), areaField, true,
+                () -> DesignText.name(comp.get()), () -> DesignText.rowLine(des(), comp.get(), spaceKey, plainCost),
+                areaField, true,
                 () -> DesignText.row(des(), comp.get(), spaceKey, plainCost)));
     }
 

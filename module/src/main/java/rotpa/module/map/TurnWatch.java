@@ -256,7 +256,8 @@ final class TurnWatch {
             if (was == null || was == now) {
                 continue;
             }
-            String key = now == 2 ? "turn.range.in" : now == 1 ? "turn.range.reserve" : "turn.range.out";
+            String key = now == 2 ? "turn.range.in" : now == 1 ? "turn.range.reserve"
+                    : was == 1 ? "turn.range.reserve.out" : "turn.range.out";
             out.add(Loc.get("ui", key, "system", Glance.place(e.getKey())));
         }
         // Threatened colonies (the game's F7 list).

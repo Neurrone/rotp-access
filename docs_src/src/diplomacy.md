@@ -5,7 +5,7 @@
 The Races screen, the game's `R` or `E` key on the map, has the empire list and four tabs.
 
 - The empire list: you first, then every empire you have met, in the game's order. Moving onto an empire selects it, and the tab follows.
-- **Status**: the empire's standing. Each chart is read as a full table, one row per turn.
+- **Status**: the empire's standing. Each chart is a full table of its own section, one row per turn; `Home` and `End` go to the first and last turn. On your own empire each ranking is a section.
 - **Diplomacy**: relations and incidents, Audience to open talks, manage diplomats, rename the leader, the species' abilities and the security tax.
 - **Intelligence**: the spies slider and its maximum, the mission (hide, espionage or sabotage) and the technologies known.
 - **Military**: the ship designs seen, maximum bases and ship renaming.

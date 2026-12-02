@@ -139,6 +139,50 @@ final class DesignText {
         return lines;
     }
 
+    /**
+     * A computer, armor, shield, ECM or maneuver row after its name, as one
+     * line in the row's order: description, space, power, cost. An empty part
+     * gives its description only (its columns are all zero).
+     */
+    static String rowLine(ShipDesign des, ShipComponent c, String spaceLabelKey, boolean plainCost) {
+        List<String> out = new ArrayList<String>();
+        String desc = c.desc(des);
+        if (desc != null && !desc.isEmpty()) {
+            out.add(desc);
+        }
+        if (!c.isNone()) {
+            out.addAll(row(des, c, spaceLabelKey, plainCost).subList(0, 3));
+        }
+        return String.join(", ", out);
+    }
+
+    /** A weapon bank after its type, as one line: count, damage, range, space, power, cost, description. */
+    static String weaponLine(ShipDesign des, int bank) {
+        if (des.weapon(bank).isNone()) {
+            return "";
+        }
+        List<String> out = new ArrayList<String>(weapon(des, bank).subList(0, 6));
+        String desc = des.weapon(bank).desc(des);
+        if (desc != null && !desc.isEmpty()) {
+            out.add(desc);
+        }
+        return String.join(", ", out);
+    }
+
+    /** A special device after its type, as one line: space, power, cost, description. */
+    static String specialLine(ShipDesign des, int slot) {
+        ShipComponent c = des.special(slot);
+        if (c.isNone()) {
+            return "";
+        }
+        List<String> out = new ArrayList<String>(special(des, slot).subList(0, 3));
+        String desc = c.desc(des);
+        if (desc != null && !desc.isEmpty()) {
+            out.add(desc);
+        }
+        return String.join(", ", out);
+    }
+
     /** A weapon bank's columns (drawWeaponInfo). */
     static List<String> weapon(ShipDesign des, int bank) {
         ShipWeapon wpn = des.weapon(bank);

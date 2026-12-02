@@ -83,16 +83,18 @@ final class RacesStatusTab {
         if (emp.isPlayer()) {
             Decl.item(b, "st-value", box(() -> opts().raceStatusViewText(), "valueButton"));
             for (final int cat : CATS) {
+                b.beginStop("st-rank-" + cat); // each ranking its own stop (owner, 2026-12-02)
                 Decl.section(b, "st-rank-" + cat, () -> rankingTitle(cat));
                 Decl.lines(b, "st-rank-" + cat, () -> ranking(cat), Scroll.arrays(this::panel, "dataY", "dataYMax", cat), panel(), "dataBoxes[" + cat + "]");
                 Decl.end(b);
             }
             return;
         }
-        // The charts, as tables: one per category, a row per turn.
-        b.beginStop("charts");
-        GraphSheet sheet = new GraphSheet(b, "st-chart");
+        // The charts, as tables: one per category, each its own stop (owner,
+        // 2026-12-02), a row per turn; Home and End go to its first and last turn.
         for (int ci = 0; ci < CATS.length; ci++) {
+            b.beginStop("chart-" + ci);
+            GraphSheet sheet = new GraphSheet(b, "st-chart-" + ci);
             final int cat = CATS[ci];
             final int pane = ci; // its place in the game's 3 by 2 grid of charts
             boolean dual = cat == EmpireStatus.TECHNOLOGY;
@@ -131,8 +133,8 @@ final class RacesStatusTab {
                 }
                 sheet.rowAt(first, cat + "t" + turn, at);
             }
+            sheet.finish();
         }
-        sheet.finish();
     }
 
     // A heading line where the status page draws it.
