@@ -75,6 +75,9 @@ final class TurnWatch {
             running = true;
             // Spoken, not kept: the log holds the turn's events, not its banner.
             events.announce(Events.TURN, Loc.get("ui", "turn.processing"), true);
+            // The turn being processed heads whatever it logs (its prompts and
+            // reports come before its summary); nothing logged, no header.
+            head(GameMap.galaxy().currentTurn() + 1);
             return;
         }
         if (!now && running) {
@@ -113,6 +116,7 @@ final class TurnWatch {
         long t = System.currentTimeMillis();
         if (was != null && at != null && at < turn) {
             before = was;
+            headed = Integer.MIN_VALUE; // each seat has its own log, so its own header
             summarize();
             seats.put(seat, before);
             seatTurns.put(seat, turn);
@@ -153,11 +157,22 @@ final class TurnWatch {
         events.announce(Events.TURN, Loc.plural("ui", "turn.summary", items.size(), "turn", head,
                 "items", String.join(". ", items)), false);
         // The turn's header line heads its events in the log (a quiet turn keeps nothing).
-        events.keep(Events.TURN, Loc.get("ui", "turn.log.head", "turn",
-                GameText.t("MAIN_TURN_DISPLAY", String.valueOf(GameMap.galaxy().currentTurn()))));
+        head(GameMap.galaxy().currentTurn());
         for (String item : items) {
             events.keep(Events.TURN, item);
         }
+    }
+
+    // The turn whose header was last set (pending or already logged).
+    private int headed = Integer.MIN_VALUE;
+
+    // "Turn 7:" before the next line the log keeps, once per turn.
+    private void head(int turn) {
+        if (turn == headed) {
+            return;
+        }
+        headed = turn;
+        events.headNext(Loc.get("ui", "turn.log.head", "turn", GameText.t("MAIN_TURN_DISPLAY", String.valueOf(turn))));
     }
 
     private static String turnText() {
@@ -185,9 +200,8 @@ final class TurnWatch {
                 seen.add(e.getValue());
             }
         }
-        if (!seen.isEmpty()) {
-            out.add(Loc.plural("ui", "turn.seen", seen.size(), "items", names(seen)));
-        }
+        // One line each (owner, 2026-12-02: no summaries).
+        out.addAll(seen);
         // The player's fleets that were under way and are now in orbit at their destination.
         for (Map.Entry<Object, Integer> e : a.ownMoving.entrySet()) {
             int dest = e.getValue();
@@ -196,7 +210,8 @@ final class TurnWatch {
             }
             StarSystem sys = g.system(dest);
             if (sys != null && b.ownOrbiting.contains(dest)) {
-                out.add(Loc.get("ui", "turn.arrived", "system", Glance.systemName(sys)));
+                String fleet = a.ownNames.get(e.getKey());
+                out.add(Loc.get("ui", "turn.arrived", "fleet", fleet == null ? "" : fleet, "place", Glance.place(dest)));
             }
         }
         // Systems that changed hands, as the player's view shows them.
@@ -207,7 +222,7 @@ final class TurnWatch {
             if (was == null || was == now) {
                 continue;
             }
-            String name = Glance.systemName(g.system(id));
+            String name = Glance.place(id);
             if (now == pl.id) {
                 out.add(Loc.get("ui", "turn.owner.yours", "system", name));
             } else if (was == pl.id) {
@@ -230,29 +245,29 @@ final class TurnWatch {
         List<String> left = new ArrayList<String>();
         for (Integer id : b.inRange) {
             if (!a.inRange.contains(id)) {
-                entered.add(Glance.systemName(g.system(id)));
+                entered.add(Glance.place(id));
             }
         }
         for (Integer id : a.inRange) {
             if (!b.inRange.contains(id)) {
-                left.add(Glance.systemName(g.system(id)));
+                left.add(Glance.place(id));
             }
         }
-        if (!entered.isEmpty()) {
-            out.add(Loc.plural("ui", "turn.range.in", entered.size(), "items", names(entered)));
+        for (String one : entered) {
+            out.add(Loc.get("ui", "turn.range.in", "system", one));
         }
-        if (!left.isEmpty()) {
-            out.add(Loc.plural("ui", "turn.range.out", left.size(), "items", names(left)));
+        for (String one : left) {
+            out.add(Loc.get("ui", "turn.range.out", "system", one));
         }
         // Threatened colonies (the game's F7 list).
         for (Integer id : b.threatened) {
             if (!a.threatened.contains(id)) {
-                out.add(Loc.get("ui", "turn.threat.new", "system", Glance.systemName(g.system(id))));
+                out.add(Loc.get("ui", "turn.threat.new", "system", Glance.place(id)));
             }
         }
         for (Integer id : a.threatened) {
             if (!b.threatened.contains(id) && b.owners.containsKey(id) && b.owners.get(id) == pl.id) {
-                out.add(Loc.get("ui", "turn.threat.gone", "system", Glance.systemName(g.system(id))));
+                out.add(Loc.get("ui", "turn.threat.gone", "system", Glance.place(id)));
             }
         }
         return out;
@@ -263,16 +278,14 @@ final class TurnWatch {
         return e == null ? "" : e.raceName();
     }
 
-    // Every name: the log never cuts a list short.
-    private static String names(List<String> names) {
-        return String.join(", ", names);
-    }
 
     /** What the player's empire sees at one moment, reduced to what the diff compares. */
     static final class Snapshot {
         final Map<Object, String> incoming = new LinkedHashMap<Object, String>();
         final Map<Object, String> others = new LinkedHashMap<Object, String>();
         final Map<Object, Integer> ownMoving = new HashMap<Object, Integer>();
+        // The player's fleets under way, named with their ships as they left.
+        final Map<Object, String> ownNames = new HashMap<Object, String>();
         final Set<Integer> ownOrbiting = new HashSet<Integer>();
         final Map<Integer, Integer> owners = new HashMap<Integer, Integer>();
         final Set<Integer> inRange = new HashSet<Integer>();
@@ -303,6 +316,7 @@ final class TurnWatch {
                 }
                 if (fl.inTransit() || fl.isDeployed()) {
                     s.ownMoving.put(fl, fl.destSysId());
+                    s.ownNames.put(fl, Glance.fleetName(fl));
                 } else if (fl.isOrbiting()) {
                     s.ownOrbiting.add(fl.sysId());
                 }
@@ -323,7 +337,7 @@ final class TurnWatch {
                     continue; // allies' comings and goings are not news
                 }
                 String line = line(sh);
-                s.others.put(sh, line);
+                s.others.put(sh, seenLine(sh, line));
                 if (sh.inTransit() && pl.knowETA(sh) && sh.destSysId() >= 0 && pl.sv.empId(sh.destSysId()) == pl.id) {
                     s.incoming.put(sh, line);
                 }
@@ -339,9 +353,26 @@ final class TurnWatch {
                 return Glance.monster((SpaceMonster) sh);
             }
             if (sh instanceof ShipFleet) {
-                return Glance.fleet((ShipFleet) sh);
+                return Glance.fleetAway((ShipFleet) sh);
             }
             return Glance.transport((rotp.model.galaxy.Transport) sh);
+        }
+
+        // "Newly seen: <ship>": a ship between stars says where first ("Newly
+        // seen at (4, 0): ..."), so a line's first coordinates are where it
+        // happened (the event list's Enter goes there).
+        private static String seenLine(Ship sh, String line) {
+            if (!sh.inTransit()) {
+                StarSystem at = sh instanceof ShipFleet ? ((ShipFleet) sh).system() : null;
+                if (at != null && !((ShipFleet) sh).isOrbiting()) {
+                    // Leaving its star (deployed): the star is where it was seen.
+                    return Loc.get("ui", "turn.seen.at", "coords", Glance.place(at.id), "item", line);
+                }
+                return Loc.get("ui", "turn.seen", "item", line);
+            }
+            rotpa.core.map.MapFrame f = GameMap.frame();
+            return Loc.get("ui", "turn.seen.at", "coords",
+                    Glance.coords(GameMap.cellEast(f, sh.x()), GameMap.cellNorth(f, sh.y())), "item", line);
         }
     }
 }

@@ -53,10 +53,30 @@ public final class EventLog {
                 || (!lines.isEmpty() && lines.getLast().equals(text))) {
             return;
         }
+        if (pendingHead != null) {
+            String head = pendingHead;
+            pendingHead = null;
+            add(head);
+        }
+        add(text);
+    }
+
+    private void add(String text) {
         lines.add(text);
         if (lines.size() > CAPACITY) {
             lines.removeFirst();
         }
+    }
+
+    // A header that goes in before the next kept line, and only if one is kept.
+    private String pendingHead;
+
+    /**
+     * Head the next kept line with this one (a turn's "Turn 7:"), so a span
+     * that keeps nothing leaves no header behind. Null drops a pending one.
+     */
+    public void headNext(String header) {
+        pendingHead = header;
     }
 
     /** Oldest first; the log buffer follows the latest. */
@@ -66,11 +86,13 @@ public final class EventLog {
 
     public void clear() {
         lines.clear();
+        pendingHead = null;
     }
 
     /** Replace the kept lines (oldest first): another player's log, or one restored from a save. */
     public void restore(List<String> saved) {
         lines.clear();
+        pendingHead = null;
         int from = Math.max(0, saved.size() - CAPACITY);
         lines.addAll(saved.subList(from, saved.size()));
     }

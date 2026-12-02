@@ -18,4 +18,14 @@ public final class GameText {
     public static String t(String key, String... vals) {
         return RotPUI.instance().text(key, vals);
     }
+
+    /**
+     * A colony info pane's title as read: the production pane's "Production -
+     * Net (Gross)" is "Production", its value saying "net 269, gross 283"
+     * (owner, 2026-12-02: no repeated words).
+     */
+    public static String colonyPaneTitle(String title) {
+        return title != null && title.equals(t("MAIN_COLONY_PRODUCTION"))
+                ? rotpa.core.loc.Loc.get("ui", "panel.production") : title;
+    }
 }

@@ -4,14 +4,30 @@
 
 ### Combat
 
-- `Escape` during a battle no longer resolves it at once: it says that Auto Resolve on the battle bar does that. On the results page `Escape` still continues.
+- `Escape` during a battle does nothing (it used to resolve the battle at once). On the results page it still continues.
 - Arrow keys on the battle bar or the action list could crash the game (an "Index -1 out of bounds" error report). They no longer reach the game there.
+
+### Fleets and routes
+
+- Fleets say what they hold, as the fleet panel shows it: "Human Fleet: Colony Ship", "Human Fleet: 2 Destroyers", "Human Fleet: 2 Fighters, Destroyer"; before contact, hull sizes ("Unknown Fleet: 2 small ships"). This is used everywhere a fleet is read: the map, the scanner, the picker, the log.
+- A fleet under way says "3 turns to Sol (0, 0)". Where the game hides another empire's destination it says only "In transit" (no more "Scanners cannot determine destination").
+- The scanner says where a fleet is: "In orbit at Mirak (2, 1)".
+- Routes: a star's cell lists the fleets bound for it, "Psilon Fleet: Colony Ship, arrives in 2 turns", for yours and for others' where the game shows their destination. Cells in between say "On route: Psilon Fleet: Colony Ship to orange star (0, -3)". The fleet's own cell no longer repeats its route, and the distances along the route are gone.
+- Transports and monsters under way also say "3 turns to Sol (0, 0)".
 
 ### Event log
 
+- `Ctrl+Alt+E` on the game screen opens the event log as a list: a region per turn, the latest event focused. `Enter` on an event with a place moves the map cursor there and returns to the galactic map.
 - "Turn processing" is still spoken but no longer added to the event log.
-- Lists in the turn summary ("Newly seen", systems coming into or leaving range) name every item; they used to stop after four with "and 2 more".
-- An existing colony seen for the first time (a scout comes into range) is logged as "Earth: Human colony seen", not "Earth colonized by the Human".
+- Nothing is summarised: one line per fleet seen and per system coming into or leaving range (it used to stop after four with "and 2 more").
+- Every place has its coordinates: "Mirak (2, 1) came into range", "Mrrshan Fleet: Scout arrived at Kitalpha (4, -5)", "Newly seen at (4, 0): Sakkra Fleet: Gecko", "Alert, Fierias (0, 0): ...".
+- An existing colony seen for the first time (a scout comes into range) is logged as "Earth (3, 4): Human colony seen", not "Earth colonized by the Human".
+- A turn's prompts and reports come under that turn's "Turn 82:" line.
+
+### Colony panel
+
+- "Production, net 269, gross 283" (it repeated "Production - Net (Gross)").
+- The Take slider is named "Take: percentage for priority fleet construction and research for the governor".
 
 ### Other
 

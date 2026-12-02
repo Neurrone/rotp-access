@@ -26,6 +26,17 @@ public final class MapKeys {
 
     public static void register(InputRegistry keys, final GalaxyMap map) {
         BooleanSupplier cursor = map::cursorActive;
+        // The event log as a list, from anywhere on the game screen (owner, 2026-12-02).
+        // Claimed throughout a game: the game takes Ctrl+Alt+E as Alt+E (move
+        // every rally point to the selected system), which a press meant for
+        // the list must never do, e.g. with a dropdown open over the map.
+        on(keys, "map.event_list", KeyChord.of(KeyEvent.VK_E, "key.e").ctrl().alt(), GameMap::inGame, d -> {
+            if (map.mapShown() && map.nav.screen() == map.screen()) {
+                map.eventList().toggle();
+            } else {
+                rotpa.module.Speech.say(rotpa.core.loc.Loc.get("ui", "state.unavailable"));
+            }
+        });
 
         on(keys, "map.up", KeyChord.of(KeyEvent.VK_UP, "key.up"), cursor, d -> map.move(Heading.NORTH));
         on(keys, "map.down", KeyChord.of(KeyEvent.VK_DOWN, "key.down"), cursor, d -> map.move(Heading.SOUTH));

@@ -133,7 +133,11 @@ When the turn is over you hear the turn summary, for example "Turn 42. 3 events"
 - systems that came into or left your ships' range
 - colonies newly under threat, or no longer threatened
 
-Every item is also a line in the log buffer. A quiet turn says only the new turn and year, and adds nothing to the log.
+Every item is also a line in the log buffer, one per fleet or system, and every place in it has its coordinates ("Mirak (2, 1) came into range"). A quiet turn says only the new turn and year, and adds nothing to the log.
+
+## Event log list
+
+`Ctrl+Alt+E` on the game screen opens the event log as a list, the latest event focused. Each turn is a region headed "Turn 82". `Enter` on an event that has a place moves the map cursor there and returns to the galactic map. `Escape` closes the list. Elsewhere in a game the key says "unavailable".
 
 ## Game hotkeys on the map
 

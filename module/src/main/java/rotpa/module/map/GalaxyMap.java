@@ -108,6 +108,37 @@ public final class GalaxyMap {
         return screen;
     }
 
+    private final EventListScreen eventList = new EventListScreen(this, () -> events().lines());
+
+    /** The event log as a list (Ctrl+Alt+E). */
+    public EventListScreen eventList() {
+        return eventList;
+    }
+
+    // A cell the event list asked for, applied once the map's screen is back.
+    private int[] showPending;
+
+    /** The event list's Enter: the cursor to this cell and focus on the galactic map, which reads it. */
+    void showCell(int east, int north) {
+        showPending = new int[] {east, north};
+    }
+
+    // Applied per tick once the map's own screen is current again.
+    private void showPendingCell(boolean active) {
+        if (showPending == null || !active || nav.screen() != screen) {
+            return;
+        }
+        int[] c = showPending;
+        showPending = null;
+        String ended = endSweep();
+        jumpTo(c[0], c[1], true);
+        if (screen.examining()) {
+            screen.examine(false); // the galactic map's landing reads the cell
+        } else {
+            speech.speak(join(ended, landed()), true);
+        }
+    }
+
     public Picker picker() {
         return picker;
     }
@@ -201,6 +232,7 @@ public final class GalaxyMap {
         }
         ticks++;
         screen.sync();
+        showPendingCell(active);
         // Back on the map, the galactic map's landing reads the cursor. Not
         // while a turn is being processed (owner ruling 2026-11-29: the map
         // shown between a prompt and a battle is a transition, not read, and
@@ -1044,7 +1076,7 @@ public final class GalaxyMap {
 
     private String scanItemText(Scanner.Result r) {
         Thing t = (Thing) r.item().entity();
-        String name = Glance.name(t);
+        String name = Glance.scanName(t);
         if (targeting != null && t.kind() == Thing.Kind.SYSTEM) {
             String part = targeting.glancePart((StarSystem) t.ref());
             if (part != null) {

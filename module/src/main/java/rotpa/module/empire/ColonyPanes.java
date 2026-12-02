@@ -255,7 +255,7 @@ final class ColonyPanes {
             // check box, the title's click (owner, 2026-11-30).
             b.pushContext(W.id(prefix, "pane", kind), () -> {
                 String t = Reflect.call(data, "titleString");
-                return t == null ? "" : t;
+                return t == null ? "" : rotpa.module.game.GameText.colonyPaneTitle(t);
             });
             b.addItem(W.id(prefix, "info", kind), dataNode(v, data, kind.equals("EmpireBasesPane")));
             if (governed(colonies(v))) {

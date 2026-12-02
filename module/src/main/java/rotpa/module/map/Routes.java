@@ -111,12 +111,12 @@ final class Routes {
                 SystemTransportSprite ts = sys.transportSprite();
                 if (ts != null && ui.shouldDrawSprite(ts) && ts.starSystem() != null && transportDrawn(ui, ts)) {
                     add(out, new Route(Loc.get("ui", "route.transports", "from", Glance.systemName(sys),
-                            "dest", Glance.systemName(ts.starSystem())), sys.x(), sys.y(), ts.starSystem()));
+                            "dest", where(ts.starSystem())), sys.x(), sys.y(), ts.starSystem()));
                 }
                 ShipRelocationSprite rs = sys.rallySprite();
                 if (rs != null && ui.shouldDrawSprite(rs) && rs.starSystem() != null && sys.colony() != null) {
                     add(out, new Route(Loc.get("ui", "route.rally", "from", Glance.systemName(sys),
-                            "dest", Glance.systemName(rs.starSystem())), sys.x(), sys.y(), rs.starSystem()));
+                            "dest", where(rs.starSystem())), sys.x(), sys.y(), rs.starSystem()));
                 }
             }
         } catch (RuntimeException e) {
@@ -167,7 +167,7 @@ final class Routes {
         StarSystem src = (StarSystem) from;
         boolean rally = Boolean.TRUE.equals(Reflect.get(fp, "isColonyRelocation"));
         return new Route(Loc.get("ui", rally ? "route.rally" : "route.transports", "from", Glance.systemName(src),
-                "dest", Glance.systemName(dest)), src.x(), src.y(), dest);
+                "dest", where(dest)), src.x(), src.y(), dest);
     }
 
     private static Route ship(Ship sh, StarSystem dest) {
@@ -175,7 +175,7 @@ final class Routes {
         if (sh instanceof Transport) {
             name = Glance.transportTitle((Transport) sh);
         } else if (sh instanceof ShipFleet) {
-            name = Glance.fleetTitle((ShipFleet) sh);
+            name = Glance.fleetName((ShipFleet) sh);
         } else {
             return null;
         }
@@ -197,36 +197,147 @@ final class Routes {
                         null);
             }
         }
-        return new Route(Loc.get("ui", "route.fleet", "fleet", name, "dest", Glance.systemName(dest)),
+        return new Route(Loc.get("ui", "route.fleet", "fleet", name, "dest", where(dest)),
                 x0, y0, dest, sh.x(), sh.y());
     }
 
     /**
-     * What a cell adds for the drawn lines crossing its square: "On route:
-     * Mrrshan Fleet to Mirak, 1.4 ly along, 2.1 ly to go"; the start and end
-     * cells say "route start" / "route end". Null when no line crosses it.
+     * What a cell adds for routes (owner, 2026-12-02, replacing the drawn
+     * line's "route start" / "ly along" / "route end"): a cell holding a star
+     * names the ships bound for it whose destination the player can know
+     * (their own; another's only while Empire.knowETA, as the fleet panel
+     * shows it), with the turns left: "Psilon Fleet: Colony Ship, arrives in
+     * 2 turns; Alkari Fleet: 3 Fighters, Enemy, arrives in 5 turns". A cell
+     * part-way along a drawn line says "On route: Psilon Fleet: Colony Ship
+     * to orange star (0, -3)". The cells a line starts or ends in add
+     * nothing for it (the ship and its destination say it). Null when
+     * nothing applies.
      */
     static String cellPart(int east, int north, int size) {
-        List<Route> routes = drawn();
-        if (routes.isEmpty()) {
-            return null;
-        }
         MapFrame f = GameMap.frame();
         float[] box = GameMap.box(f, east, north, size);
         double minX = Math.min(box[0], box[2]);
         double maxX = Math.max(box[0], box[2]);
         double minY = Math.min(box[1], box[3]);
         double maxY = Math.max(box[1], box[3]);
+        List<String> out = new ArrayList<String>();
+        String arriving = arrivals(minX, maxX, minY, maxY);
+        if (arriving != null) {
+            out.add(arriving);
+        }
+        String along = along(minX, maxX, minY, maxY);
+        if (along != null) {
+            out.add(along);
+        }
+        return out.isEmpty() ? null : String.join(". ", out);
+    }
+
+    // The ships bound for a star in the cell, as far as the player can know.
+    private static String arrivals(double minX, double maxX, double minY, double maxY) {
+        if (!GameMap.inGame()) {
+            return null;
+        }
+        Empire pl = GameMap.player();
+        List<String> parts = new ArrayList<String>();
+        try {
+            for (int id = 0; id < GameMap.galaxy().numStarSystems(); id++) {
+                StarSystem sys = GameMap.galaxy().system(id);
+                if (sys == null || pl.hiddenSystem(sys) || !in(minX, maxX, minY, maxY, sys.x(), sys.y())) {
+                    continue;
+                }
+                List<Ship> bound = new ArrayList<Ship>();
+                for (ShipFleet fl : GameMap.galaxy().ships.allFleets(pl.id)) {
+                    bound.add(fl);
+                }
+                for (Ship sh : new ArrayList<Ship>(pl.visibleShips())) {
+                    if (sh != null && sh.empId() != pl.id) {
+                        bound.add(sh);
+                    }
+                }
+                for (SpaceMonster m : new ArrayList<SpaceMonster>(pl.visibleMonsters())) {
+                    bound.add(m);
+                }
+                for (Transport tr : ownTransports(pl)) {
+                    bound.add(tr);
+                }
+                java.util.Set<Ship> said = new java.util.HashSet<Ship>();
+                for (Ship sh : bound) {
+                    if (sh == null || !said.add(sh) || sh.destSysId() != id || !pl.knowETA(sh)) {
+                        continue;
+                    }
+                    String line = arrival(sh, sys);
+                    if (line != null) {
+                        parts.add(line);
+                    }
+                }
+            }
+        } catch (RuntimeException e) {
+            ModLog.error("routes: reading the ships bound for a cell failed", e);
+        }
+        return parts.isEmpty() ? null : String.join("; ", parts);
+    }
+
+    // The player's own transports under way (Galaxy.transports holds every empire's).
+    private static List<Transport> ownTransports(Empire pl) {
+        List<Transport> out = new ArrayList<Transport>();
+        for (Transport tr : new ArrayList<Transport>(GameMap.galaxy().transports())) {
+            if (tr != null && tr.empId() == pl.id) {
+                out.add(tr);
+            }
+        }
+        return out;
+    }
+
+    // "Psilon Fleet: Colony Ship, arrives in 2 turns", or null for a ship not under way to it.
+    private static String arrival(Ship sh, StarSystem dest) {
+        String name;
+        int turns;
+        if (sh instanceof SpaceMonster) {
+            SpaceMonster m = (SpaceMonster) sh;
+            if (!m.inTransit() || m.event == null || !m.event.notified()) {
+                return null;
+            }
+            name = m.name();
+            turns = m.travelTurnsRemainingAdjusted();
+        } else if (sh instanceof ShipFleet) {
+            ShipFleet fl = (ShipFleet) sh;
+            if (fl.isEmpty() || !(fl.launched() || fl.isDeployed())) {
+                return null;
+            }
+            String relation = Glance.relation(fl);
+            name = relation == null ? Glance.fleetName(fl)
+                    : Loc.get("ui", "route.arrival.relation", "name", Glance.fleetName(fl), "relation", relation);
+            turns = fl.isDeployed() ? fl.travelTurnsAdjusted(dest) : fl.travelTurnsRemainingAdjusted();
+        } else if (sh instanceof Transport) {
+            Transport tr = (Transport) sh;
+            if (!tr.inTransit()) {
+                return null;
+            }
+            name = Glance.transportTitle(tr);
+            turns = tr.travelTurnsRemainingAdjusted();
+        } else {
+            return null;
+        }
+        return Loc.get("ui", "route.arrival", "name", name, "eta", Glance.eta(turns));
+    }
+
+    // The drawn lines passing through the cell, neither starting nor ending in it.
+    private static String along(double minX, double maxX, double minY, double maxY) {
+        List<Route> routes = drawn();
+        if (routes.isEmpty()) {
+            return null;
+        }
         Rectangle2D cell = new Rectangle2D.Double(minX, minY, maxX - minX, maxY - minY);
         List<String> parts = new ArrayList<String>();
         for (Route r : routes) {
             double x1 = r.dest().x();
             double y1 = r.dest().y();
-            boolean start = in(minX, maxX, minY, maxY, r.sx(), r.sy());
-            if (!start && !cell.intersectsLine(r.x0(), r.y0(), x1, y1) && !cell.contains(r.x0(), r.y0())) {
+            if (in(minX, maxX, minY, maxY, r.sx(), r.sy()) || in(minX, maxX, minY, maxY, x1, y1)) {
+                continue; // the start (the ship's own cell) or the end (its arrivals): said there
+            }
+            if (!cell.intersectsLine(r.x0(), r.y0(), x1, y1) && !cell.contains(r.x0(), r.y0())) {
                 continue;
             }
-            boolean end = in(minX, maxX, minY, maxY, x1, y1);
             double[] span = clip(minX, maxX, minY, maxY, r.x0(), r.y0(), x1, y1);
             double len = Math.hypot(x1 - r.x0(), y1 - r.y0());
             if (span != null && len > 0) {
@@ -239,40 +350,21 @@ final class Routes {
                     span = null;
                 }
             }
-            if (!start && !end && (span == null || (span[1] - span[0]) * len < GRAZE * (maxX - minX))) {
+            if (span == null || (span[1] - span[0]) * len < GRAZE * (maxX - minX)) {
                 continue; // a corner graze, or the line beside the star it leaves
             }
-            if (start && end) {
-                parts.add(Loc.get("ui", "route.both", "name", r.name()));
-            } else if (start) {
-                parts.add(Loc.get("ui", "route.start", "name", r.name()));
-            } else if (end) {
-                parts.add(Loc.get("ui", "route.end", "name", r.name()));
-            } else {
-                // The middle of the stretch of line inside the cell.
-                double t = (span[0] + span[1]) / 2;
-                // Distances as the game travels them: from the ship's position,
-                // though the line may be drawn from its icon beside the star.
-                double togo = (1 - t) * len;
-                double along = Math.max(0, r.travel() - togo);
-                parts.add(Loc.get("ui", "route.along", "name", r.name(), "along", oneDecimal(along),
-                        "togo", oneDecimal(togo)));
-            }
+            parts.add(r.name());
         }
         if (parts.isEmpty()) {
             return null;
         }
-        // Lines that read the same (several fleets of one name to one star) are said once, with their count.
-        java.util.Map<String, Integer> counts = new java.util.LinkedHashMap<String, Integer>();
-        for (String p : parts) {
-            counts.merge(p, 1, Integer::sum);
-        }
-        List<String> said = new ArrayList<String>();
-        for (java.util.Map.Entry<String, Integer> e : counts.entrySet()) {
-            said.add(e.getValue() == 1 ? e.getKey()
-                    : Loc.get("ui", "route.repeated", "line", e.getKey(), "count", e.getValue()));
-        }
-        return Loc.get("ui", parts.size() == 1 ? "route.one" : "route.many", "routes", String.join("; ", said));
+        return Loc.get("ui", parts.size() == 1 ? "route.one" : "route.many", "routes", String.join("; ", parts));
+    }
+
+    // A destination named as its cell names it, with its coordinates.
+    private static String where(StarSystem sys) {
+        String place = Glance.place(sys.id);
+        return place == null ? Glance.systemName(sys) : place;
     }
 
     // A line crossing less of a cell than this share of its width grazes it.

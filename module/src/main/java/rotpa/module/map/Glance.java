@@ -224,13 +224,31 @@ final class Glance {
         return String.join(", ", parts);
     }
 
+    /**
+     * A thing as the scanner reads it: ships with their status and where
+     * they are or go ("Alkari Fleet: 3 Fighters, Enemy, In orbit at Mirak
+     * (2, 1)", "..., 3 turns to Sol (0, 0)"), anything else by its name.
+     */
+    static String scanName(Thing t) {
+        switch (t.kind()) {
+            case FLEET:
+                return fleetAway((ShipFleet) t.ref());
+            case TRANSPORT:
+                return transport((Transport) t.ref());
+            case MONSTER:
+                return monster((SpaceMonster) t.ref());
+            default:
+                return name(t);
+        }
+    }
+
     /** A thing's short name, for lists (scanner, sweep, picker). */
     static String name(Thing t) {
         switch (t.kind()) {
             case SYSTEM:
                 return systemName((StarSystem) t.ref());
             case FLEET:
-                return fleetTitle((ShipFleet) t.ref()) + ", " + ships(shipCount((ShipFleet) t.ref()));
+                return fleetName((ShipFleet) t.ref());
             case TRANSPORT:
                 return transportTitle((Transport) t.ref());
             case MONSTER:
@@ -564,23 +582,95 @@ final class Glance {
         return Loc.plural("ui", "map.ships", n);
     }
 
-    /** The fleet as the fleet panel's header shows it: title, ships, status, destination and ETA where known. */
+    /**
+     * The fleet named with what it holds, as its panel draws the stacks
+     * (FleetPanel: visibleShips, one stack per design, cloaked designs
+     * unseen; design names only after contact, else the hull size): "Human
+     * Fleet: Colony Ship", "Human Fleet: 2 Destroyers", "Human Fleet: 2
+     * Fighters, Destroyer" (owner, 2026-12-02).
+     */
+    static String fleetName(ShipFleet fl) {
+        String ships = composition(fl);
+        return ships.isEmpty() ? fleetTitle(fl)
+                : Loc.get("ui", "map.fleet.named", "fleet", fleetTitle(fl), "ships", ships);
+    }
+
+    /** The fleet's visible stacks in the panel's order: "2 Fighters, Destroyer". */
+    static String composition(ShipFleet fl) {
+        if (fl instanceof SpaceMonster) {
+            return "";
+        }
+        Empire pl = GameMap.player();
+        boolean contact = fl.empire().isPlayer() || fl.empire().isMonster() || pl.hasContacted(fl.empId());
+        int[] visible = fl.visibleShips(pl.id);
+        List<String> out = new ArrayList<String>();
+        for (int i = 0; i < visible.length; i++) {
+            if (visible[i] <= 0) {
+                continue;
+            }
+            rotp.model.ships.ShipDesign d = fl.design(i);
+            if (d == null) {
+                continue;
+            }
+            out.add(contact ? stack(d.name(), visible[i])
+                    : Loc.plural("ui", "map.fleet.hull." + Math.max(0, Math.min(3, d.size())), visible[i]));
+        }
+        return String.join(", ", out);
+    }
+
+    // "Destroyer", "2 Destroyers": the design's own name, made plural as English does.
+    private static String stack(String name, int n) {
+        return n == 1 ? name : Loc.get("ui", "map.fleet.stack", "count", n, "name", plural(name));
+    }
+
+    static String plural(String name) {
+        if (name == null || name.isEmpty()) {
+            return name;
+        }
+        String lower = name.toLowerCase(java.util.Locale.ROOT);
+        char last = lower.charAt(lower.length() - 1);
+        if (!Character.isLetter(last)) {
+            return name; // "Wasp 2": a name, not a noun
+        }
+        if (lower.endsWith("s") || lower.endsWith("x") || lower.endsWith("z") || lower.endsWith("ch")
+                || lower.endsWith("sh")) {
+            return name + "es";
+        }
+        if (last == 'y' && lower.length() > 1 && "aeiou".indexOf(lower.charAt(lower.length() - 2)) < 0) {
+            return name.substring(0, name.length() - 1) + "ies";
+        }
+        return name + "s";
+    }
+
+    /**
+     * The fleet as a cell reads it: its name and ships, Ally / Enemy, then
+     * where it goes where the game shows it ("3 turns to Sol (0, 0)"), else
+     * "In transit"; or "In orbit".
+     */
     static String fleet(ShipFleet fl) {
+        return fleet(fl, false);
+    }
+
+    /** The same with the star it orbits named ("In orbit at Mirak (2, 1)"): the scanner, the log. */
+    static String fleetAway(ShipFleet fl) {
+        return fleet(fl, true);
+    }
+
+    private static String fleet(ShipFleet fl, boolean where) {
         List<String> parts = new ArrayList<String>();
-        parts.add(fleetTitle(fl));
-        parts.add(ships(shipCount(fl)));
-        parts.addAll(fleetStatus(fl));
+        parts.add(fleetName(fl));
         // Ally / Enemy for every other empire's fleet (owner ruling 2026-11-29:
         // affiliation read uniformly, though the panel draws it only under way).
         String relation = relation(fl);
         if (relation != null) {
             parts.add(relation);
         }
+        parts.addAll(fleetStatus(fl, where));
         return String.join(", ", parts);
     }
 
     // FleetGraphicPane's Ally / Enemy words, for any other empire's fleet.
-    private static String relation(ShipFleet fl) {
+    static String relation(ShipFleet fl) {
         Empire pl = GameMap.player();
         if (fl.empire().isPlayer() || fl.empire().isMonster()) {
             return null;
@@ -625,32 +715,47 @@ final class Glance {
         return String.join(", ", parts);
     }
 
-    /** Status lines of the fleet panel (FleetPanel's header), plus the ETA where the game gives one. */
-    static List<String> fleetStatus(ShipFleet fl) {
+    /**
+     * Where the fleet is and goes, where the game shows it: under way "3
+     * turns to Sol (0, 0)" (after "Retreating" when it is), "In transit"
+     * when the destination is hidden (owner, 2026-12-02: no "Scanners cannot
+     * determine destination"); ordered out "Deployed, 3 turns to Sol (0,
+     * 0)"; "In orbit", or with where "In orbit at Mirak (2, 1)".
+     */
+    static List<String> fleetStatus(ShipFleet fl, boolean where) {
         Empire pl = GameMap.player();
         List<String> parts = new ArrayList<String>();
         boolean know = pl.knowETA(fl);
         if (fl.launched() || (fl.isDeployed() && !know)) {
-            parts.add(GameText.t(fl.retreating() ? "MAIN_FLEET_RETREATING" : "MAIN_FLEET_IN_TRANSIT"));
             if (know && fl.hasDestination()) {
-                parts.add(destination(fl.destSysId()));
-                parts.add(eta(fl.travelTurnsRemainingAdjusted()));
-            } else if (!know) {
-                // The fleet panel's red line (FleetPanel: !knowETA).
-                parts.add(GameText.t("MAIN_FLEET_ETA_UNKNOWN"));
+                if (fl.retreating()) {
+                    parts.add(GameText.t("MAIN_FLEET_RETREATING"));
+                }
+                parts.add(turnsTo(fl.travelTurnsRemainingAdjusted(), fl.destSysId()));
+            } else {
+                parts.add(GameText.t(fl.retreating() ? "MAIN_FLEET_RETREATING" : "MAIN_FLEET_IN_TRANSIT"));
             }
         } else if (fl.isDeployed()) {
             parts.add(GameText.t(fl.retreating() && fl.empire().isPlayer() ? "MAIN_FLEET_RETREATING"
                     : "MAIN_FLEET_DEPLOYED"));
-            parts.add(destination(fl.destSysId()));
             StarSystem dest = fl.destination();
             if (dest != null) {
-                parts.add(eta(fl.travelTurnsAdjusted(dest)));
+                parts.add(turnsTo(fl.travelTurnsAdjusted(dest), dest.id));
             }
         } else {
-            parts.add(GameText.t("MAIN_FLEET_IN_ORBIT"));
+            StarSystem at = fl.system();
+            String place = where && at != null ? place(at.id) : null;
+            parts.add(place == null ? GameText.t("MAIN_FLEET_IN_ORBIT")
+                    : Loc.get("ui", "map.fleet.orbit_at", "orbit", GameText.t("MAIN_FLEET_IN_ORBIT"), "place", place));
         }
         return parts;
+    }
+
+    /** "3 turns to Sol (0, 0)" (owner, 2026-12-02): under way, where to and how long, in one. */
+    static String turnsTo(int turns, int sysId) {
+        String place = place(sysId);
+        return Loc.plural("ui", "map.turns_to", Math.max(0, turns), "place",
+                place == null ? GameText.t("MAIN_UNSCOUTED") : place);
     }
 
     /**
@@ -698,10 +803,7 @@ final class Glance {
         parts.add(transportTitle(tr));
         parts.add(GameText.t("MAIN_TRANSPORTS_COUNT", String.valueOf(tr.launchSize())));
         if (pl.knowETA(tr) && tr.destination() != null) {
-            String dest = place(tr.destSysId());
-            parts.add(GameText.t("MAIN_TRANSPORTS_SHOW_DEST",
-                    dest == null ? GameText.t("MAIN_UNSCOUTED") : dest,
-                    String.valueOf(tr.travelTurnsRemainingAdjusted())));
+            parts.add(turnsTo(tr.travelTurnsRemainingAdjusted(), tr.destSysId()));
         } else {
             parts.add(GameText.t("MAIN_FLEET_IN_TRANSIT"));
         }
@@ -713,11 +815,8 @@ final class Glance {
         List<String> parts = new ArrayList<String>();
         parts.add(m.name());
         if (m.inTransit()) {
-            parts.add(GameText.t("MAIN_FLEET_IN_TRANSIT"));
-            if (pl.knowETA(m) && m.destSysId() >= 0) {
-                parts.add(destination(m.destSysId()));
-                parts.add(eta(m.travelTurnsRemainingAdjusted()));
-            }
+            parts.add(pl.knowETA(m) && m.destSysId() >= 0 ? turnsTo(m.travelTurnsRemainingAdjusted(), m.destSysId())
+                    : GameText.t("MAIN_FLEET_IN_TRANSIT"));
         } else {
             parts.add(GameText.t("MAIN_FLEET_IN_ORBIT"));
         }

@@ -81,6 +81,7 @@ Usage hints (ES2 model): a control whose non-left clicks do something says so in
 | Shift+digit | Set bookmark |
 | Ctrl+digit | Jump to bookmark |
 | Alt+digit | Distance and direction to bookmark |
+| Ctrl+Alt+E | Event log as a list (game screen only; elsewhere in a game it says "unavailable", since the game would take it as Alt+E, moving every rally point). A region per turn; Enter on an event with a place moves the cursor there and returns to the galactic map; Escape closes it (owner, 2026-12-02) |
 | **Scanner** | |
 | Ctrl+PgUp / Ctrl+PgDn | Category |
 | Ctrl+Shift+PgUp / Ctrl+Shift+PgDn | Subcategory |

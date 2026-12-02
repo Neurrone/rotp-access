@@ -570,7 +570,7 @@ final class ShipBattleScreen extends GameScreen {
             }
             // The game's Escape resolves the whole battle at once (ShipBattleUI:
             // finish()); the battle bar's Auto Resolve does that on purpose.
-            Speech.say(Loc.get("ui", "combat.escape_blocked"));
+            // Escape does nothing here (owner, 2026-12-02: no words for it).
             return true;
         }
         targeting = null;

@@ -65,7 +65,10 @@ final class Alerts {
             text = alert.descriptionForEmpire(emp);
         }
         if (text != null && !text.isEmpty()) {
-            events.say(Events.ALERT, Loc.get("ui", "alert.new", "text", text), false);
+            // The alert's system with its coordinates, as every log line names a place (owner, 2026-12-02).
+            String place = alert.sysId() >= 0 ? Glance.place(alert.sysId()) : null;
+            events.say(Events.ALERT, place == null ? Loc.get("ui", "alert.new", "text", text)
+                    : Loc.get("ui", "alert.new.at", "text", text, "place", place), false);
         }
     }
 

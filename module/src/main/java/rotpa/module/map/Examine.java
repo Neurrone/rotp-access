@@ -372,7 +372,7 @@ final class Examine {
     // that value (the game turns an urged title magenta). Owner, 2026-11-30.
     private static void urgeable(GraphBuilder b, ControlId cid, String pane, String titleKey, Supplier<String> line,
             final java.util.function.Predicate<Colony> urged, final StarSystem sys) {
-        b.pushContext(CompositeKey.of("pane", pane), () -> GameText.t(titleKey));
+        b.pushContext(CompositeKey.of("pane", pane), () -> GameText.colonyPaneTitle(GameText.t(titleKey)));
         NodeVtable vt = new NodeVtable();
         vt.controlType = ControlTypes.TEXT;
         // The group says the title; the line is its value ("50, maximum 100").
